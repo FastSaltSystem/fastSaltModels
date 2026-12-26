@@ -1,5 +1,5 @@
 """Fit study on the complete saved site. Run with Blender from fastSaltModels.
-Append -- --bottom-feed for the separate bottom-connected version. This is an illustration, not a flow model.
+Append -- --bottom-feed or -- --maintenance-ports for the bottom-connected variants. This is an illustration, not a flow model.
 """
 from pathlib import Path
 import bpy, math, sys, json, hashlib
@@ -15,11 +15,16 @@ from textual_graphics.reactor_checks import closed_mesh
 from textual_graphics.installation_clearance import bounds, gapbox
 
 source = ROOT/'outputs/absorber-review/fast-salt-absorber-review.blend'
-bottom = '--bottom-feed' in sys.argv
+maintenance_ports = '--maintenance-ports' in sys.argv
+bottom = maintenance_ports or '--bottom-feed' in sys.argv
 if bottom:
     sys.path.insert(0,str(Path(__file__).resolve().parent))
     import absorber_bottom_feed as feed
 out = ROOT/('outputs/absorber-bottom-feed' if bottom else 'outputs/absorber-plenum')
+if maintenance_ports:
+    import absorber_maintenance as service
+    pid,pid_hash=service.tags()
+    out=ROOT/'outputs/absorber-reservoir-maintenance'
 out.mkdir(parents=True, exist_ok=True)
 bpy.ops.wm.open_mainfile(filepath=str(source))
 site = bpy.context.scene
@@ -66,6 +71,10 @@ def lathe(parent):
     # Rounded shoulder and shallow ends inside the 680 x 890 mm visual envelope.
     profile=[(.065,0),(.257,.008),(.301,.016),(.322,.025),(.334,.04),(.34,.060),
              (.34,.830),(.334,.85),(.322,.865),(.301,.874),(.257,.882),(.065,.89)]
+    if maintenance_ports:
+        # Central socket recess for the separate maintenance line.
+        bore=service.RADIUS-.002
+        profile=[(bore,.032),(bore,0)]+profile
     n=80
     pts=[(r*math.cos(math.tau*i/n),r*math.sin(math.tau*i/n),z) for r,z in profile for i in range(n)]
     faces=[(k*n+i,k*n+(i+1)%n,(k+1)*n+(i+1)%n,(k+1)*n+i)
@@ -117,6 +126,10 @@ def color(obj,name):
         m.material=b.materials[name]
 
 lines=[];strips=[];inlets=[]
+equipment=[];new_parts=[]
+if maintenance_ports:
+    site['draft_scope']='Rev D reservoir maintenance connections. Illustrative hardware and provisional A/B positions.'
+    service.setup(b)
 bodies=[];inside=[];outside=[];pair_detail=[];junctions=[]
 for i in range(1,7):
     root=O[f'reactor.absorber_tubes_{i}']
@@ -207,6 +220,12 @@ for i in range(1,7):
                 sleeve,_=jacket(b,pair+'_gas_jacket',wraps,pts,.052,.048,.034)
                 sleeve['scope']='Shared unheated gas insulation, illustrative'
         if i==1:pair_detail.extend([salt,vent,head])
+    if maintenance_ports:
+        added=service.add(b,root,i,pid,bodies[-2:],plug,body,ring)
+        equipment.extend(added)
+        for _,_,_,group in added:
+            new_parts.extend(group)
+            if i==1:pair_detail.extend(group)
     boot=fillet_path([(3.53,0,6.72),(3.53,0,6.81),(3.92,0,6.85)],.065)[0]
     sleeve,_=jacket(b,'plug_cover',wraps,boot,.274,.028,.045,fixed_frames(boot,Vector((0,1,0))))
     sleeve['scope']='Removable gas service cover'
@@ -238,7 +257,12 @@ def checks(raised):
         other.extend(o for c in ('Separator supports','Core supports','Four-bar hardware')
                      for o in b.collections[c].objects if o.type=='MESH' and 'cutter' not in o.name)
         other.extend(strips)
-    box={o:limits(o) for o in other+inside+bodies+outside}
+    if maintenance_ports:
+        nearby=[o for c in ('Gas jackets','Insulation covers','Fuel service piping','Absorber tanks','Absorber reservoirs','Absorber service piping')
+                for o in b.collections[c].objects if o.type=='MESH' and 'cutter' not in o.name]
+        nearby+=inlets
+    else:nearby=[]
+    box={o:limits(o) for o in other+inside+bodies+outside+new_parts+nearby}
     intersections=[]
     for j,o in enumerate(inside+bodies):
         for p in other+(inside+bodies)[:j]:
@@ -247,6 +271,13 @@ def checks(raised):
             check(o,p)
     for j,o in enumerate(outside):
         for p in outside[:j]:check(o,p)
+    service_set=set(new_parts)
+    for j,o in enumerate(new_parts):
+        for p in other+inside+bodies+nearby+new_parts[:j]:
+            if p.get('circuit')==o['circuit'] and p in service_set:continue
+            if p.name==o.get('reservoir_body'):continue
+            if p.name.endswith('.stepped_body') and o.name.endswith('_rim'):continue
+            check(o,p)
     print('CLASHES',raised,len(intersections),intersections[:10],flush=True)
     return intersections
 
@@ -270,6 +301,7 @@ for a,d,m in junctions:
     origin=Vector(a['termination'])
     assert not plugbody.ray_cast(origin,Vector((0,0,-1)),distance=.5)[0]
 if bottom:feed.verify(lines)
+if maintenance_ports:records=service.validate(equipment)
 seat=checks(False)
 up=checks(True)
 pose(False)
@@ -281,6 +313,7 @@ v=[sep.matrix_world@p.co for p in sep.data.vertices]
 sep.data.calc_loop_triangles()
 f=[tuple(t.vertices) for t in sep.data.loop_triangles]
 tubes=[o for o in inside if o.parent['absorber_number'] in (3,4)]
+tubes.extend(o for o,_,_,_ in equipment if o.parent['absorber_number'] in (3,4))
 trees={o:BVHTree.FromPolygons([o.matrix_world@a.co for a in o.data.vertices],
                             [tuple(p.vertices) for p in o.data.polygons]) for o in tubes}
 arc=[]
@@ -375,6 +408,7 @@ def collect(*categories):
 visible=collect('Absorber reservoirs','Absorber tubing','Absorber plugs','Absorber tanks',
                 'Core sectors','Core tubing','Sector tube plugs','Maintenance locks',
                 'Reflector lifting points','Four-bar hardware','Vessel')
+if maintenance_ports:visible+=new_parts
 overview=review('01   Hot plenum',visible,(2,-15,14.5),(0,0,-3.40),12.9,True)
 pose(True)
 maintenance=review('03   Raised sector',visible,(-11,-5,6.3),(0,0,-3.75),12.7,True)
@@ -386,7 +420,7 @@ pair_detail+=[o for o in b.collections['Spider'].objects if o.name.startswith('r
 pair=review('02   One pair',pair_detail,tr@Vector((7.4,1.65,7.15)),tr@Vector((3.26,0,5.80)),3.25)
 walkview=review('05   Catwalk and gas connections',collect('Reactor catwalk','Absorber modules',
     'Absorber reservoirs','Absorber service piping','Absorber tubing','Absorber plugs','Absorber tanks',
-    'Spider','Cap pieces','Core sectors','Vessel'),(1,-19,16),(0,0,-1.5),21.0,True)
+    'Spider','Cap pieces','Core sectors','Vessel')+new_parts,(1,-19,16),(0,0,-1.5),21.0,True)
 # A local window through the spider shows how the gas lines pass through the plug.
 detail=review('06   Gas penetrations',pair_detail+[O['reactor.spider.outer_ring']],
               tr@Vector((6.3,-1.12,7.9)),tr@Vector((3.5,0,6.32)),1.61)
@@ -410,8 +444,19 @@ if bottom:
     framed=review('10   Fixed supports', station+supports+[strips[0]],tr@Vector((8,-10,6.1)),tr@Vector((2.16,0,3.45)),6.95)
     framed.render.resolution_x=1050
     framed.render.resolution_y=1400
-    array=review('09   Twelve salt lines',collect('Absorber reservoirs','Absorber tubing','Absorber plugs','Absorber tanks'),
+    array=review('09   Twelve absorber circuits' if maintenance_ports else '09   Twelve salt lines',collect('Absorber reservoirs','Absorber tubing','Absorber plugs','Absorber tanks')+new_parts,
                  (4,-14,4.5),(0,0,-4.53),12.55)
+if maintenance_ports:
+    full_station=initial
+    initial=review('11   Maintenance valves and ports',[o for o in pair_detail if not o.name.startswith('gas.')]+[O['reactor.spider.outer_ring']],
+                   tr@Vector((4.63,-.21,6.95)),tr@Vector((3.555,0,6.54)),.56)
+    segment=next(o for o in initial.objects if o.name.endswith('spider.outer_ring'))
+    mod=segment.modifiers.new('Local spider segment','BOOLEAN')
+    mod.operation='INTERSECT';mod.solver='EXACT';mod.object=clip
+    plugview=review('12   Six plug passages',pair_detail,tr@Vector((4.85,-.55,6.73)),tr@Vector((3.53,0,6.42)),.84)
+    valves=initial
+    initial=review('13   Reservoir maintenance',station,tr@Vector((8.4,-2.25,3.60)),tr@Vector((3.37,0,5.85)),2.38)
+    underside=review('14   Reservoir undersides',station,tr@Vector((6.8,-1.3,2.05)),tr@Vector((3.38,0,5.37)),2.20)
 bpy.context.window.scene=initial
 for screen in bpy.data.screens:
     for area in screen.areas:
@@ -426,8 +471,8 @@ for screen in bpy.data.screens:
         space.shading.show_specular_highlight=True
         space.clip_start=.01
         space.camera=initial.camera
-        space.region_3d.view_location=(0,0,-3.35)
-        space.region_3d.view_distance=7.8
+        space.region_3d.view_location=(tr@Vector((3.37,0,5.85))) if maintenance_ports else (0,0,-3.35)
+        space.region_3d.view_distance=2.38 if maintenance_ports else 7.8
         space.region_3d.view_rotation=initial.camera.rotation_euler.to_quaternion()
         space.region_3d.view_perspective='CAMERA'
         space.region_3d.view_camera_zoom=5
@@ -435,10 +480,14 @@ notes=bpy.data.texts.new('Read me - plenum draft')
 notes.write('Select the numbered scenes at top right. 01 and 03 hide the roof and open the vessel. 02 isolates a pair. 04 is the editable full installation. 05 shows the catwalk with gas jackets hidden. 06 shows a section of the spider ring. Inspection scenes share mesh data with 04 but have independent object transforms. See the active scene scope for the connection variant. Hangers, fittings and insulation are graphic allowances only.')
 if bottom:
     notes.write('\n07 isolates one station. 08 shows the two underside entries. 09 shows all twelve runs. 10 includes the fixed braces. Orange = salt, blue = gas. Review the local rise at each inlet and changes to the fixed supports and separator edges.')
+if maintenance_ports:
+    notes.write('\\n13 shows the reservoir bottom maintenance lines and 14 shows their sockets. Orange lines still serve the chamber bottoms. 11 shows the external valves and capped ports with external gas runs hidden. 12 omits the spider ring. Magenta identifies maintenance lines, red the valves, and gold the caps. Scene 07 traces a full pair. Scene 04 carries P&ID tags. A inner / B outer is provisional. Piping and hardware sizes are illustrative.')
 bpy.context.preferences.filepaths.save_version=0
-bpy.ops.wm.save_as_mainfile(filepath=str(out/('WISTR-bottom-feed.blend' if bottom else 'WISTR-hot-plenum.blend')),compress=True)
+bpy.ops.wm.save_as_mainfile(filepath=str(out/('WISTR-reservoir-maintenance.blend' if maintenance_ports else 'WISTR-bottom-feed.blend' if bottom else 'WISTR-hot-plenum.blend')),compress=True)
 (out/'checks.json').write_text(json.dumps(dict(source=str(source.relative_to(ROOT)),sha256=hashlib.sha256(source.read_bytes()).hexdigest(),
     units='metres',reservoirs=len(bodies),diameter=.68,height=.89,modules=len(mods),gas_tubes=len(outside),salt_tubes=12,
+    maintenance=dict(revision=pid['revision'],pid_sha256=pid_hash,connections=records,
+        illustrative_od=service.RADIUS*2,assignment='Provisional A inner and B outer') if maintenance_ports else None,
     bottom_connections=len(lines),salt_od=.05,
     bottom_routes=[dict(reservoir=r.name,line=s.name,tank=t.name,pair=s['pair'],
         bottom_world_z=(s.matrix_world@Vector(s['connection_point'])).z,
@@ -446,6 +495,6 @@ bpy.ops.wm.save_as_mainfile(filepath=str(out/('WISTR-bottom-feed.blend' if botto
     seated_intersections=seat,raised_intersections=up,separator_sweep_step_degrees=1,separator_tube_intersections=arc,
     scope='Visual placement. Raw mesh surface checks for bodies and interior tubing against selected hardware, external gas tube pairs, and sector 3 separator sweep only. No hydraulic, thermal, structural or full installation clearance assessment.'),indent=2))
 print('SAVED',flush=True)
-for scene in ([initial,lower,array,framed] if bottom else [detail,pair,overview,maintenance,walkview]):
+for scene in ([initial,underside,valves,full_station,lower,plugview,array] if maintenance_ports else [initial,lower,array,framed] if bottom else [detail,pair,overview,maintenance,walkview]):
     bpy.ops.render.render(scene=scene.name,write_still=True)
     print('RENDER',scene.name,flush=True)
