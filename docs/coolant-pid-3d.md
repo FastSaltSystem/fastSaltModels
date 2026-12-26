@@ -1,6 +1,16 @@
 # Coolant P&ID coverage in the 3D model
 
-The [control-annex draft](control-annex.md) composes this model into the latest complete site without changing coolant or nitrogen topology.
+## Coolant gas return
+
+26 December 2026 — [D-083](../../fastSalt/decisions/index.md#d-083--coolant-gas-return). Open the [Blender review](../outputs/site-coolant-pid/WISTR-coolant-gas-return.blend) on scene 15 or see the [roof-off preview](../outputs/site-coolant-pid/gas-return.png). Scene 04 contains the complete installation. Hide the camera labels collection to orbit the detail.
+
+G-403 (magenta) leaves B-401 in coolant preparation, passes along the exterior above the fuel-room doors and ends at B-404 in the Gas Management and Treatment Building. The clean nitrogen header H-601 (blue) is separate. B-404 marks a receiving point only. No connection to fuel off-gas, absorber discharge or emergency relief is modeled.
+
+The illustrated return uses the G-400 allowance of 50 mm OD with 25 mm radial insulation. Its centerline is 4.48 m above the floor over the doors, leaving 0.23 m over the 4.2 m opening. The builder checks the endpoints, route clearances and door crossing. The [P&ID](../../fastSalt/design/pids/coolant-system/README.md#coolant-gas-return) leaves physical sizing and treatment equipment open.
+
+Rebuild the coolant scene, [control annex](control-annex.md), absorber review and [reservoir maintenance scene](plenum-reservoirs.md) in sequence. Then run Blender in background mode with `--python-exit-code 1 --python scripts/build_coolant_gas_return.py` from the repository root. The separate October nitrogen previews below predate G-403.
+
+## Earlier layout
 
 14 October 2026 — D-067 and D-068, draft. This continues the [compact service layout](compact-services-draft.md). It reads the current P&ID TOML and shared engineering model rather than the preserved Revision A PDF or CSVs.
 
@@ -19,14 +29,14 @@ The [control-annex draft](control-annex.md) composes this model into the latest 
 | P&ID group | Tags represented |
 | --- | ---: |
 | Equipment, including junction/header | 15 |
-| Process boundaries | 5 |
-| Lines | 25 |
+| Process boundaries | 6 |
+| Lines | 26 |
 | Valves | 16 |
 | Instruments | 26 |
 | Rupture-disc concepts | 3 |
-| **Total** | **90** |
+| **Total** | **92** |
 
-Every item is associated with named Blender objects. Representation is explicit: 21 existing/new modeled items, 36 spatial reservations, 26 measurement locations, three relief-interface stubs, three functional station envelopes and one unresolved receiving-system interface. “Represented” does not mean selected, sized or qualified equipment. Proposed valves and instruments remain proposed, colored amber. Accepted coolant-gas concepts are teal; unresolved relief interfaces are mauve.
+Every item is associated with named Blender objects. Representation is explicit: 21 existing/new modeled items, 37 spatial reservations, 26 measurement locations, three relief-interface stubs, four functional station envelopes and one unresolved receiving-system interface. “Represented” does not mean selected, sized or qualified equipment. Proposed valves and instruments remain proposed, colored amber. Accepted coolant-gas concepts are teal; unresolved relief interfaces are mauve.
 
 | Added or reconciled element | Physical representation |
 | --- | --- |
@@ -34,6 +44,7 @@ Every item is associated with named Blender objects. Representation is explicit:
 | G-101/102/103 and V-101G/102G/103G | Separate gas branches and isolation-valve reservations above the collection vessels |
 | H-401 | Common coolant-gas header above the hot-air header, with a riser and low-level connection toward coolant preparation |
 | G-402 / V-402G | Separate tank-top nozzle and gas branch with an isolation-valve reservation; joins H-401 beside the tank |
+| G-403 / B-404 | Dedicated exterior coolant gas return to the Gas Management and Treatment Building |
 | G-400 / B-401 | Connection to a coolant-only pressure-control station envelope in coolant preparation |
 | J-401 / L-401–404 | Common bottom tee, tank nozzle, reversible P-401 transfer and preparation supply/return |
 | Proposed main and transfer valves | Location collars and actuator reservations, preserving source proposal status |
@@ -45,9 +56,9 @@ The redundant G-401 is not reintroduced. Coolant gas has no connection to the fu
 
 ## Exterior nitrogen utility — D-068
 
-The existing outdoor nitrogen tank/vaporizer stays in place. H-601 follows the outside walls of the 5 m service buildings, at 4.65 m above the floor, clear of the receiving doors. N-600 rises beside the vaporizer/regulator, crosses on an illustrative rack to the off-gas building west wall, and follows that wall around the corner to the front header. The earlier freestanding service-area run and riser are removed; the front header now starts at the building corner. Supports are spatial reservations, not sized structural members. Separate branches N-601, N-602 and N-603 enter off-gas treatment, fuel refining/recycling and coolant preparation respectively. The old single-room feed and its obsolete wall opening are replaced.
+The existing outdoor nitrogen tank/vaporizer stays in place. H-601 follows the outside walls of the 5 m service buildings, at 4.65 m above the floor, clear of the receiving doors. N-600 rises beside the vaporizer/regulator, crosses on an illustrative rack to the west wall of the Gas Management and Treatment Building, and follows that wall around the corner to the front header. The earlier freestanding service-area run and riser are removed; the front header now starts at the building corner. Supports are spatial reservations, not sized structural members. Separate branches N-601, N-602 and N-603 enter the Gas Management and Treatment Building, fuel refining/recycling and coolant preparation respectively. The old single-room feed and its obsolete wall opening are replaced.
 
-Each branch drops to an exterior isolation-valve location and regulation/backflow-protection enclosure reservation before entering the room. The generic boxes do not select or qualify protection hardware. The existing off-gas-area distribution station is retained, a fuel-room distribution interface is added, and N-603 terminates at a separate makeup port on B-401. G-400/H-401 remains the bidirectional coolant process-gas path; process returns do not join the clean nitrogen supply. Internal room distribution and coolant return handling remain unresolved.
+Each branch drops to an exterior isolation-valve location and regulation/backflow-protection enclosure reservation before entering the room. The generic boxes do not select or qualify protection hardware. The existing B-602 nitrogen distribution station is retained, a fuel-room distribution interface is added, and N-603 terminates at a separate makeup port on B-401. G-400/H-401 remains the bidirectional coolant process-gas path; process returns do not join the clean nitrogen supply. Internal distribution and treatment equipment remain unresolved.
 
 The blue supply tubes are displayed with **50 mm header/feed OD and 25 mm branch OD**, uninsulated, solely as spatial reservations. Flow, pressure, pipe specification, insulation need, regulator/backflow arrangements, supports and penetration seals remain to be designed. Brackets are illustrative. The header has 0.425 m nominal pipe-surface clearance above the tallest 4.2 m door; access and radiation zoning are not qualified by this geometric check.
 
@@ -69,7 +80,7 @@ The under-vessel L-401 run is level; pump internals and construction tolerances 
 
 ## Checks and use
 
-The builder rejects missing/duplicate tags, checks all 25 line endpoint/via identities against the current P&ID, confirms five coolant gas-header joins, six accumulator terminals and four clean-nitrogen header connections, checks changed routes against nearby evaluated geometry and against one another (including hidden service-building walls/roofs for nitrogen), and verifies the transfer low point and absence of reverse rises. Selected port/tee contacts and valve/instrument association markers are intentional. A main-circulation route fingerprint confirms unchanged main geometry. Source hashes are included in the report. These checks do not qualify support loads, pipe stress, protection, crane operating envelopes or full maintenance access.
+The builder rejects missing/duplicate tags, checks all 26 line endpoint/via identities against the current P&ID, confirms five coolant gas-header joins, six accumulator terminals and four clean-nitrogen header connections, checks changed routes against nearby evaluated geometry and against one another (including hidden service-building walls/roofs for nitrogen), and verifies the transfer low point and absence of reverse rises. Selected port/tee contacts and valve/instrument association markers are intentional. A main-circulation route fingerprint confirms unchanged main geometry. Source hashes are included in the report. These checks do not qualify support loads, pipe stress, protection, crane operating envelopes or full maintenance access.
 
 In Blender, new items are grouped into Coolant gas piping, Coolant gas vessels, Coolant PID reservations, Coolant pressure-control station, and Unresolved coolant interfaces. Inspect an object's custom properties for its P&ID tag, status and representation. The small valves and instruments are easiest to see in the detail cameras or by selecting their tag in the Outliner. The main scene opens in the overview cutaway; hidden walls/roofs remain available.
 

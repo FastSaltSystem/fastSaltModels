@@ -223,7 +223,7 @@ def presentation(b):
     for view,cam in cams.items():
         col=b.collection('Site annotations.'+view)
         if view in ('process','process-plan'):
-            text_on_camera('Title.'+view,'WISTR | Converter, refiner and off-gas buildings',-43,25.0,1.15,cam,col)
+            text_on_camera('Title.'+view,'WISTR | Converter, refiner and gas management buildings',-43,25.0,1.15,cam,col)
             text_on_camera('Detail.'+view,'Duct: gold fuel IN / rose fuel OUT / teal coolant / purple off-gas / blue supply gas',-43,22.5,.65,cam,col,'#526575')
             text_on_camera('Footer.'+view,'Provisional envelopes and tie-ins; process duties, treatment performance and supports remain open',-43,-25,.60,cam,col,'#526575')
             continue
@@ -239,7 +239,7 @@ def presentation(b):
             continue
         text_on_camera('Title.'+view,'FAST SALT SYSTEM | Site arrangement',-81,46,2.0,cam,col)
         text_on_camera('Subtitle.'+view,'Provisional building / equipment envelopes / existing WISTR installation',-81,42.5,1.05,cam,col,'#526575')
-        labels=[(-80,'TURBINE BUILDING','60 x 40 m / 28 m high'),(-20,'REACTOR BUILDING','42 m shell / attached process wings'),(44,'PROCESS BUILDINGS','Converter / refiner / off-gas')]
+        labels=[(-80,'TURBINE BUILDING','60 x 40 m / 28 m high'),(-20,'REACTOR BUILDING','42 m shell / attached process wings'),(44,'PROCESS BUILDINGS','Converter / refiner / gas management')]
         for i,(x,title,detail) in enumerate(labels):
             text_on_camera(f'Label.{view}.{i}',title,x,-32,1.32,cam,col)
             text_on_camera(f'Detail.{view}.{i}',detail,x,-34.3,1.0,cam,col,'#526575')

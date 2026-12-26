@@ -215,6 +215,7 @@ def topology_check(data):
       'L-403':('B-401.salt_transfer','J-401.preparation',[]),
       'L-404':('J-401.tank','TK-401.bottom',[]),
       'G-402':('TK-401.gas_return','H-401.tank',[]),
+      'G-403':('B-401.gas_return','B-404.coolant_return',[]),
       'G-400':('H-401.preparation','B-401.coolant_gas',[]),
       'N-600':('B-601.gas_supply','H-601.supply',[]),
       'N-601':('H-601.offgas','B-602.nitrogen_makeup',[]),
@@ -299,7 +300,7 @@ def clash_check(data):
     for tag in sorted(newtags):
         route=data['routes'][tag];pts=[Vector(q) for q in route['points']];rad=route['radius'];bb=bounds(pts)
         for ob,bc in obstacles:
-            if ob.hide_render and not (tag.startswith('N-60') or tag=='H-601'):continue
+            if ob.hide_render and not (tag.startswith('N-60') or tag in ('H-601','G-403')):continue
             if gapbox(bb,bc)>rad+.015:continue
             pp=pts;terminals=[]
             if ob.name.startswith('equipment.coolant_transfer_pump.') and tag in ('L-401','L-402'):terminals=[Vector((20.5,13.8,F+.4))]
@@ -307,10 +308,12 @@ def clash_check(data):
             if tag=='L-401' and ob.name in ('reactor.vessel.bottom_plate','reactor.baffle.floor_sheet','reactor.well.wall'):continue
             if tag=='L-403' and ob.name=='site.process_services.Coolant transfer pump':terminals=[pts[0]]
             if tag in ('G-400','N-603') and ob.name.startswith('coolant.pid.B-401.'):terminals=[pts[-1]]
+            if tag=='G-403' and ob.name.startswith('coolant.pid.B-401.'):terminals=[pts[0]]
+            if tag=='G-403' and ob.name.startswith('coolant.pid.B-404.'):terminals=[pts[-1]]
             if tag=='N-600' and ob.name.startswith('equipment.nitrogen_supply.'):continue # Retained vaporizer/regulator skid connections
             if tag=='N-601' and ob.name.startswith('site.offgas_gas_supply.'):terminals=[pts[-1]]
             if tag=='N-602' and ob.name.startswith('site.nitrogen_fuel_station.'):terminals=[pts[-1]]
-            if ob.name.startswith('site.nitrogen_distribution.'):continue # Dedicated supports/control reservations checked visually
+            if tag!='G-403' and ob.name.startswith('site.nitrogen_distribution.'):continue # Dedicated supports/control reservations checked visually
             if tag.startswith('L-10') and tag.endswith(('G','R')):
                 i=tag[4]
                 if ob.name.startswith(f'equipment.steam_generator_{i}.hot_manifold'):terminals=[pts[0]]
@@ -355,7 +358,9 @@ def main():
     else:
         data=dict(model=model(),coverage=[],routes={},cold_suction={},original_main_signature=fingerprint())
         for name,color in [('pid_gas','#397D83'),('pid_proposed','#BA8834'),('pid_unresolved','#AA567B')]:b.material(name,color,metallic=.35,roughness=.36)
-        data['air']=trim_air(b);lower_transfer(b,data);existing(b,data);gas_geometry(b,data);nitrogen_draft.build(b,data,cfg,F,route,bind,remove_prefix);symbols(b,data)
+        data['air']=trim_air(b);lower_transfer(b,data);existing(b,data);gas_geometry(b,data);nitrogen_draft.build(b,data,cfg,F,route,bind,remove_prefix)
+        nitrogen_draft.add_return(b,data,cfg,F,route,bind)
+        symbols(b,data)
         bpy.context.view_layer.update();bpy.ops.wm.save_as_mainfile(filepath=str(out/'geometry-checkpoint.blend'));(out/'geometry-checkpoint.json').write_text(json.dumps(data,default=list))
     assert fingerprint()==data['original_main_signature'],'Main circulation geometry changed'
     data['source_hashes']={str(p.relative_to(ROOT)) if p.is_relative_to(ROOT) else str(p.relative_to(HUB)):hashlib.sha256(p.read_bytes()).hexdigest() for p in (source,Path(__file__),ROOT/'models/wistr_coolant_pid_draft.py',ROOT/'scripts/nitrogen_draft.py',HUB/cfg.PID,HUB/'design/engineering/coolant-system.toml')}
