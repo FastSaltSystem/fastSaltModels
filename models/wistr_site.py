@@ -3,7 +3,7 @@ SOURCE = 'outputs/installation-under-cover-bundles/wistr-installation.blend'
 SOURCE_REPORT = 'outputs/installation-under-cover-bundles/wistr-model-report.json'
 PAD_Z = -9.1  # Illustrative common access datum; actual site grade remains open.
 TURBINE = dict(name='Turbine building', centre=(-66.0, 0.0), size=(60.0, 40.0, 28.0))
-OFF_GAS = dict(name='Off-gas treatment', centre=(-1.0, 31.5), size=(10.0, 11.0, 5.0))
+OFF_GAS = dict(name='Gas Management and Treatment Building', centre=(-1.0, 31.5), size=(10.0, 11.0, 5.0))
 FUEL_PREPARATION = dict(name='Fuel refining and recycling', centre=(11.5, 32.0), size=(15.0, 12.0, 5.0))
 CONVERTER = dict(name='Spent-fuel converter', centre=(11.5, 55.0), size=(20.0, 15.0, 8.0))
 PROCESS_ANNEX = dict(link_floor_z=PAD_Z+3.5, link_height=1.0, link_width=4.0,

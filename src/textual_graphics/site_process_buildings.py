@@ -64,7 +64,7 @@ def build_process_annexes(b,site,installation,label):
     b.box('footing',stack,(2,2,.35),(0,0,.175),'concrete')
     b.annulus('barrel',stack,r-.025,r,0,p['release_stack_height'],'process_gas')
     b.ring('open_rim',stack,r,p['release_stack_height'],.035,'rail')
-    label(b,'Offgas building label','OFF-GAS TREATMENT',(-3,47,floor+.03),.78)
+    label(b,'Offgas building label','GAS MANAGEMENT AND\nTREATMENT BUILDING',(-3,47,floor+.03),.78)
     # Separate fuel and coolant trains: incoming canisters, purification and melt/supply reservations.
     for service,x,mat,pipex,height in [('Fuel',14,'fuel_supply',4.6,4.0),('Coolant',28,'coolant_supply',5.3,4.2)]:
         unit(service+' purification',(x,39),(5,4,4.5),mat)

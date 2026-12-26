@@ -78,7 +78,7 @@ def building(b,name,params,circle,material,doors):
 
 def labels(b):
     from build_site import floor_label
-    floor_label(b,'Attached.OffgasLabel','OFF-GAS TREATMENT',(-1.5,30,FLOOR+.04),.48)
+    floor_label(b,'Attached.OffgasLabel','GAS MANAGEMENT AND\nTREATMENT BUILDING',(-1.5,30,FLOOR+.04),.48)
     floor_label(b,'Attached.FuelLabel','FUEL REFINING / RECYCLING',(8.5,30.4,FLOOR+.04),.35)
     floor_label(b,'Attached.CoolantLabel','COOLANT PREPARATION',(20.5,37,FLOOR+.04),.48)
 

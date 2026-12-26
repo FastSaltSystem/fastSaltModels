@@ -16,3 +16,6 @@ NITROGEN=dict(header_height=4.65,header_od=.050,branch_od=.025,
     header=[(-7.4,31.65),(12.35,31.65),(12.35,37.15),(22.,37.15)],
     branches=[(-5.5,31.65),(5.,31.65),(14.4,37.15)],
     station_height=1.6,valve_height=2.7)
+
+# Display-only coolant return elevation above grade and receiving port in world coordinates.
+RETURN=dict(height=4.48,inlet=(1.8,28.,-7.2))
