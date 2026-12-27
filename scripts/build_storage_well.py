@@ -15,6 +15,33 @@ active=bpy.context.window
 src=bpy.data.scenes['04   Complete installation']
 active.scene=src
 bpy.context.view_layer.update()
+# Omit the obsolete branch cutouts along with the old tank ducts. Work
+# on the in-memory source before baking its meshes into the new model.
+fresh_ports = {}
+hot_ports = {}
+for i in range(1, 7):
+    key = f'fuel_tank_{i}'
+    fresh_ports[key] = src.objects['site.fresh_air_openings.'+key].matrix_world.translation.copy()
+    duct = src.objects[f'connections.air.{key}.hot']
+    hot_ports[key] = (duct.matrix_world @ V(duct.data.splines[0].points[-1].co[:3])).xy
+
+for ob in src.objects:
+    fresh_wall = ob.name.startswith('site.fresh_air.inner.')
+    hot_floor = ob.name.startswith('connections.air.hot_header.') and '.floor.' in ob.name
+    if not (fresh_wall or hot_floor):
+        continue
+    for mod in list(ob.modifiers):
+        if mod.type != 'BOOLEAN' or mod.operation != 'DIFFERENCE' or not mod.object:
+            continue
+        cutter = mod.object
+        if fresh_wall and cutter.name.startswith('site.fresh_air_openings.fuel_tank_'):
+            ob.modifiers.remove(mod)
+        elif hot_floor and any((cutter.matrix_world.translation.xy-p).length < .001
+                               for p in hot_ports.values()):
+            ob.modifiers.remove(mod)
+live_ports = {key:src.objects['site.fresh_air_openings.'+key].matrix_world.translation.copy()
+              for key in ('generator_1','generator_2','generator_3','reactor')}
+bpy.context.view_layer.update()
 oldsc=list(bpy.data.scenes)
 dg=bpy.context.evaluated_depsgraph_get()
 main=bpy.data.scenes.new('01   Building | enlarged well')
@@ -195,6 +222,26 @@ def check(aa,bb):
     return [(a.name,b.name) for a in aa for b in bb if a!=b and a.type==b.type=='MESH' and hit(a,b)]
 def by(*names):
     return [o for o in parts.values() if o['group'] in names]
+# Check the former duct centerlines against the finished header meshes.
+def crosses_header(surfaces, center, axis):
+    return any(t.ray_cast(center-axis, axis, 2)[0] is not None for t in surfaces)
+
+def header_meshes(prefix):
+    return [BVHTree.FromPolygons(points(ob), [p.vertices[:] for p in ob.data.polygons])
+            for name,ob in parts.items() if name.startswith(prefix)]
+
+fresh_wall = header_meshes('site.fresh_air.inner.')
+for key,p in {**fresh_ports, **live_ports}.items():
+    normal = V((p.x, p.y, 0)).normalized()
+    assert crosses_header(fresh_wall, p, normal) == (key in fresh_ports), key
+for layer in ('metal','insulation','cladding'):
+    prefix = f'connections.air.hot_header.{layer}.floor.'
+    floor_meshes = header_meshes(prefix)
+    floor_z = next(boxes[o][2][0] for n,o in parts.items() if n.startswith(prefix))
+    for key,p in hot_ports.items():
+        assert crosses_header(floor_meshes, V((p.x,p.y,floor_z)), Z), (key,layer)
+assert not any('air.fuel_tank_' in n for n in parts)
+print('Checked former tank air openings and retained fresh-air ports', flush=True)
 duct=by('Air collectors','Air ducts')
 floors=by('Cooling air baffle','Concrete well')
 nearby=[o for o in parts.values() if o not in floors+duct and o['group']!='Structure']
@@ -215,7 +262,8 @@ assert len([o for o in parts.values() if 'reactor_catwalk.column_' in o.name])==
 (OUT/'fit.json').write_text(json.dumps(dict(baffle_ID_m=steel*2,baffle_OD_m=2*(steel+sheet),
     well_ID_m=well*2,well_OD_m=outside*2,tank_clearance_nominal_m=gap,
     baseplate_clearance_m=base,tanks=report['tanks'],duct_terminal_contacts=expected,
-    other_screen_contacts=issues),indent=2))
+    closed_tank_air_ports=dict(fresh=len(fresh_ports),hot=len(hot_ports)),
+    retained_fresh_ports=list(live_ports),other_screen_contacts=issues),indent=2))
 assert not issues,issues
 trees.clear()
 def scene(title,objects):
