@@ -21,6 +21,12 @@ The [fit report](../outputs/storage-well/fit.json) records approximately 0.272 m
 
 The study omits the roof, building shell, removable top insulation and the old remote tank runs. Reconnecting the relocated tanks to external services and refitting insulation channels remain open. The screen does not establish installation or maintenance access, cooling performance, structural adequacy or fuel storage safety.
 
+## Tank cooling in the curved layout
+
+The six curved tanks sit inside the vessel air baffle. The builder omits the former rectangular tanks’ six fresh-air branches and six exhaust branches. It also removes the corresponding header openings before copying the geometry. The fit report records the closed connections and retained reactor and steam-generator inlets. The check tests the header surfaces at the former duct centers, including all three layers of the hot header floor.
+
+The well provides space around the tanks. No internal tank air passages, dedicated airflow controls or tank heaters are shown. Heat traces in the [fuel-pair study](fuel-pairs.md) belong to the piping. The ability to remove heat from stored fuel and keep fuel above freezing remains open.
+
 ## Rebuild
 
 Generate the two inputs first. Run the [builder](../scripts/build_storage_well.py) from the repository root.
@@ -30,3 +36,5 @@ Generate the two inputs first. Run the [builder](../scripts/build_storage_well.p
 ```
 
 Append `-- --build-only` to skip renders or `-- --views cutaway plan` to select images.
+
+The [tank air draft](tank-air.md) adds through-tubes and one inlet butterfly valve per tank in a separate Blender file.

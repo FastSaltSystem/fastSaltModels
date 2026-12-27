@@ -2,6 +2,8 @@
 
 Open [WISTR-fuel-pairs.blend](../outputs/fuel-pairs/WISTR-fuel-pairs.blend). The model extends the [absorber gas layout](absorber-gas.md) while retaining the distributor on its original floor skid, the recycling building connection and the catwalk gas services. Scene 04 contains the assembled building. The other original views remain gas and storage studies.
 
+The [well model](storage-well.md#tank-cooling-in-the-curved-layout) omits the earlier tank air connections and their header openings. The illustrated heating applies to the fuel lines.
+
 | Scene | View |
 | --- | --- |
 | 11 | [Six insulated pairs](../outputs/fuel-pairs/pairs.png) with the well, baffle and vessel hidden |
