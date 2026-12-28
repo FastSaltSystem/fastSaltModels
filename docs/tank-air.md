@@ -1,5 +1,7 @@
 # Maintenance tank air tubes
 
+For the current vessel and well, open [WISTR-double-fins.blend](../outputs/double-fins/WISTR-double-fins.blend). Scene 04 contains the installation. See [double fins](#double-fins) for the build steps and inspection views. The earlier tank and baffle layouts below remain available for comparison.
+
 Open [WISTR-tank-air.blend](../outputs/tank-air/WISTR-tank-air.blend) for the tank cutaway. This draft builds on the [heated fuel pairs](fuel-pairs.md) and keeps the original model available for comparison. Scene 04 shows the components installed in the building.
 
 | Scene | What to look for |
@@ -157,3 +159,45 @@ After generating the compact well and fuel-pair routes, run `blender --backgroun
 - [49 Inlet section](../outputs/second-baffle/inlet.png) shows the sheet standing on the floor and ending below the lid.
 
 The blue sheet uses a provisional 12 mm thickness, a 358 mm nominal gap to the concrete and 402 mm to the underside of the lid. The existing service routes are retained. The header opening is trimmed through the curved header face. The [fit report](../outputs/second-baffle/fit.json) records wall centerline tests, service openings and surface contacts. The model omits baffle supports and penetration seals. It does not establish bypass leakage, flow distribution, pressure loss or heat removal.
+
+### Taller floor passages and 2 m center opening
+
+Run the same second-baffle builder with `-- --wide` to make [the revised model](../outputs/wide-turn/WISTR-wide-turn.blend). Omitting the flag keeps the previous geometry and output folder. The model opens on [scene 50, bottom turn](../outputs/wide-turn/turn.png). [Scene 51](../outputs/wide-turn/opening.png) exposes the support webs and pedestals with the vessel hidden. [Scene 48](../outputs/wide-turn/path.png) traces the intended path in section. Scene 04 shows the installation.
+
+| Dimension | Previous | Revised |
+| --- | ---: | ---: |
+| Gap under the horizontal baffle | 220 mm | 330 mm |
+| Gap above the horizontal baffle | 168 mm | 252 mm |
+| Nominal center opening diameter | 1.30 m | 2.00 m |
+| Well floor to vessel bottom | 400 mm | 594 mm |
+
+The vessel, tanks, inlet duct and drain stay in place. The 12 mm divider moves down 84 mm. A small raised section at the drain retains its original height to clear the insulated bend. The 300 mm concrete well floor moves down 194 mm into a local recess in the lower slab. The well wall, both upright sheets, twelve pedestals and six perforated radial supports extend to meet the revised surfaces. The inlet centerline is now 1.394 m above the well floor.
+
+The [geometry checks](../outputs/wide-turn/fit.json) sample the divider opening at 360 angles and both gaps at 72 locations. They check the recess seat and test the divider against the supports and drain meshes. The 2 m diameter describes the sheet cutout. Support webs cross it. No auxiliary holes or fins were added. Structural capacity of the recessed slab and supports, fabrication clearances and cooling performance remain unverified.
+
+### Double fins
+
+After building the compact well and fuel-pair routes, run these commands from the repository root.
+
+```sh
+blender --background --factory-startup --python-exit-code 1 --python scripts/build_second_baffle.py -- --wide
+blender --background --factory-startup --python-exit-code 1 --python scripts/build_vessel_fins.py
+```
+
+The fin builder defaults to [the double-fin model](../outputs/double-fins/WISTR-double-fins.blend). It places a fin midway between each pair in the previous layout, including behind the six maintenance tanks. The fins project 50 mm and are 5 mm thick. Their center spacing is 50.36 mm on the lower shell and 49.83 mm above.
+
+- [Scene 52](../outputs/double-fins/installed.png) shows the installed tanks. [Scene 53](../outputs/double-fins/shell.png) hides them to show the fin coverage.
+- [Scene 54](../outputs/double-fins/detail.png) shows cutouts around the nozzles. These views shorten the pipes for visibility. Scene 04 retains the full connections.
+- [Scene 55](../outputs/double-fins/profile.png) shows the nominal 200 mm clearance to the inner baffle above the tanks.
+- [Scene 56](../outputs/double-fins/gap.png) hides tank 06 and leaves its four mounting brackets visible. [Scene 57](../outputs/double-fins/passage.png) shows about 45 mm between adjacent fins and 90 mm from the tips to the tank back at mid-height.
+
+The [geometry report](../outputs/double-fins/fit.json) records 408 occupied positions below and 474 above after nozzle cutouts. The two banks contain 1,080 segments with 234.6 m² of broad faces. At elevation −6.30 m, 49 or 50 fins lie fully behind each tank. Samples exclude fins that straddle a tank edge. The measured tip gaps range from 90.05 to 90.97 mm.
+
+The builder checks the roots at three elevations, verifies closed meshes and screens for intersections with 768 nearby meshes including all 24 mounts. It found no remaining intersections. Amber identifies the fins in the views. These checks do not establish weld details, thermal clearances, structural capacity or heat removal.
+
+For the earlier 100 mm pitch layouts, append one of the following options to the fin command. Each layout uses a separate output directory.
+
+| Option | Layout | Fin side area |
+| --- | --- | ---: |
+| `-- --behind-tanks` | [Fins behind the tanks](../outputs/tank-gap-fins/WISTR-tank-gap-fins.blend) with 25 fins behind each tank at mid-height | 117.2 m² |
+| `-- --exposed-only` | [Fins above and between the tanks](../outputs/vessel-fins/WISTR-vessel-fins.blend) | 54.9 m² |
