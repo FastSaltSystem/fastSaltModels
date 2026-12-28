@@ -5,7 +5,8 @@ import bpy, bmesh
 from mathutils import Matrix, Vector as V
 
 ROOT=Path(__file__).resolve().parents[1]
-OUT=ROOT/'outputs/second-baffle'
+wide='--wide' in sys.argv
+OUT=ROOT/'outputs'/('wide-turn' if wide else 'second-baffle')
 OUT.mkdir(parents=True,exist_ok=True)
 bpy.ops.wm.open_mainfile(filepath=str(ROOT/'outputs/compact-well/WISTR-compact-well.blend'),load_ui=False)
 active=bpy.context.window
@@ -130,6 +131,10 @@ context=[o for o in base.objects if o.type=='MESH' and not o.name.startswith('Vi
 for sc in list(bpy.data.scenes):
     if sc!=building and sc!=base:
         bpy.data.scenes.remove(sc)
+if wide:
+    import well_passages as passages
+    changes=passages.revise(building)
+floor_z=passages.FLOOR if wide else -8.8
 ri,ro=5.1,5.5
 inlet_z=-7.60
 inner,outer=4.730,4.742
@@ -167,7 +172,7 @@ verts=[]
 faces=[]
 for i in range(segments):
     u=axis((i+.33)*360/segments)
-    for r,z in [(ri,-8.8),(ro,-8.8),(ro,-1.90),(ri,-1.90)]:
+    for r,z in [(ri,floor_z),(ro,floor_z),(ro,-1.90),(ri,-1.90)]:
         verts.append(u*r+z*Z)
     for j in range(4):
         a,b=4*i,4*((i+1)%segments)
@@ -207,7 +212,7 @@ for a,z in ports:
 # The added sheet meets the concrete floor. The upper edge stops below the lid.
 mesh=bpy.data.meshes.new('Outer steel | return turn')
 mesh.from_pydata([axis((i+.33)*360/segments)*r+z*Z for i in range(segments)
-                  for r,z in [(inner,-8.8),(outer,-8.8),(outer,top),(inner,top)]],[],faces)
+                  for r,z in [(inner,floor_z),(outer,floor_z),(outer,top),(inner,top)]],[],faces)
 jacket=bpy.data.materials.new('Outer baffle | blue')
 jacket.diffuse_color=(.04,.35,.62,1)
 if bpy.app.version<(5,0,0):jacket.use_nodes=True
@@ -293,6 +298,8 @@ for a in range(360):
 bad=[o.name for o in [wall,sheet] if not watertight(o)]
 report=dict(outer_baffle_radii_m=[inner,outer],top_gap_m=round(-1.948-top,3),inlet_center_z_m=inlet_z,
     wall_openings_checked=len(ports),service_cutouts=slots,contacts=hits,unexpected=unexpected,nonmanifold=bad)
+if wide:
+    report['bottom_turn']=passages.check(building,changes,tree,watertight)
 print(report,flush=True)
 assert not bad and not unexpected
 (OUT/'fit.json').write_text(json.dumps(report,indent=2)+'\n')
@@ -416,6 +423,9 @@ for sign,angle,tk,kind in [(-1,255.18161,'TK-FM-04.','cold'),(1,135.18161,'TK-FM
 def grid(ps,y=-.15):
     return [(x,y,z) for x,z in ps]
 def path(ps,m,r=.02,h=.135):
+    if wide:
+        # Match the arrow heights to the new passage centerlines.
+        ps=[(x,z-.139*max(0,min(1,(-8.4-z)/.29))) for x,z in ps]
     arrow(sc,grid(ps),m,r,h)
 def guide(ps,m=muted,r=.011):
     stroke(sc,'Leader',grid(ps,-.32),m,r)
@@ -428,22 +438,23 @@ inside=ink('Vessel interior',(.66,.77,.83))
 salt=ink('Tank section tone',(.095,.29,.35))
 fill_section(-3.2,3.2,-8.32,-3.62,inside)
 fill_section(-3.83,3.83,-3.62,-2.02,inside)
+turn_r,mid_z=(passages.RADIUS,passages.LOWER+.006) if wide else (.65,-8.574)
 for side in (-1,1):
     for a,b in [(3.44,3.528),(3.676,3.72),(3.868,3.88)]:
         fill_section(a*side,b*side,-8.36,-4.402,salt)
-    guide([(side*.65,-8.574),(side*4.164,-8.574),(side*4.164,-4.35),(side*4.158,-3.70),(side*4.158,-3.42 if side==1 else -1.95)],edge,.022)
+    guide([(side*turn_r,mid_z),(side*4.164,mid_z),(side*4.164,-4.35),(side*4.158,-3.70),(side*4.158,-3.42 if side==1 else -1.95)],edge,.022)
     if side==1:
         guide([(4.158,-2.12),(4.158,-1.95)],edge,.022)
 
     guide([(side*4.152,-1.944),(side*5.10,-1.944)],edge,.018)
-    guide([(side*4.736,-8.8),(side*4.736,-3.43 if side==1 else top)],steelblue,.024)
+    guide([(side*4.736,floor_z),(side*4.736,-3.43 if side==1 else top)],steelblue,.024)
     if side==1:guide([(4.736,-2.115),(4.736,top)],steelblue,.024)
     for z1 in (-.533,.533):
         guide([(side*(4.158 if side==1 else 5.10),z1+(-2.77 if side==1 else inlet_z)),
                (side*6.18,z1+(-2.77 if side==1 else inlet_z))],body,.015)
 def caption(x,z,s,size=.242,m=navy,align='CENTER'):
     text(sc,x,z+5.42,s,size,m,align)
-caption(-7.97,.77,'Low inlet and second baffle',.53,navy,'LEFT')
+caption(-7.97,.77,'Larger passages beneath the vessel' if wide else 'Low inlet and second baffle',.53,navy,'LEFT')
 caption(-7.97,.22,'The inlet and exhaust are 120° apart. This view brings both cuts into one plane.',.29,muted,'LEFT')
 caption(6.76,-1.14,'Hot air out',.34)
 caption(-6.94,-5.98,'Fresh air in',.335)
@@ -488,11 +499,11 @@ for side in (-1,1):
 path([(4.036,-3.18),(4.036,-2.9),(4.19,-2.77),(7.93,-2.77)],hot,.056,.3)
 path([(-4.036,-3.18),(-4.036,-2.14)],hot,.03,.18)
 guide([(-.47,-8.61),(-.47,-9.36),(-1.39,-9.64)])
-caption(-1.5,-9.7,'1.30 m center opening',.28,navy,'RIGHT')
-guide([(2.17,-8.57),(2.17,-9.4),(2.55,-9.64)])
+caption(-1.5,-9.7,'2.00 m center opening' if wide else '1.30 m center opening',.28,navy,'RIGHT')
+guide([(2.17,mid_z),(2.17,-9.4),(2.55,-9.64)])
 caption(2.68,-9.7,'Horizontal baffle',.28,navy,'LEFT')
 
-caption(0,-10.55,'Air passes beneath the vessel and rises to the hot-air collector and exhaust.',.288)
+caption(0,-10.55,'330 mm below the baffle    /    252 mm above the baffle' if wide else 'Air passes beneath the vessel and rises to the hot-air collector and exhaust.',.288)
 caption(-7.97,-11.43,'Arrows show intended motion only. Supports and service lines are hidden. Tank inlets are projected.',.244,muted,'LEFT')
 for scene in (plan,sc):
     active.scene=scene
@@ -512,21 +523,28 @@ captions(inlet_view,'Section through the lower inlet',
 for ob in inlet_view.objects:
     if ob.parent==inlet_view.camera:ob.hide_set(False)
 views=[view,sc,plan,outside,inlet_view]
+if wide:
+    views=passages.detail_views(objects,changes,review,setup,clipped,text,arrow,stroke,navy,muted,blue,hot,edge)+views
+    view=views[0]
 active.scene=view
 for screen in bpy.data.screens:
     for area in screen.areas:
         if area.type=='VIEW_3D':
             sp=area.spaces.active
             sp.shading.type,sp.shading.color_type='SOLID','MATERIAL'
+            if wide:
+                sp.shading.background_type='VIEWPORT'
+                sp.shading.background_color=(.83,.89,.95)
             sp.overlay.show_overlays=False
             sp.use_local_camera=False
             sp.camera=view.camera
-            sp.region_3d.view_location=V((0,-1.45,-4.6))
+            sp.region_3d.view_location=V((0,0,-8.62)) if wide else V((0,-1.45,-4.6))
             sp.region_3d.view_rotation=view.camera.rotation_euler.to_quaternion()
             sp.region_3d.view_distance=13
-            sp.region_3d.view_camera_zoom=6
+            sp.region_3d.view_camera_zoom=0 if wide else 6
             sp.region_3d.view_perspective='CAMERA'
 bpy.context.preferences.filepaths.save_version=0
-bpy.ops.wm.save_as_mainfile(filepath=str(OUT/'WISTR-second-baffle.blend'),compress=True)
+bpy.ops.wm.save_as_mainfile(filepath=str(OUT/('WISTR-wide-turn.blend' if wide else 'WISTR-second-baffle.blend')),compress=True)
 for v in views:
-    bpy.ops.render.render(scene=v.name,write_still=True)
+    if '--views' not in sys.argv or Path(v.render.filepath).stem in sys.argv[sys.argv.index('--views')+1:]:
+        bpy.ops.render.render(scene=v.name,write_still=True)
