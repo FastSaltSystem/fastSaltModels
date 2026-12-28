@@ -251,3 +251,63 @@ Add `-- --raised` to the Blender command above. The separate model in `outputs/s
 The crane, cables, runway and roof move up 4.75 m together. Taller columns and wall panels start at the original floor. The new roof meets the curved building at the extended opening. The generators, stack, exhaust ducts and their wall openings stay fixed.
 
 The nominal roof top is 22.35 m above grade. The highest duct detail is at 13.001 m and the underside of the hoist at 18.01 m, giving 5.01 m of vertical separation by elevation. The bridge clears the same datum by 7.13 m. The trolley retains 0.80 m below the roof. The static overlap screen in `check.json` reports no contacts with the new ventilation envelopes. The elevation projects the hoist and ducts into one plane. Lift paths, rigging and structural capacity remain open.
+
+### Six generators on 1 m supports
+
+The elevated alternative starts with the same base gallery and uses the raised roof and crane. Run both builders from the repository root.
+
+```sh
+/Applications/Blender.app/Contents/MacOS/Blender --background --factory-startup --disable-autoexec --python-exit-code 1 outputs/sg-gallery/WISTR-gallery.blend --python scripts/build_gallery_routes.py -- --lift
+/Applications/Blender.app/Contents/MacOS/Blender --background --factory-startup --disable-autoexec --python-exit-code 1 outputs/sg-gallery-lift-services/WISTR-gallery-lift-services.blend --python scripts/build_gallery_air.py -- --lift
+```
+
+Open `outputs/sg-gallery-lift/WISTR-gallery-lift.blend` or its adjacent `index.html`. Scene 26 isolates the center pair. Scene 27 shows the steel supports and teal inlet extensions. Scene 28 shows the six generators and connected services. Scene 24 gives the vertical dimensions. Scenes 04, 14 and 21 show pump connections, secondary headers and the air section respectively.
+
+The six bundle bases move from grade to 1.00 m. The straight heat exchange sections now extend from 2.422 to 10.507 m. Both banks of air tubes remain in service on each generator. The gallery represents the bundles by envelopes and shows six open dampers, one per generator. The original tube pattern is unchanged. Open rectangular extensions connect the floor slots to the units between steel seats. The existing pumps and turbine connections remain fixed. The salt headers and feedwater header rise with the generators, and the steam branches shorten below the existing steam header. The hoods, ducts, north wall penetrations and flue entries rise 1 m. The stack lip remains at 35 m.
+
+The intermediate `routes.json` checks pipe intersections and expected joins. The final `check.json` records six base elevations and the air layout screen. The model shows 4.009 m from the highest exhaust detail to the underside of the hoist, with 6.129 m to the bridge. The static checks found no unexpected route intersections or overlapping ventilation envelopes at the screened interfaces. They do not assess structural adequacy, operating clearances, removal paths or circulation performance.
+
+### Longer generators on a raised annex floor
+
+Run the two builders from the repository root with the original gallery as input. The dimensions for this alternative are in `scripts/gallery_annex.py`. The 1 m support study remains available separately.
+
+```sh
+/Applications/Blender.app/Contents/MacOS/Blender --background --factory-startup --disable-autoexec --python-exit-code 1 outputs/sg-gallery/WISTR-gallery.blend --python scripts/build_gallery_routes.py -- --annex
+/Applications/Blender.app/Contents/MacOS/Blender --background --factory-startup --disable-autoexec --python-exit-code 1 outputs/sg-gallery-annex-services/WISTR-gallery-annex-services.blend --python scripts/build_gallery_air.py -- --annex
+```
+
+Open `outputs/sg-gallery-annex/WISTR-gallery-annex.blend` or the adjacent `index.html`. Scene 28 shows the six units, scene 30 dimensions the center pair, scene 26 cuts through the plenum and scene 27 shows the stair and lower pump aisle. Scene 04 isolates the pump connections. Scene 29 shows the three flues extending 45 m above original grade. Scene 24 shows the 3.994 m vertical gap from exhaust to hoist. Scene 09 includes both power buildings.
+
+The study uses 364 rows, three groups across and 7.00 m straight heated legs. Each envelope measures 17.958 by 1.6851 by 9.3014 m. The annex extends 4.4772 m west, moving the turbine hall and control annex with it. The raised floor at +2.10 m doubles as the roof of the 2.30 m deep shared intake plenum. One open damper serves both air banks in each unit. Pump foundations stay at grade. The three pump bodies rise 1.10 m to accommodate the bottom inlet bends. The discharge pipes reconnect to the original vessel ports.
+
+The intermediate `outputs/sg-gallery-annex-services/routes.json` records the screened pipe interfaces. The final `check.json` records ventilation, deck, rail and clearance checks. The selected checks found no unexpected pipe intersections, missing joins or screened envelope conflicts. The generator internals are represented by envelopes. The study does not assess flow, heat removal, structural capacity, thermal movement or maintenance access.
+
+### Three centrifugal fans at the south intake
+
+Build this alternative from the raised annex above. The input model stays available for comparison.
+
+```sh
+/Applications/Blender.app/Contents/MacOS/Blender --background --factory-startup --disable-autoexec --python-exit-code 1 outputs/sg-gallery-annex/WISTR-gallery-annex.blend --python scripts/build_gallery_fans.py
+```
+
+Open `outputs/sg-gallery-fans/WISTR-gallery-fans.blend` or the adjacent `index.html`. Scene 31 opens on the fan bank. Scenes 32 and 33 isolate the drive and inlet, 34 shows the common plenum, 35 looks down between the buildings and 36 shows the six generators. The site views include the bank.
+
+SF-01 through SF-03 each show a 1.38 m wheel, a 185 kW motor and a short 1.416 × 1.11 m top discharge to the existing intake. The model retains louvred natural draft bays with the damper faces shown closed for forced flow. The revised louvres reduce the available bypass area. Fan and motor dimensions are illustrative. The earlier airflow calculations have not been repeated with the new inlet geometry.
+
+The generated `check.json` records a 5.6524 m pitch, 1.6224 m between assemblies and 0.78 m to the facing control annex wall. The axis-aligned bounds of the fan components showed no conflicts with the screened exterior scene outside the modified intake. Check maintenance access at the narrow wall gap, motor removal, inlet clearance, damper behavior and pressure losses separately.
+
+### Full-flow salt connections
+
+Build from the saved three-fan layout and the initial annex route coordinates. The earlier studies remain available separately.
+
+```sh
+/Applications/Blender.app/Contents/MacOS/Blender --background --factory-startup --disable-autoexec --python-exit-code 1 outputs/sg-gallery-fans/WISTR-gallery-fans.blend --python scripts/build_gallery_branches.py
+```
+
+Open `outputs/sg-gallery-branches/WISTR-gallery-branches.blend` or the adjacent `index.html`. Scene 37 shows the center pair, 38 the gallery, 39 all three circuits and 40 the four cut ends with the generator bodies hidden. The dark centers show the bores, grey rings mark the walls and cream rings show insulation.
+
+The [branch calculation](../../fastSalt/calculations/steam-generator/gallery-branches.md) uses 1.000 m bores for twelve branches and 1.425 m for the common piping and headers. The 25 mm wall allowance and 400/350 mm hot/cold insulation yield 1.850/1.750 m jacket diameters at the generators and 2.275/2.175 m on the common lines. Scene 40 alone shows the wall and bore in section. The main model uses outer envelopes.
+
+The pump centers shift 1.75 m toward the reactor and rise 0.26 m. The generator faces remain at X = −20.7192 m. The hot and cold header centerlines are at X = −19.34 m and elevations 6.19 m and 3.49 m above grade. The outer support posts move another 0.18 m, the discharge-side cross ties drop 0.48 m relative to the frame and the deck rail gaps widen. The fan bank and building envelope remain unchanged.
+
+The generated `routes.json` records jacket dimensions, path coordinates and mesh contact checks. The screen found all twelve generator joins and both pump connections per loop, with no unexpected contacts among the tested mesh surfaces. Tee and end-cap jackets overlap intentionally. The check excludes detailed nozzles, minimum fabrication radii, service access, thermal movements and structural or hydraulic qualification.
