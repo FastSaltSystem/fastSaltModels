@@ -1,4 +1,4 @@
-"""West gallery routing studies. Select --well, --compact or --services after Blender’s -- separator."""
+"""West gallery routing studies. Select --well, --compact, --services or --annex after Blender’s -- separator."""
 from pathlib import Path
 import bpy, math, json, sys
 from math import sin,cos,pi
@@ -8,10 +8,19 @@ import numpy as np
 root=Path(__file__).resolve().parents[1]
 src=root/'outputs/sg-gallery/WISTR-gallery.blend'
 compact='--' in sys.argv and '--compact' in sys.argv[sys.argv.index('--')+1:]
-services='--' in sys.argv and '--services' in sys.argv[sys.argv.index('--')+1:]
+lift=1.0 if '--' in sys.argv and '--lift' in sys.argv[sys.argv.index('--')+1:] else 0.0
+annex='--' in sys.argv and '--annex' in sys.argv[sys.argv.index('--')+1:]
+dx=dz=0.
+if annex:
+    sys.path.insert(0,str(root/'scripts'))
+    import gallery_annex as ga
+    dx,dz,lift=ga.EXTEND,ga.PUMP_RISE,ga.DECK
+services=bool(lift) or ('--' in sys.argv and '--services' in sys.argv[sys.argv.index('--')+1:])
 well=services or ('--' in sys.argv and '--well' in sys.argv[sys.argv.index('--')+1:])
 if compact and well or (services and '--well' in sys.argv):raise ValueError('Choose only one layout')
 out=root/('outputs/sg-gallery-services' if services else 'outputs/sg-gallery-well' if well else 'outputs/sg-gallery-compact' if compact else 'outputs/sg-gallery-routes')
+if lift:out=root/'outputs/sg-gallery-lift-services'
+if annex:out=root/'outputs/sg-gallery-annex-services'
 out.mkdir(exist_ok=True)
 if Path(bpy.data.filepath)!=src:
     bpy.ops.wm.open_mainfile(filepath=str(src),load_ui=False)
@@ -19,6 +28,15 @@ win=bpy.context.window
 sc=bpy.data.scenes['01   Gallery  |  Cutaway']
 win.scene=sc
 floor=-9.1
+if annex:ga.adapt_site(sc)
+elif lift:
+    # The bundle casework, crown curves and text all use the same unit ID.
+    for letter in 'ABC':
+        pair=next(c for c in sc.collection.children if c.name.startswith('Pair '+letter+' |'))
+        for o in pair.objects:
+            if o.name[:2] in (letter+'1',letter+'2'):
+                o.location.z+=lift
+    bpy.context.view_layer.update()
 def get(prefix):return next(o for o in sc.objects if o.name.startswith(prefix))
 def group(n):
     c=bpy.data.collections.new(n)
@@ -102,8 +120,11 @@ def run(c,n,pts,r,m,bend=1.7,tags=()):
     # Taper the jacket into the end connection and pump throat.
     if n.endswith(' hot') or n.endswith('suction'):
         path=[path[0]]+[a.lerp(b,j/N) for a,b in zip(path,path[1:]) for N in [max(1,math.ceil((b-a).length/.4))] for j in range(1,N+1)]
-        radius=lambda i,p:.485+(r-.485)*min(1,max(0,(p.z+5.1)/1.62))
+        radius=lambda i,p:.485+(r-.485)*min(1,max(0,(p.z+5.1-lift)/(1.62-lift)))
     else:radius=r
+    if annex and n.endswith(' hot'):
+        # Taper along the last run, independent of the much smaller drop.
+        radius=lambda i,p:.485+(r-.485)*min(1.,max(0.,(p.x+19.30)/3.30))
     if n.endswith('suction'):
         radius=lambda i,p:.45+.33*min(1,max(0,(p.x+20.20)/.95))
     o=sweep(c,n,path,radius,m)
@@ -237,20 +258,31 @@ for i,key in enumerate('ABC',1):
     hc=get('reactor.hot_outlet_'+str(i)+'.end_flange')
     cc=get('reactor.cold_inlet_'+str(i)+'.end_flange')
     pump=get('P-'+key+' | volute_envelope')
-    assert (port(pump)-Vector((XP,Y,-4.59))).length<.01
+    assert (port(pump)-Vector((XP,Y,-4.59+dz))).length<.01
     def flange(o):
         v=port(o);v.xy=v.xy.normalized()*6.24
         return tuple(v)
     a,b=flange(hc),flange(cc)
     hotpath,coldpath,side=paths(key,a,b,Y)
+    if annex:
+        # Connect the new high header with a shallow slope, avoiding a short dogleg.
+        hp=hotpath[-1]
+        approach=hp[1] if key=='B' else side*9.08
+        if key!='B':
+            hotpath[-3]=(-15.9,approach,hotpath[-3][2])
+        hotpath=hotpath[:-2]+[(hp[0],approach,hp[2]+lift)]
+        coldpath[-1:]=[(-15.88,Y,-4.59+dz),(-16.85,Y,-4.59+dz)]
+    elif lift:
+        # Shorten the final drop. The vessel ports and pumps stay fixed.
+        hotpath[-2:]=[(x,y,z+lift) for x,y,z in hotpath[-2:]]
     run(sg,key+' hot',hotpath,H,hot,1.85,[hc.name,'reactor.hot_outlet_'+str(i)+'.pipe'])
     run(sg,key+' cold',coldpath,C,cold,1.75,[cc.name,pump.name,key+' | discharge neck','reactor.cold_inlet_'+str(i)+'.pipe'])
-    sweep(sg,key+' | discharge neck',[Vector(coldpath[-1]),Vector((XP+.95,Y,-4.59))],.795,cold)
+    sweep(sg,key+' | discharge neck',[Vector(coldpath[-1]),Vector((XP+.95,Y,-4.59+dz))],.795,cold)
     for path,rad in [(hotpath,H),(coldpath,C)]:
         band(sg,Vector(path[0]).lerp(Vector(path[1]),.055 if well and key!='B' else .26),Vector(path[1])-Vector(path[0]),rad+.03)
     # Short end headers are graphic interface reservations, not sized manifolds.
     yh=hotpath[-1][1]
-    Zh=-5.47;Zc=-7.75
+    Zh=-5.47+lift;Zc=-7.75+lift
     for k,sgz,clr,rad in [('hot',Zh,hot,.485),('cold',Zc,cold,.45)]:
         x=-20.20
         off=1.34255
@@ -268,7 +300,7 @@ for i,key in enumerate('ABC',1):
         for sign,sub in [(1,'1'),(-1,'2')]:
             yy=Y+sign*off
             run(sg,key+sub+' '+k+' branch',[(x,yy,sgz),(XF,yy,sgz)],rad,clr,tags=[key+sub+' | Heated zone',key+sub+' | Lower runs',key+sub+' | Face rib',key+sub+' | Edge trim'])
-    run(sg,key+' suction',[(-20.20,Y,Zc),(XP,Y,Zc),(XP,Y,-5.49)],.78,cold,1.32,[pump.name])
+    run(sg,key+' suction',[(-20.20,Y,Zc),(XP,Y,Zc),(XP,Y,-5.49+dz)],.78,cold,1.32,[pump.name])
 if services:
     secondary=group('Gallery | steam and feedwater')
     steamPort=get('turbine.piping.Main steam to HP')
@@ -282,29 +314,29 @@ if services:
     assert abs(S[1]-F[1])<.01
     ys=S[1]
     # Both circuits use the existing east wall opening in the turbine hall.
-    xs=-35.015
-    xw=-35.10
+    xs=-35.015-dx
+    xw=-35.10-dx
     zs=2.65
-    zw=-8.18
+    zw=-8.18+lift
     ends=7.71275
     run(secondary,'Steam header',[(xs,-ends,zs),(xs,ends,zs)],steamPort.data.bevel_depth,steamMat)
     run(secondary,'Feedwater header',[(xw,-ends,zw),(xw,ends,zw)],feedPort.data.bevel_depth,waterMat)
-    run(secondary,'Steam main',[(xs,-3.31,zs),(xs,-3.31,S[2]),(-37.38,ys,S[2]),S],steamPort.data.bevel_depth,steamMat,1.48,[steamPort.name])
-    run(secondary,'Feedwater main',[F,(-36.98,ys,F[2]),(-36.98,-3.46,zw),(xw,-3.46,zw)],feedPort.data.bevel_depth,waterMat,1.05,[feedPort.name])
+    run(secondary,'Steam main',[(xs,-3.31,zs),(xs,-3.31,S[2]),(-37.38-dx,ys,S[2]),S],steamPort.data.bevel_depth,steamMat,1.48,[steamPort.name])
+    run(secondary,'Feedwater main',[F,(-36.98-dx,ys,F[2]),(-36.98-dx,-3.46,zw),(xw,-3.46,zw)],feedPort.data.bevel_depth,waterMat,1.05,[feedPort.name])
     for i,k in enumerate('ABC'):
         for sign,num in [(1,'1'),(-1,'2')]:
             unit=k+num
             yy=(1-i)*6.3702+sign*1.34255
             interfaces=[unit+' | '+suffix for suffix in ['Heated zone','Face rib','Edge trim','Lower runs']]
-            run(secondary,'Steam '+unit,[(-34.2,yy,-6.60),(xs,yy,-6.60),(xs,yy,zs)],.6775,steamMat,.78,interfaces)
-            run(secondary,'Feedwater '+unit,[(xw,yy,zw),(-34.2,yy,zw)],.4375,waterMat,tags=interfaces)
+            run(secondary,'Steam '+unit,[(-34.2-dx,yy,-6.60+lift),(xs,yy,-6.60+lift),(xs,yy,zs)],.6775,steamMat,.78,interfaces)
+            run(secondary,'Feedwater '+unit,[(xw,yy,zw),(-34.2-dx,yy,zw)],.4375,waterMat,tags=interfaces)
 
     # Reproduce the full shell's 4 m wide doorway in the low cutaway.
     hall=next(c for c in sc.collection.children if c.name.startswith('Turbine hall'))
     for ob in list(hall.objects):
         if not ob.name.startswith(('Turbine hall | section','Section cap')):continue
         lo,hi=bounds(ob)
-        if lo[0]<-36.5 or hi[1]-lo[1]<10:continue
+        if lo[0]<-36.5-dx or hi[1]-lo[1]<10:continue
         for a,b in [(lo[1],-6.2),(-2.2,hi[1])]:
             box(hall,'Turbine wall | sleeve reveal',((lo[0]+hi[0])/2,(a+b)/2,(lo[2]+hi[2])/2),(hi[0]-lo[0],b-a,hi[2]-lo[2]),ob.active_material)
         bpy.data.objects.remove(ob,do_unlink=True)
@@ -434,6 +466,19 @@ if services:
     for n,idx,pt in [('Steam main',-1,S),('Feedwater main',0,F)]:
         assert (Vector(ctrl[n]['points'][idx])-Vector(pt)).length<1e-5
     assert not hits and not stairhits and not report['other_intersections'] and not report['missing_overlaps']
+if lift:
+    report['generator_lift_m']=lift
+    if annex:
+        report.update(annex_extension_m=dx,pump_rise_m=dz)
+        for k in 'ABC':
+            inlet=ctrl[k+' suction']['points'][-1]
+            assert abs(bounds(get('P-'+k+' | volute_envelope'))[0][2]-inlet[2])<1e-4
+            assert abs(bounds(get('P-'+k+' | support.column'))[1][2]-inlet[2]+.25)<1e-4
+            assert abs(bounds(get('P-'+k+' | support.column'))[0][2]-floor)<1e-4
+    for unit in ('A1','A2','B1','B2','C1','C2'):
+        assert abs(bounds(get(unit+' | Lower runs'))[0][2]-floor-lift)<1e-4
+        for f in ('hot','cold'):
+            assert abs(ctrl[unit+' '+f+' branch']['points'][-1][0]-XF)<1e-6
 (out/'routes.json').write_text(json.dumps(report,indent=2))
 def group_named(prefix):
     return next(c for c in bpy.data.collections if c.name.startswith(prefix))
@@ -502,11 +547,11 @@ else:mark(air,'Well to stack',radial(135,10,-2.77),radial(135,19,-2.77),1.101,.3
 scenes=[
  view('01   Coolant  |  Cutaway','gallery',inside,(-9,-1,-3),(.24,-1,1.95),63,1800,1450),
  view('02   Coolant  |  Plan','plan',inside,(-8,-1,-3),(0,0,1),61,1800,1450),
- view('03   Coolant  |  Three pairs','loops',pairs+list(parts.values())+[isolated],(-14 if compact else -12,0,-3),(.31,-1,1.72) if well else (.36,-1,1.5),48 if compact else 51,1800,1250 if compact else 1400),
- view('04   Coolant  |  Pump connections','pumps',[pairs[1],parts['B']],(-19.8,0,-4.3),(.55,1,.18),15.5,1580,1200),
+ view('03   Coolant  |  Three pairs','loops',pairs+list(parts.values())+[isolated],(-14 if compact else -12-dx/2,0,-3),(.31,-1,1.72) if well else (.36,-1,1.5),48 if compact else 51+dx,1800,1250 if compact else 1400),
+ view('04   Coolant  |  Pump connections','pumps',[pairs[1],parts['B']],(-19.8,0,-4.3+dz),(.55,1,.18),15.5,1580,1200),
  view('05   Air  |  Intake and stack','air',[air,cut,react,group_named('North services')],(-1,-1,-4),(.75,-1,1.5),59,1550,1460)]
 for i,k in enumerate('ABC'):
-    scenes.append(view('0'+str(i+6)+'   Coolant  |  Circuit '+k,'loop-'+k,[pairs[i],parts[k],isolated],(-14 if compact else -12,(1-i)*5,-3),(.18,-1,1.13),50,1600,980))
+    scenes.append(view('0'+str(i+6)+'   Coolant  |  Circuit '+k,'loop-'+k,[pairs[i],parts[k],isolated],(-14 if compact else -12-dx/2,(1-i)*5,-3),(.18,-1,1.13),50,1600,980))
 if compact:
     # Draw separate inspection views without touching any retained equipment.
     issues=group('Review | affected parts only')
@@ -550,9 +595,9 @@ if services:
     viewset=pairs+list(parts.values())+[isolated,air,stair,secondary]
     scenes.append(view('12   Access  |  Southeast stair','stair',[react,stair,air,parts['C']],(7,-8,-4),(.78,-1,.63),25,1680,1230))
     scenes.append(view('13   Air  |  North crossing','crossing',[react,air,parts['A'],pairs[0],group_named('North services')],(-9,8,-1),(-.85,-1,.6),29,1660,1130))
-    scenes.append(view('14   Gallery  |  Steam and feedwater','headers',pairs+[secondary],(-33,-.3,-2.2),(-1,-.42,.31),26.5,1750,1330))
-    scenes.append(view('15   Gallery  |  Turbine connections','ties',pairs+[secondary,tie],(-36,-3,-1),(-.65,-1,.94),38,1750,1340))
-    scenes.append(view('16   Gallery  |  Plan','routing',viewset,(-13,0,-3),(0,0,1),55,1800,1350))
+    scenes.append(view('14   Gallery  |  Steam and feedwater','headers',pairs+[secondary],(-33-dx,-.3,-2.2),(-1,-.42,.31),26.5,1750,1330))
+    scenes.append(view('15   Gallery  |  Turbine connections','ties',pairs+[secondary,tie],(-36-dx,-3,-1),(-.65,-1,.94),38,1750,1340))
+    scenes.append(view('16   Gallery  |  Plan','routing',viewset,(-13-dx/2,0,-3),(0,0,1),55+dx,1800,1350))
     for s in scenes:s['scope']='Layout study. Six lower-end connections per fluid. Jacket envelopes only. No supports or pressure sizing.'
     scenes[0].name='01   Gallery  |  Connected plant'
     scenes[0].camera.data.ortho_scale=69
@@ -609,7 +654,7 @@ for screen in bpy.data.screens:
 bpy.data.orphans_purge(do_recursive=True)
 bpy.context.view_layer.update()
 bpy.context.preferences.filepaths.save_version=0
-bpy.ops.wm.save_as_mainfile(filepath=str(out/('WISTR-gallery-services.blend' if services else 'WISTR-gallery-well.blend' if well else 'WISTR-gallery-compact.blend' if compact else 'WISTR-gallery-routes.blend')),compress=True,relative_remap=False)
+bpy.ops.wm.save_as_mainfile(filepath=str(out/('WISTR-gallery-annex-services.blend' if annex else 'WISTR-gallery-lift-services.blend' if lift else 'WISTR-gallery-services.blend' if services else 'WISTR-gallery-well.blend' if well else 'WISTR-gallery-compact.blend' if compact else 'WISTR-gallery-routes.blend')),compress=True,relative_remap=False)
 for sc in scenes:
     if '--quick' in sys.argv and sc not in scenes[:5]:continue
     bpy.ops.render.render(scene=sc.name,write_still=True)
@@ -656,4 +701,5 @@ elif well:
     html=html.split('<nav>')[0]+'<nav>'+''.join(f'<a href="#{key}">{label}</a>' for key,label in tabs)+'</nav>'+html.split('</nav>')[1]
     html=html.replace('Choose a view or use the arrow keys. Select the image for full resolution. Branches and pump connections are illustrative.','<b style="color:#982061">Magenta shows conflicts in the stair and exhaust view.</b> The original vessel connections remain in place.')
     html=html.replace('</html>', '<p>Hot + cold mains &nbsp; • &nbsp; '+ ' &nbsp; / &nbsp; '.join(f"{k} &nbsp; {values['total']:.1f} m" for k,values in lengths.items())+'</p></html>')
+if lift:html=html.replace('WISTR-gallery-services.blend','WISTR-gallery-annex-services.blend' if annex else 'WISTR-gallery-lift-services.blend')
 (out/'index.html').write_text(html)
