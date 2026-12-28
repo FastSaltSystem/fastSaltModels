@@ -1,5 +1,7 @@
 # Five-level T-grid insulation cover
 
+For the installed covers, see the [separate exhaust piece and lifting hardware](tank-air.md#removable-covers). The study below describes the standalone cassette.
+
 11 October 2026. The current cassette gives **each insulation layer its own
 suspended T-grid**, following the owner's bottom-up assembly proposal. The current revision retains grooves only in the bottom layer; the four upper
 layers rest on flat T-bar flanges. Five grids are retained by owner direction. The installed reactor

@@ -1,6 +1,6 @@
 # Maintenance tank air tubes
 
-For the current vessel and well, open [WISTR-double-fins.blend](../outputs/double-fins/WISTR-double-fins.blend). Scene 04 contains the installation. See [double fins](#double-fins) for the build steps and inspection views. The earlier tank and baffle layouts below remain available for comparison.
+For the current vessel and well, open [WISTR-support-clearances.blend](../outputs/support-clearances/WISTR-support-clearances.blend). See [support clearances](#support-clearances) for the braces and pump frames. See [removable covers](#removable-covers) for the lifted view. Scene 04 contains the installation. See [double fins](#double-fins) for the build steps and inspection views. The earlier tank and baffle layouts below remain available for comparison.
 
 Open [WISTR-tank-air.blend](../outputs/tank-air/WISTR-tank-air.blend) for the tank cutaway. This draft builds on the [heated fuel pairs](fuel-pairs.md) and keeps the original model available for comparison. Scene 04 shows the components installed in the building.
 
@@ -201,3 +201,34 @@ For the earlier 100 mm pitch layouts, append one of the following options to the
 | --- | --- | ---: |
 | `-- --behind-tanks` | [Fins behind the tanks](../outputs/tank-gap-fins/WISTR-tank-gap-fins.blend) with 25 fins behind each tank at mid-height | 117.2 m² |
 | `-- --exposed-only` | [Fins above and between the tanks](../outputs/vessel-fins/WISTR-vessel-fins.blend) | 54.9 m² |
+
+## Removable covers
+
+After building the double-fin model, run
+`blender --background --factory-startup --python-exit-code 1 --python scripts/build_removable_covers.py`
+from the repository root. The [new file](../outputs/removable-covers/WISTR-removable-covers.blend) preserves scene 04 as the complete working assembly and scenes 45–57 for air and fin studies. Select the parent named Cover 01 through Cover 06 to move one cover with its hardware.
+
+| Scene | Inspection view |
+| --- | --- |
+| 58 | [Six seated covers](../outputs/removable-covers/seated.png) with four outward-facing hooks per cover |
+| 59 | [Cover 2 raised 2.55 m](../outputs/removable-covers/lift.png) with the common two-bar head and the catwalk in place |
+| 60 | [Exposed outlet](../outputs/removable-covers/outlet.png) with the separate orange insulation still seated on the collector |
+| 61 | [Pickup detail](../outputs/removable-covers/pickup.png) with the 40 mm stem travel taken up |
+
+The six cover bodies retain the double-fin model's top elevation, stepped underside, service recesses and cap-hook pockets. The radius of cover 2 now matches the other five at 4.390 m. Its former extension is a separate part on two illustrative 20 mm seats over the collector at 135°. The assumed radial joint is 6 mm. The moving edge clears the inner radius of the catwalk beam by 515 mm. Attachment, seal and separate servicing of the outlet piece remain open.
+
+Each cover uses the [T-grid study](tgrid-insulation-cover.md) pickup geometry, with a 750 mm bar pitch and individual keyed guides, stem pockets and bearing plates. The pickup center is 2.651 m along the sector bisector and 0.127 m transverse to it, based on the envelope volume before the local hardware pockets. The bearing plane sits 186 mm below the top skin. The final center of mass depends on the internal grids, hardware and block layout. The earlier isolated cassette mass and thermal results do not apply to these envelopes.
+
+The [fit report](../outputs/removable-covers/fit.json) records nominal seat contacts and tests each raised assembly at 29 vertical positions from 1 mm to 4.5 m. No external mesh intersection was found during the sampled lifts. The common head was checked against the four hooks and guides of cover 2 at both travel limits. These checks exclude a continuous crane motion study, thermal clearances, support design and load qualification. The thickness review remains open.
+
+## Support clearances
+
+Run `blender --background --factory-startup --python-exit-code 1 --python scripts/build_support_clearances.py` after [removable covers](#removable-covers). The [updated Blender model](../outputs/support-clearances/WISTR-support-clearances.blend) retains scene 04 for the installed assembly and scenes 58–61 for the covers. The three new inspection views use blue for pipe insulation and orange to highlight the brace and key frame members.
+
+- [62 Under the catwalk](../outputs/support-clearances/brace.png) shows the brace passing beside the paired absorber gas tubes. Each of the twelve braces retains its 90 mm diameter and column end. Its upper end shifts 430 mm tangentially toward the module bearer on the side away from the approaching tubes. The ends meet the column, intermediate ring and bearer.
+- [63 Coolant pump](../outputs/support-clearances/pump.png) shows one of the three identical frame revisions. The column spacing along the discharge axis is now 2.00 m. The transverse spacing remains 3.00 m. The footplates move with the columns. All original support member cross sections and elevations are retained.
+- [64 Casing removed](../outputs/support-clearances/plan.png) shows the 2.29 × 2.34 m opening between crossbeams and casing bearers around the 2.175 m suction jacket. The frame stops 55 mm short of the discharge jacket end plane.
+
+The [fit report](../outputs/support-clearances/fit.json) records the 36 original gas tube and jacket contacts and 12 pump jacket contacts. Screening the 54 revised supports against scene 04 found no remaining unintended intersections. Brace clearance is bounded below by 81 mm using the nearest jacket surface along the brace axis, less the brace radius and half the sampling interval. At every pump the cold jackets clear a 50 mm expansion of the boxes representing individual steel members. The builder checks nominal seating, beam ends, column alignment and the casing footprint.
+
+These are cold geometry checks for the illustrated arrangement. Pipe routes, insulation thicknesses, pump locations, cover geometry and process interfaces are unchanged. The model does not establish structural capacity, anchor design, thermal movement or erection tolerances.
