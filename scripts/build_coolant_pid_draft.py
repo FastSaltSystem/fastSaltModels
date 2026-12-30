@@ -24,7 +24,7 @@ F=layout.FLOOR_Z
 GROUPS=('equipment','boundaries','lines','valves','instruments','relief_devices')
 
 def model():
-    raw=tomllib.loads((HUB/cfg.PID).read_text());return coolant.merge_pid(raw,ENGINEERING)
+    raw=tomllib.loads((HUB/cfg.PID).read_text());return cfg.site_placeholders(coolant.merge_pid(raw,ENGINEERING))
 
 def points(ob):return [ob.matrix_world@Vector(q.co[:3]) for q in ob.data.splines[0].points]
 

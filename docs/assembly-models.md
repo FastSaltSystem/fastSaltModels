@@ -1,5 +1,7 @@
 # Python authoring, resolved documents and Blender
 
+**Current design.** Use the [six modular generators](gallery-pumps.md) and the [gallery P&ID](../../fastSalt/design/pids/coolant-system/README.md). The site builder uses one temporary footprint per pair before the gallery and pump stages install the individual units and seal connections. The [site mapping](../models/wistr_coolant_pid_draft.py) derives these markers from the same P&ID. Its intermediate tag counts describe only this construction step.
+
 13 October 2026. The first migrated assembly is the three main coolant legs: reactor connection interface, three steam generators, three pumps and nine pipe segments. This follows the PMS authoring pattern while using a separate static-graphics schema.
 
 **Python assembly builder → detached resolved document → Blender**, with **TOML export/import** available between the last two steps. Writing a file is optional; the direct dictionary and TOML paths produce the same geometry.
@@ -15,7 +17,7 @@
 | Generator geometry | [build_wistr.py](../scripts/build_wistr.py) | Consume resolved generator placements and geometry parameters |
 | Resolved working document | [coolant.resolved.toml](../outputs/coolant-assembly/coolant.resolved.toml) | Generated, inspectable snapshot; excluded from Git |
 
-Edit Python to express the 3D design intent. Generated TOML is a delivery and inspection format, not a second source that must be edited in parallel. The [shared coolant engineering source](../../fastSalt/design/engineering/README.md) now supplies main-circulation topology, IDs, pipe dimensions and pump inputs to both this builder and the P&ID (D-053). The [P&ID view TOML](../../fastSalt/design/pids/coolant-system/coolant-system.toml) retains diagram-specific data and unmigrated systems.
+Edit Python to express the 3D design intent. Generated TOML is a delivery and inspection format, not a second source that must be edited in parallel. The [shared coolant engineering source](../../fastSalt/design/engineering/README.md) now supplies main-circulation topology, IDs, pipe dimensions and pump inputs to both this builder and the P&ID (D-053). The [P&ID view TOML](../../fastSalt/design/pids/coolant-system/coolant-gallery.toml) retains diagram-specific data and unmigrated systems.
 
 The current builder takes visual generator/pump envelopes from the graphics definition, engineering dimensions and duties from the shared source, and reactor terminals from the manifest-verified reactor report. It records source hashes when called with the repository path. The optional P&ID check compares seven equipment tags, six main lines, dimensions and flow endpoints. It reports disagreement instead of silently choosing which repository is correct. No new sizing values are introduced.
 
@@ -54,7 +56,7 @@ Python 3.11+; no additional package installation:
 ```sh
 python3 scripts/resolve_coolant.py
 python3 scripts/resolve_coolant.py \
-  --pid-model ../fastSalt/design/pids/coolant-system/coolant-system.toml
+  --pid-model ../fastSalt/design/pids/coolant-system/coolant-gallery.toml
 python3 -m unittest discover -s tests -p test_assembly_model.py -v
 ```
 
