@@ -1,5 +1,7 @@
 # Six modular steam generators in the gallery
 
+The [installed geometry comparison](https://github.com/FastSaltSystem/fastSalt/blob/main/calculations/geometry-reconciliation.md) follows the later open slots and braced frame. The [insulation revision](insulation-fit.md) supersedes this stage’s 130 mm end envelopes with 456 mm panels. Use the [transverse plenum](sg-transverse-plenum.md) for the current supports.
+
 [Open the model](../outputs/sg-modular-gallery/WISTR-modular-gallery.blend) · [Twelve views](../outputs/sg-modular-gallery/index.html) · [Interface measurements](../outputs/sg-modular-gallery/checks.json)
 
 Scenes 01 and 02 show the open and insulated banks from opposite sides. Scene 03 follows the salt loops to the vessel. Scenes 04–08 isolate the connections and underside access. Scenes 09–12 show the air system, crane, plant layout and exterior. The full installation is in scene 12. The other scenes hide selected equipment.

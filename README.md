@@ -1,5 +1,7 @@
 # Fast Salt System models
 
+[Current installed insulation and lifting views](docs/insulation-fit.md) · D-093
+
 Python and Blender models of the WISTR reactor, its maintenance equipment, and the surrounding power plant. This repository contains the editable geometry and selected visual checkpoints for the [Fast Salt System](https://github.com/FastSaltSystem/fastSalt).
 
 **[Browse the model gallery](results/README.md)** · **[Open a saved Blender model](#open-a-model)** · **[Contribute](CONTRIBUTING.md)**

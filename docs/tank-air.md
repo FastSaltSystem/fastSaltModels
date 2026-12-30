@@ -59,6 +59,8 @@ The pickups stay near the floor of their own compartments. Each fuel and gas pai
 
 The [comparison](../outputs/tall-tanks/comparison.json) measures fuel line centerlines from the curved outer shell to the sector plug, excluding the internal pickups. The mean changes from 7.93 m in the 1.30 m model to 7.00 m. The longest runs reach 8.20 m. These lengths alone do not quantify freezing risk.
 
+The [compartment calculation](https://github.com/FastSaltSystem/fastSalt/blob/main/calculations/geometry-reconciliation.md#fuel-maintenance) reproduces 3.859 m³ per tank after deducting the air tubes and divider plates, against 3.087 m³ assigned.
+
 **The earlier liquid-level criterion is unmet.** With the assumed 25% extra space, the stored fuel surface is approximately 2.08 m above the active core base. This alternative is for layout comparison only. It does not establish passive retention, heat removal or criticality performance.
 
 ### R1/R2 outlet revision
@@ -204,6 +206,8 @@ For the earlier 100 mm pitch layouts, append one of the following options to the
 
 ## Removable covers
 
+Use [D-093](insulation-fit.md) for current cover depths, pickups and lift checks. The earlier build below preserves the recessed pickup comparison.
+
 After building the double-fin model, run
 `blender --background --factory-startup --python-exit-code 1 --python scripts/build_removable_covers.py`
 from the repository root. The [new file](../outputs/removable-covers/WISTR-removable-covers.blend) preserves scene 04 as the complete working assembly and scenes 45–57 for air and fin studies. Select the parent named Cover 01 through Cover 06 to move one cover with its hardware.
@@ -219,7 +223,7 @@ The six cover bodies retain the double-fin model's top elevation, stepped unders
 
 Each cover uses the [T-grid study](tgrid-insulation-cover.md) pickup geometry, with a 750 mm bar pitch and individual keyed guides, stem pockets and bearing plates. The pickup center is 2.651 m along the sector bisector and 0.127 m transverse to it, based on the envelope volume before the local hardware pockets. The bearing plane sits 186 mm below the top skin. The final center of mass depends on the internal grids, hardware and block layout. The earlier isolated cassette mass and thermal results do not apply to these envelopes.
 
-The [fit report](../outputs/removable-covers/fit.json) records nominal seat contacts and tests each raised assembly at 29 vertical positions from 1 mm to 4.5 m. No external mesh intersection was found during the sampled lifts. The common head was checked against the four hooks and guides of cover 2 at both travel limits. These checks exclude a continuous crane motion study, thermal clearances, support design and load qualification. The thickness review remains open.
+The [fit report](../outputs/removable-covers/fit.json) records nominal seat contacts and tests each raised assembly at 29 vertical positions from 1 mm to 4.5 m. No external mesh intersection was found during the sampled lifts. The common head was checked against the four hooks and guides of cover 2 at both travel limits. These checks exclude a continuous crane motion study, thermal clearances, support design and load qualification. See the [recess depth and envelope comparison](https://github.com/FastSaltSystem/fastSalt/blob/main/calculations/geometry-reconciliation.md#removable-vessel-covers). Local thickness and heat paths remain open.
 
 ## Support clearances
 

@@ -1,5 +1,7 @@
 # Reactor building coolant pumps
 
+The [insulation revision](insulation-fit.md) builds on this installation and preserves the pump routes.
+
 [Blender model](../outputs/gallery-pumps/WISTR-gallery-pumps.blend) · [Ten views](../outputs/gallery-pumps/index.html) · [Geometry checks](../outputs/gallery-pumps/checks.json)
 
 The [braced gallery](sg-transverse-plenum.md) now uses three instances of the [mixed-flow pump](salt-pump.md) on the original frames. P-101, P-102 and P-103 retain the A, B and C suction and discharge centerlines. At each side discharge the jacket tapers to the nozzle, with 280 mm of exposed neck. The two adjacent lower bolt heads and washers move apart by 5.625 degrees per side in the installed copy.
