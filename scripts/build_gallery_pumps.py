@@ -173,7 +173,7 @@ for i,k in enumerate('ABC'):
 # Round tangent bends on the centerline. Retain the unsmoothed waypoints for
 # endpoint and tee verification, and the sweep path for the overview overlay.
 routes={}
-def run(name,points,m,r=.0125,bend=.09,c=lines):
+def run(name,points,m,r=.0125,bend=.09,c=lines,ports=None):
     p=list(map(Vector,points))
     v=[p[0]]
     for a,b,d in zip(p,p[1:],p[2:]):
@@ -193,9 +193,18 @@ def run(name,points,m,r=.0125,bend=.09,c=lines):
     cr.bevel_depth=r
     cr.bevel_resolution=4
     cr.use_fill_caps=True
-    poly=cr.splines.new('POLY')
-    poly.points.add(len(v)-1)
-    for pt,x in zip(poly.points,v):pt.co=(*x,1)
+    sweeps=[v]
+    if ports:
+        inlet,outlet=ports
+        def between(a,x,b):
+            return abs((a-x).length+(b-x).length-(a-b).length)<1.e-5
+        i,= [i for i,(a,b) in enumerate(zip(v,v[1:]))
+             if between(a,inlet,b) and between(a,outlet,b)]
+        sweeps=[v[:i+1]+[inlet],[outlet]+v[i+1:]]
+    for sweep in sweeps:
+        poly=cr.splines.new('POLY')
+        poly.points.add(len(sweep)-1)
+        for pt,x in zip(poly.points,sweep):pt.co=(*x,1)
     ob=bpy.data.objects.new(name,cr)
     c.objects.link(ob)
     cr.materials.append(m)
@@ -203,6 +212,85 @@ def run(name,points,m,r=.0125,bend=.09,c=lines):
     ob['OD_mm_illustrative']=round(2000*r)
     if c==lines:routes[name]=dict(points=[list(x) for x in p],OD_mm=round(2000*r))
     return ob
+
+# D-090 / Sheet 6. The supply tube ends at the unions, leaving a real gap
+# between its sweeps. Dimensions are illustration allowances in metres.
+regulators=group('Pump service | mechanical differential regulators')
+for scene in (site,gallery):
+    scene.collection.children.link(regulators)
+amber=mat('Regulator | amber diaphragm shell','e99325')
+alloy=mat('Regulator | stainless','a5bac7')
+slate=mat('Regulator | trim','354964')
+seal=mat('Regulator | gasket','213540')
+regdata={}
+def regulator(index, pump, center):
+    suffix='ABC'[index]
+    tag='PDCV-604'+suffix
+    branch='N-604'+suffix
+    origin=Vector(center)
+    # Revolve profiles about the line or actuator axis. The valve body is
+    # an envelope, without internal trim, spring sizing or a flow model.
+    def turn(part,profile,material,axis='Z',offset=(0,0,0),n=48):
+        verts=[];faces=[]
+        for d,r in profile:
+            for j in range(n):
+                a=2*pi*j/n
+                u,v=r*cos(a),r*sin(a)
+                verts.append({'X':(d,u,v),'Y':(u,d,-v),'Z':(u,v,d)}[axis])
+        for k in range(len(profile)-1):
+            for j in range(n):
+                a=k*n+j;b=k*n+(j+1)%n
+                faces.append((a,b,b+n,a+n))
+        faces.extend([tuple(reversed(range(n))),tuple(range(len(verts)-n,len(verts)))])
+        mesh=bpy.data.meshes.new(tag+' | '+part)
+        mesh.from_pydata(verts,[],faces)
+        mesh.materials.append(material)
+        mesh.update()
+        obj=bpy.data.objects.new(mesh.name,mesh)
+        obj.location=origin+Vector(offset)
+        regulators.objects.link(obj)
+        obj['pid_tag']=tag
+        return obj
+    body=turn('Body',[(-.089,.022),(-.078,.030),(-.062,.030),(-.044,.037),
+                      (-.028,.052),(.028,.052),(.044,.037),(.062,.030),
+                      (.078,.030),(.089,.022)],alloy,'X')
+    body['branch']=branch
+    body['reference_pump']=pump
+    body['reference_status']='Capped boss only. Coolant pressure pickup unresolved.'
+    body['selection']='Mechanical differential-pressure regulator, illustrative envelope'
+    for s,label in ((-1,'Inlet'),(1,'Outlet')):
+        def side(name,profile,m,n=48):
+            turn(label+' '+name,sorted((s*d,r) for d,r in profile),m,'X',n=n)
+        side('tail',[(.089,.022),(.133,.022),(.143,.018),(.155,.018)],alloy)
+        side('union',[(.095,.026),(.10,.034),(.124,.034),(.129,.026)],slate,6)
+        side('band',[(.143,.019),(.150,.019)],blue)
+    turn('Sump',[(-.066,.028),(-.060,.036),(-.033,.036)],slate)
+    turn('Neck',[(.035,.036),(.062,.036),(.071,.053),(.076,.053)],slate)
+    turn('Lower case',[(.076,.053),(.098,.090),(.099,.116),(.111,.116)],alloy)
+    turn('Diaphragm joint',[(.111,.115),(.116,.115)],seal)
+    turn('Bonnet',[(.116,.116),(.127,.116),(.129,.094),(.146,.086),(.163,.062),
+                   (.173,.041),(.213,.041),(.219,.035)],amber)
+    turn('Lock nut',[(.219,.028),(.235,.028)],slate,n=6)
+    turn('Adjuster cap',[(.235,.016),(.259,.016),(.262,.014)],alloy,n=6)
+    for j in range(12):
+        a=(j+.5)*pi/6
+        off=(.105*cos(a),.105*sin(a),0)
+        turn('Bolt %02d'%j,[(.127,.009),(.135,.009),(.136,.008)],alloy,offset=off,n=6)
+        turn('Nut %02d'%j,[(.091,.009),(.099,.009)],slate,offset=off,n=6)
+    # The capped reference represents the unassigned pickup. The blue tube
+    # shows local downstream sensing. No penetration of the coolant casing.
+    turn('Reference boss',[(-.113,.012),(-.062,.012)],alloy,'Y',(0,0,.149))
+    turn('Reference cap',[(-.128,.015),(-.113,.015)],slate,'Y',(0,0,.149),6)
+    turn('Outlet tap',[(-.053,.009),(-.022,.009)],slate,'Y',(.070,0,0),6)
+    turn('Sense union',[(-.116,.009),(-.060,.009)],slate,'Y',(.037,0,.089),6)
+    feedback=run(tag+' | Outlet sensing',[origin+Vector(p) for p in
+        ((.070,-.053,0),(.070,-.145,0),(.070,-.145,.089),(.037,-.145,.089),
+         (.037,-.116,.089))],blue,.004,.016,regulators)
+    feedback['pid_tag']=tag
+    feedback['service']='Downstream nitrogen pressure sensing'
+    regdata[tag]=dict(branch=branch,reference_pump=pump,center_m=list(origin),
+                      reference=body['reference_status'],span_m=.310)
+    return [origin+Vector((d,0,0)) for d in (-.155,.155)]
 
 # The clean branch taps N-600 at the west wall, ahead of H-601.
 # Return to a separate face on B-404, leaving the top G-403 port in place.
@@ -220,8 +308,9 @@ for i,ob in enumerate(instances):
     x,y,z=ob.location
     a=ob.location+supply
     b=ob.location+leak
+    ports=regulator(i,tag,(-17.715,y,-1.52))
     run(tag+' | supply',[(sx,y,sz),(-18.,y,sz),(-18.,y,-1.52),(-17.43,y,-1.52),
-                        (-17.43,y,a.z),a],blue)
+                        (-17.43,y,a.z),a],blue,ports=ports)
     run(tag+' | return',[b,(-15.57,y,b.z),(-15.57,y,-1.46),(-15.57,y+1.2,-1.46),
                          (-17.99,y+1.2,-1.46),(-17.99,y+1.2,rz),(rx,y+1.2,rz)],purple)
     for xx,yy,zz,m,label in [(sx,y,sz,blue,'makeup'),(rx,y+1.2,rz,purple,'leakage')]:
@@ -274,11 +363,19 @@ def overlap(u,v):
 service=[shape(o) for o in lines.objects]
 siteparts=[shape(o) for o in site.objects if o.type in {'MESH','CURVE'} and
            not o.hide_render and o.name not in lines.objects and o.name not in stations.objects
+           and o.name not in regulators.objects
            and bounds(o)[0][1]>-25]
 machines=[shape(o,p.location) for p in instances for o in unit.objects]
 utility=[shape(o) for o in stations.objects]
 def check(a,b):
     return [(i[0],j[0]) for i in a for j in b if overlap(i,j)]
+hardware=[shape(o) for o in regulators.objects]
+reg_hits=check(hardware,siteparts+machines+utility+service)
+unexpected=[(a,b) for a,b in reg_hits if not (
+    a.endswith(('Inlet tail','Outlet tail')) and b==regdata[a.split()[0]]['reference_pump']+' | supply')]
+print('Regulator contacts',reg_hits,flush=True)
+assert not unexpected, unexpected
+assert len(reg_hits)==6, reg_hits
 hits=check(service,siteparts+machines+utility)
 crossings=check([o for o in service if lines.objects[o[0]].active_material==blue],
                 [o for o in service if lines.objects[o[0]].active_material==purple])
@@ -311,11 +408,12 @@ centerpump=subset('Pump room | P-102',[instances[1]])
 salt=subset('Pump room | suction and discharge',[o for loop in loops for o in loop.objects
     if o.name.split(' ',1)[-1].startswith(('cold.','suction.','hot supply'))])
 detail=subset('P-102 | local services',[o for o in lines.objects if o.name.startswith('P-102')])
-view('16 | Three circulation pumps','row',[pumps,salt,highlight],(-16.50,0,-2.85),(-1,-.29,.32),22.3,1530)
-view('17 | P-102 seal connections','ports',[centerpump,detail],(-16.64,.34,-1.825),(.11,-1,.14),3.52)
-view('18 | Pump gas services','services',[pumps,overview,skid],(-8.6,10.,-3.5),(-1,-.04,3.5),44,1450)
+middle_regs=subset('P-102 | regulator',[o for o in regulators.objects if o['pid_tag']=='PDCV-604B'])
+view('16 | Three circulation pumps','row',[pumps,salt,highlight,regulators],(-16.50,0,-2.85),(-1,-.29,.32),22.3,1530)
+view('17 | P-102 seal connections','ports',[centerpump,detail,middle_regs],(-16.64,.34,-1.825),(.11,-1,.24),3.66)
+view('18 | Pump gas services','services',[pumps,overview,skid,regulators],(-8.6,10.,-3.5),(-1,-.04,3.5),44,1450)
 view('19 | Coolant gas receiver','receiver',[stations,highlight],(-6.65,24.2,-4.25),(.28,-1,.53),22)
-view('20 | Open reactor building','building',[pumps,lines,stations,*loops,
+view('20 | Open reactor building','building',[pumps,lines,regulators,stations,*loops,
     col('Current vessel, well, catwalk and fixed services'),col('Air | south intake and northwest stack'),
     col('Access | southeast stair and bridge'),col('Reactor | cut wall')],
     (-6.,0,-3.0),(-1,-.24,1.10),66)
@@ -333,12 +431,20 @@ for i,pump in enumerate(instances):
     if i==1:closeup.objects.link(ob)
 coldonly=subset('Review | inlet and outlet',[o for o in salt.objects if 'hot supply' not in o.name])
 frames=subset('Review | pump frames',[o for o in pumps.objects if o.type=='MESH'])
-view('21 | Installed pedestals','pedestals',[bank,frames,coldonly,lines],
+view('21 | Installed pedestals','pedestals',[bank,frames,coldonly,lines,regulators],
      (-16.5,0,-1.97),(-1,-.195,.175),18.5,1390,2360)
-view('22 | P-102 exposed supports','supports',[closeup,detail,coldonly],
+view('22 | P-102 exposed supports','supports',[closeup,detail,middle_regs,coldonly],
      (-16.50,0,-1.82),(.235,-1,.15),2.42,1430,2180)
 
-# Labels are confined to the routing review. Offsets use camera coordinates.
+# Use installed geometry and actual service line diameters.
+view('23 | P-102 nitrogen regulator','regulator',[centerpump,detail,middle_regs],
+     (-17.33,0,-1.77),(-.44,-1,.28),2.07,1512,2304)
+view('24 | Three nitrogen regulators','regulators',[pumps,lines,regulators],
+     (-17.28,0,-1.46),(-1,-.68,.065),15.6,990,2850)
+view('25 | PDCV-604B connections','sensing',[detail,middle_regs],
+     (-17.71,-.028,-1.434),(-.63,-1,.46),.675,1570,2200)
+
+# Labels are confined to the two routing reviews. Offsets use camera coordinates.
 sc=shots[2][0]
 sc.display.shading.show_cavity=False
 cam=sc.camera
@@ -363,6 +469,15 @@ note('Seal leakage to treatment',1.0,1.25,.89,mat('Return legend','833490'))
 for i,p in enumerate(instances):
     x=(cam.rotation_euler.to_quaternion().inverted()@(p.location-cam.location)).x
     note(p.name.split()[0],x,-11.35,.86)
+# Put the branch tags in the open spaces to the left of the regulators.
+sc=shots[8][0]
+cam=sc.camera
+notes=group('Review only | regulator tags')
+sc.collection.children.link(notes)
+for tag,row in regdata.items():
+    pt=cam.rotation_euler.to_quaternion().inverted()@(Vector(row['center_m'])-cam.location)
+    note(tag,pt.x-1.25,pt.y-.25,.222)
+    note(row['branch']+'  /  '+row['reference_pump'],pt.x-1.25,pt.y-.52,.175)
 for sc,key in shots:
     if quick:
         sc.render.resolution_percentage=40
@@ -390,13 +505,14 @@ for i,ob in enumerate(instances):
         pt=Vector(pts[0 if service=='supply' else -1])
         assert abs((pt-a).length+(pt-b).length-(a-b).length)<1e-5
 (out/'checks.json').write_text(json.dumps(dict(
+    regulators=regdata,regulator_interferences=unexpected,
     hardware_per_pump=features,
     pumps={o.name:list(o.location) for o in instances},routes=routes,
     connections=hits,gas_line_crossings=crossings,pump_interferences=equipment_hits,
     utility_attachments=utility_hits,views=[s.name for s,k in shots],
     scope='Surface intersections against direct site meshes and curves plus pump instances. Illustrative routing only.'),
     indent=2)+'\n')
-win.scene=shots[5][0]
+win.scene=shots[7][0]
 bpy.data.orphans_purge(do_recursive=True)
 for area in bpy.context.screen.areas:
     if area.type=='VIEW_3D':
@@ -406,8 +522,8 @@ for area in bpy.context.screen.areas:
         sp.use_local_camera=False
         sp.shading.type='SOLID'
         sp.shading.color_type='MATERIAL'
-        sp.region_3d.view_location=(-16.50,0,-1.97)
-        sp.region_3d.view_distance=13
+        sp.region_3d.view_location=(-17.33,0,-1.77)
+        sp.region_3d.view_distance=1.36
         sp.region_3d.view_rotation=win.scene.camera.rotation_euler.to_quaternion()
         sp.region_3d.view_camera_zoom=0
         sp.region_3d.view_perspective='CAMERA'
@@ -415,7 +531,7 @@ if not quick:
     bpy.context.preferences.filepaths.save_version=0
     bpy.ops.wm.save_as_mainfile(filepath=str(out/'WISTR-gallery-pumps.blend'),compress=True)
 
-labels=['Pump row','Seal connections','Gas routing','Treatment building','Reactor building','Installed pedestals','P-102 supports']
+labels=['Pump row','Seal connections','Gas routing','Treatment building','Reactor building','Installed pedestals','P-102 supports','Installed regulator','Regulator row','Regulator detail']
 captions=[
     'P-101, P-102 and P-103 on the existing frames. The blue coolant pipes enter from below and leave toward the vessel. Gas lines are enlarged for visibility.',
     'P-102 with the insulation fitted, at model scale. The blue line supplies nitrogen below the graphite seal. The purple line carries leakage from above the seal.',
@@ -423,7 +539,10 @@ captions=[
     'The dedicated leakage return enters the side of the purple receiver. The existing G-403 return enters from above. Building walls and roof are hidden.',
     'Pumps between the generator gallery and the reactor vessel. The gas lines are shown at model scale. Use scene 11 for the complete installation.',
     'All three pedestals with the gap insulation and hot mains hidden. The 110 mm thermal breaks fit under the original motor elevations. The gas lines are at model scale.',
-    'P-102 with the insulation hidden. Ivory zirconia supports the raised foot. Orange guides sit between the spacers. The blue nitrogen line passes below the foot and the purple leakage return passes through it.']
+    'P-102 with the insulation hidden. Ivory zirconia supports the raised foot. Orange guides sit between the spacers. The blue nitrogen line passes below the foot and the purple leakage return passes through it.',
+    'PDCV-604B on N-604B feeds the gas cushion below the P-102 graphite seal. The regulator body and fittings are illustrative.',
+    'One regulator per pump. From left to right, PDCV-604A, PDCV-604B and PDCV-604C are installed in the blue branches at actual model scale.',
+    'The small blue tube senses downstream nitrogen pressure. The capped fitting on the amber housing reserves the local coolant reference. Its pickup and routing remain open.']
 
 assert len(shots)==len(labels)==len(captions)
 parts=['''<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -436,7 +555,7 @@ nav a[aria-current],nav a:hover{background:#185568;color:white}figure{margin:0;t
 img{display:block;object-fit:contain;width:100%;height:calc(100vh - 285px);min-height:310px}figcaption{padding:.6em 0}
 p{margin:.45em 0}
 </style><header><h1>WISTR &nbsp; / &nbsp; Coolant circulation pumps</h1><div><a href="../sg-transverse-plenum/index.html">Previous layout</a> &nbsp; <a href="WISTR-gallery-pumps.blend">Blender model</a> &nbsp; <a href="checks.json">Geometry checks</a></div></header>
-<p>Blue · nitrogen supply &nbsp; / &nbsp; Purple · leakage return to treatment &nbsp; / &nbsp; Ivory · zirconia spacers · Use the arrow keys to change views.</p><nav>''']
+<p>Blue · nitrogen supply &nbsp; / &nbsp; Purple · leakage return to treatment &nbsp; / &nbsp; Amber · mechanical regulators · Use the arrow keys to change views.</p><nav>''']
 for i,(_,key) in enumerate(shots):
     parts.append(f'<a href="#{key}">{i+1:02} &nbsp;{labels[i]}</a>')
 parts.append('</nav>')
@@ -446,7 +565,7 @@ parts.append('''<script>
 const views=[...document.querySelectorAll("figure")],tabs=[...document.querySelectorAll("nav a")];
 let index=0;
 function display(){
- index=Math.max(0,views.findIndex(f=>"#"+f.id===(location.hash||"#pedestals")));
+ index=Math.max(0,views.findIndex(f=>"#"+f.id===(location.hash||"#regulator")));
  views.forEach((v,i)=>{v.hidden=i!==index;tabs[i].toggleAttribute("aria-current",i===index)});
  window.scrollTo(0,0)
 }

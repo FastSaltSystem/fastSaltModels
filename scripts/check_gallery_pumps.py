@@ -8,12 +8,16 @@ out=Path(bpy.data.filepath).parent
 data=json.loads((out/'checks.json').read_text())
 def scene(n):
     return next(s for s in bpy.data.scenes if s.name.startswith(f'{n:02} '))
-assert bpy.context.scene==scene(21)
-assert len(bpy.data.scenes)==22
+assert bpy.context.scene==scene(23)
+assert len(bpy.data.scenes)==25
 assert len(data['pumps'])==3 and len(data['connections'])==14
 assert not data['gas_line_crossings'] and not data['pump_interferences']
+assert not data['regulator_interferences']
+assert set(data['regulators'])=={'PDCV-604'+k for k in 'ABC'}
 for n in (10,11):
     sc=scene(n)
+    bpy.context.window.scene=sc
+    bpy.context.view_layer.update()
     assert not any('volute_envelope' in o.name for o in sc.objects)
     assert 'coolant.pid.B-404.receiving_interface' in sc.objects
     assert 'coolant.pid.routes.N-600' in sc.objects
@@ -43,17 +47,34 @@ for n in (10,11):
         assert any(o.name.startswith('Graphite bushing') for o in parts)
         for a,b,i in [('supply','Gas supply',-1),('return','Leakage return',0)]:
             pipe=sc.objects[name.split()[0]+' | '+a]
-            p=pipe.matrix_world@pipe.data.splines[0].points[i].co.xyz
+            assert len(pipe.data.splines)==(2 if a=='supply' else 1)
+            p=pipe.matrix_world@pipe.data.splines[i].points[i].co.xyz
             stub=next(o for o in parts if o.name.startswith(b+' | tube'))
             assert (p-pump.location-Vector(stub['end_m'])).length<1e-5
             assert abs(pipe.data.bevel_depth*2000-stub['OD_mm_illustrative'])<1e-4
         k=name[-1]
+        tag='PDCV-604'+k
+        body=sc.objects[tag+' | Body']
+        assert body['reference_pump']==name.split()[0] and body['branch']=='N-604'+k
+        assert body['pid_tag']==tag and body.name in scene(24).objects
+        assert (body.location-Vector(data['regulators'][tag]['center_m'])).length<1e-5
+        assert tag+' | Reference cap' in sc.objects and tag+' | Outlet sensing' in sc.objects
+        if k=='B':
+            assert all(body.name in scene(v).objects for v in (17,22,23,25))
+        feed=sc.objects[body['reference_pump']+' | supply']
+        for idx,label in enumerate(('Inlet','Outlet')):
+            tail=sc.objects[tag+' | '+label+' tail']
+            end=feed.matrix_world@feed.data.splines[idx].points[idx-1].co.xyz
+            edge=(max if idx else min)(v.co.x for v in tail.data.vertices)
+            assert (end-tail.matrix_world@Vector((edge,0,0))).length<1e-5
         for part,offset in [('suction',(0,0,-.90)),('cold',(1.18,0,0))]:
             o=next(o for o in sc.objects if o.name.startswith(k+' '+part+'.'))
             caps=[p for p in o.data.polygons if len(p.vertices)>30]
             assert any((o.matrix_world@p.center-pump.location-Vector(offset)).length<1e-4 for p in caps)
-for n in range(16,23):
+for n in range(16,26):
     sc=scene(n)
+    bpy.context.window.scene=sc
+    bpy.context.view_layer.update()
     img=Path(sc.render.filepath).name
     assert (out/img).stat().st_size>10000 and img in (out/'index.html').read_text()
-print('Verified both installations, six salt faces, six gas connections the insulated and exposed hardware and seven review views.')
+print('Verified both installations, six salt faces, six gas connections, three inline regulators, pedestal hardware and ten review views.')
