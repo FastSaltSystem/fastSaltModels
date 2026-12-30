@@ -1,5 +1,7 @@
 # Fast Salt System installation
 
+**Gallery storage update.** See the [updated TK-401 layout](coolant-storage-fit.md) for the 11.5 m × 16 m tank and widened silo. The smaller tanks below belong to earlier installations.
+
 Latest D-069 draft: [attached control annex, complete site and checks](control-annex.md).
 
 Current D-068 draft adds an exterior nitrogen header serving all three service rooms. See [layout, P&ID coverage and review views](coolant-pid-3d.md).

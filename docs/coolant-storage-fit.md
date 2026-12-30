@@ -1,5 +1,14 @@
 # Coolant storage tank — provisional fit study
 
+## Current six-generator gallery
+
+The [inventory calculation](../../fastSalt/calculations/reactor/coolant-inventory-check.md) gives a working requirement of 1,189.2 m³. The bare 11.5 m × 16 m TK-401 provides 1,227.9 m³. Its 12.202 m insulated envelope sits at (20.35, 20.70) m with the same bottom and roof elevations. The curved enclosure grows to 7.55 m inside radius, retaining the shared west wall and the north receiving opening. J-401 remains 0.20 m above the slab.
+
+Run Blender in background with `--python scripts/build_coolant_storage.py` after generating the insulated gallery, the earlier counterflow plant context and the sibling fastSalt inventory results. Open `outputs/coolant-storage/WISTR-coolant-storage.blend`. The open silo, plan, inventory section, lower connections, gallery overview, closed silo and bare vessel are separate scenes. In the section, grey shows the heel, teal the 890 K charge, orange the inventory allowance, pale green the surplus and the unfilled upper portion the gas space. Floor service connections end at the preparation interface and the gas route ends at the H-401 tee. Routing and wall penetrations are schematic. The checks cover tank clearances and support footprints, with no qualification of supports or maintenance access.
+
+## Earlier compact fit studies
+
+
 Follow-up: the owner selected an [attached tank-bay draft](tank-bay-draft.md) beside coolant preparation. The findings below document why the earlier interior location was unsuitable.
 
 14 October 2026. Owner-selected size: **8.2 m bare diameter × 16 m bare height**, subject to future SG/inventory revisions (D-058). Current installation/site scenes retain the earlier 4 × 8 m tank. The [selected envelope](../../fastSalt/design/engineering/coolant-storage.toml) is separate from the unresolved location.
