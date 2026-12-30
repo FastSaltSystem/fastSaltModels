@@ -1,5 +1,7 @@
 # Coolant P&ID coverage in the 3D model
 
+**Current design.** Use the [six modular generators](gallery-pumps.md) and the [gallery P&ID](../../fastSalt/design/pids/coolant-system/README.md). The site builder uses one temporary footprint per pair before the gallery and pump stages install the individual units and seal connections. The [site mapping](../models/wistr_coolant_pid_draft.py) derives these markers from the same P&ID. Its intermediate tag counts describe only this construction step.
+
 ## Coolant gas return
 
 26 December 2026 — [D-083](../../fastSalt/decisions/index.md#d-083--coolant-gas-return). Open the [Blender review](../outputs/site-coolant-pid/WISTR-coolant-gas-return.blend) on scene 15 or see the [roof-off preview](../outputs/site-coolant-pid/gas-return.png). Scene 04 contains the complete installation. Hide the camera labels collection to orbit the detail.

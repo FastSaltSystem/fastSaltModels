@@ -1,4 +1,4 @@
-"""Author the current three coolant legs in Python; Blender is only a consumer.
+"""Author the three gallery circuit footprints in Python; Blender is only a consumer.
 
 Common engineering data comes from the hub; view geometry comes from
 wistr_installation.py and the verified reactor interface.
@@ -33,7 +33,7 @@ def build_model(layout,integration,repo=None):
     legs=[by_tag[tag] for tag in layout.COOLANT_LEG_TAGS]
     model=Model('WISTR three-leg coolant assembly')
     model.metadata['shared_engineering']=engineering['_provenance']
-    model.metadata.update(status='Current visual geometry; conditional dimensions; no new engineering sizing',authoring='models/coolant_assembly.py',scope='Three main circulation legs, pump envelopes and generator geometry. Storage/transfer and other systems remain in existing builders.')
+    model.metadata.update(status='Intermediate site geometry, one footprint per modular pair',authoring='models/coolant_assembly.py',scope='Three main circulation legs, pump envelopes and generator geometry. Storage/transfer and other systems remain in existing builders.')
     if repo:
         root=Path(repo)
         paths=[root/'models/wistr_installation.py',root/'models/coolant_assembly.py',root/'src/textual_graphics/assembly_model.py',root/layout.REACTOR['baseline']/'reactor-study-report.json']
@@ -42,15 +42,16 @@ def build_model(layout,integration,repo=None):
     model.component('reactor','interface',parent='coolant',pid_tag=legs[0]['reactor'],core_height_m=shared_coolant.value(engineering,'core_height'),mass_flow_kg_s=shared_coolant.value(engineering,'total_mass_flow'))
     for t in integration['terminals']:
         model.port('reactor',t['name'].split('.',1)[1],t['point'],t['direction'])
-    p=layout.PUMPS;duty=shared_coolant.pump_duty(engineering)
+    p=layout.PUMPS
     if layout.STEAM_GENERATORS['count']!=len(layout.STEAM_GENERATORS['angles']) or p['count']!=len(layout.STEAM_GENERATORS['angles']):raise ValueError('Equipment count disagrees with leg layout')
     chosen=[]
     if len(legs)!=len(layout.STEAM_GENERATORS['angles']):raise ValueError('Shared leg count differs from graphics layout')
     for i,angle in enumerate(layout.STEAM_GENERATORS['angles'],1):
         shared=legs[i-1]
+        duty=shared_coolant.pump_duty(engineering,shared['pump'])
         leg=model.component(f'leg_{i}',parent='coolant',rotation_deg=(0,0,angle),blender_name=f'connections.loop_{i}',index=i)
         px,py,pz=p['local_position'];pr=p['casing_diameter']/2;bottom=pz-p['casing_height']/2
-        pump=model.component(f'leg_{i}.pump','pump',parent=leg,position=p['local_position'],parameters=dict(p),pid_tag=shared['pump'],blender_name=f'equipment.coolant_pump_{i}',floor_z=layout.FLOOR_Z,
+        pump=model.component(f'leg_{i}.pump','pump',parent=leg,position=p['local_position'],parameters=dict(p,pressure_rise_pa=duty['pressure_rise_pa']),pid_tag=shared['pump'],blender_name=f'equipment.coolant_pump_{i}',floor_z=layout.FLOOR_Z,
             duty=dict(duty))
         suction=model.port(pump,'suction',(0,0,-p['casing_height']/2),(0,0,-1));discharge=model.port(pump,'discharge',(-pr,0,0),(-1,0,0))
         sg=layout.STEAM_GENERATORS
@@ -90,6 +91,9 @@ def check_pid_links(doc, path):
     pid=tomllib.loads(path.read_text())
     if 'shared_engineering' in pid:
         pid=shared_coolant.merge_pid(pid,shared_coolant.read(path.parent/pid['shared_engineering']['model']))
+    # Match this intermediate site model at the shared pair boundaries.
+    from wistr_coolant_pid_draft import site_placeholders
+    pid = site_placeholders(pid)
     tags=[]
     for c in doc['components'].values():
         if 'pid_tag' in c:
