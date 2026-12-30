@@ -19,7 +19,8 @@ from textual_graphics.reactor_insulation_cover import materials, pickup, keyed_p
 from textual_graphics.reactor_lifting import build_two_bar_head, check_common_head
 from textual_graphics.reactor_checks import closed_mesh
 
-OUT = ROOT/'outputs/removable-covers'
+revised = '--insulated' in sys.argv
+OUT = ROOT/'outputs'/('insulated-covers' if revised else 'removable-covers')
 OUT.mkdir(parents=True, exist_ok=True)
 draft = '--draft' in sys.argv
 bpy.ops.wm.open_mainfile(filepath=str(ROOT/'outputs/double-fins/WISTR-double-fins.blend'), load_ui=False)
@@ -30,6 +31,12 @@ objs = building.objects
 Z = V((0,0,1))
 R = 4.390
 TOP, RIM_BOTTOM = -1.036, -1.660
+FIXED_TOP = TOP
+if revised:
+    import tomllib
+    basis = tomllib.loads((ROOT.parent/'fastSalt/design/engineering/insulation.toml').read_text())['cover']
+    TOP += basis['rise_mm']/1000
+    assert TOP - (-1.290) >= basis['calcium_silicate_mm']/1000
 JOINT = .006
 # Align the tool to the nominal volume centroid of the recessed envelopes.
 # The T-grid study's material-specific mass properties are not transferable.
@@ -38,6 +45,12 @@ c = dict(grid.COVER)
 # Mount the local bearing 10 mm above the earlier internal frame datum.
 # This keeps the captive shoulder inside the shallow service recess roof.
 datum = TOP - .711 + .010
+if revised:
+    # Carry the full moving shoulder above the unbroken insulation skin.
+    datum = TOP + .014 + c['travel'] + c['shoulder_thickness'] - c['frame_bottom']
+    for key in ('guide_bottom','guide_top','hook_foot'):
+        c[key] -= .130
+    assert c['shoulder_width'] < .144 and c['shoulder_depth'] < .124
 cfg = SimpleNamespace(COVER=c, reactor=grid.reactor)
 points = [(x-2*c['radius']/math.pi+CX, y+CY, st) for x,y,st in grid.points()]
 b = SceneBuilder()
@@ -80,7 +93,7 @@ def fixed_piece():
         inner = R+JOINT
         assert outer > inner
         verts.extend([u*r+Z*z for r,z in [(inner,RIM_BOTTOM),(outer,RIM_BOTTOM),
-                                          (outer,TOP),(inner,TOP)]])
+                                          (outer,FIXED_TOP),(inner,FIXED_TOP)]])
         if i:
             for j in range(4):
                 k,l = 4*i+j,4*i+(j+1)%4
@@ -107,6 +120,8 @@ for i in range(1,7):
     bpy.context.view_layer.update()
     cover.data = cover.data.copy()
     for v in cover.data.vertices:
+        if revised and abs((cover.matrix_world @ v.co).z - FIXED_TOP) < 1e-5:
+            v.co += cover.matrix_world.to_3x3().inverted() @ (Z*(TOP-FIXED_TOP))
         if v.co.xy.length > R+.00001:
             assert i == 2
             v.co.xy = v.co.xy.normalized()*R
@@ -118,6 +133,9 @@ for i in range(1,7):
     root.users_collection[0].objects.link(cover)
     cover.data.update()
     center = centroid(cover)
+    if revised and i == 1:
+        CX,CY = center[:2]
+        points = [(x-2*c['radius']/math.pi+CX, y+CY, st) for x,y,st in grid.points()]
     assert math.dist(center[:2],(CX,CY)) < .002
     checks.append(dict(cover=i, envelope_centroid_xy_m=center[:2].round(5).tolist()))
     hooks.append([])
@@ -127,9 +145,17 @@ for i in range(1,7):
         # Local pocket below the guide and keyed bearing under the sliding stem.
         bottom = c['frame_bottom']-c['travel']-c['shoulder_thickness']-.004
         z = c['frame_bottom']
-        b.cut(cover,b.box('shoulder slot',root,(.18,.16,z-bottom+.012),
-                          (x,y,(z+bottom+.012)/2),None))
-        b.cut(cover,b.box('stem slot',root,(.05,.05,.222),(x,y,z+.121),None))
+        if revised:
+            h = z + datum - TOP
+            for side in (-1,1):
+                b.box(f'pickup rail {j}.{side}',root,(.018,.16,h),
+                      (x+side*.081,y,z-h/2),'hot_frame')
+                b.box(f'pickup end {j}.{side}',root,(.144,.018,h),
+                      (x,y+side*.071,z-h/2),'hot_frame')
+        else:
+            b.cut(cover,b.box('shoulder slot',root,(.18,.16,z-bottom+.012),
+                              (x,y,(z+bottom+.012)/2),None))
+            b.cut(cover,b.box('stem slot',root,(.05,.05,.222),(x,y,z+.121),None))
         keyed_plate(b,f'bearing{j}',root,x,y,z,z+.012,.18,.16,.05,'hot_frame')
         slider,hook,guide = pickup(b,cfg,root,j,x,y,station,root['category'])
         hooks[-1].append(hook)
@@ -140,8 +166,8 @@ for i in range(1,7):
             if part.name.endswith('stroke_band'):
                 part.data.materials[0] = b.materials['band']
         for side in (-1,1):
-            # The guide rests on two feet at the existing top skin.
-            h = datum + c['guide_bottom'] - TOP
+            # In the raised design, both guide feet land on the bearing plate.
+            h = c['guide_bottom'] - (z+.012 if revised else TOP-datum)
             b.box(f'guide seat {j}.{side}',guide,(.025,.10,h),
                   (x+side*.045,y,c['guide_bottom']-h/2),'guide_pad')
     closed_mesh(cover)
@@ -280,6 +306,9 @@ checks_doc = dict(scope='Mesh intersections at sampled lift heights. No load, th
                   bar_spacing_mm=round((points[1][0]-points[0][0])*1000),
                   stroke_mm=round(1000*c['travel']), sampled_lifts_m=poses,
                   sectors=checks, common_head_at_both_stroke_limits=tool_checks)
+if revised:
+    checks_doc.update(top_m=TOP, fixed_top_m=FIXED_TOP, pickup_center_m=[CX,CY],
+                      service_depth_mm=round(1000*(TOP+1.290)), layer_mm=basis['calcium_silicate_mm'])
 (OUT/'fit.json').write_text(json.dumps(checks_doc,indent=2)+'\n')
 
 detail = inspect_scene('60   Covers | exposed outlet',context+group(roots[0])+group(roots[2]))
@@ -313,7 +342,7 @@ def camera(sc, stem, target, angle, slope, width):
         light.location = at+delta
         light.rotation_euler = (-delta).to_track_quat('-Z','Y').to_euler()
     sc.render.engine = 'CYCLES'
-    sc.cycles.samples = 4 if draft else 16
+    sc.cycles.samples = 4 if draft or revised else 16
     sc.cycles.max_bounces = 4
     sc.cycles.use_denoising = True
     sc.render.resolution_x,sc.render.resolution_y = 1680,1260
@@ -326,7 +355,7 @@ def camera(sc, stem, target, angle, slope, width):
 camera(seated,'seated',(0,0,-1.32),122,2.1,13.8)
 camera(lift,'lift',axis(135)*1.94+Z*.35,60,.68,11.1)
 camera(detail,'outlet',axis(135)*4.12-Z*1.68,204,.89,4.55)
-camera(tool_view,'pickup',axis(135)*CX+axis(225)*CY+Z*1.94,224,.50,3.56)
+camera(tool_view,'pickup',axis(135)*CX+axis(225)*CY+Z*(2.42 if revised else 1.94),224,.50,3.56)
 win.scene = seated
 for screen in bpy.data.screens:
     for area in screen.areas:
