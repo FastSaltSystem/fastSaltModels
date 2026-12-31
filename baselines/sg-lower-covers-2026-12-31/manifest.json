@@ -1,0 +1,36 @@
+{
+  "date": "2026-12-31",
+  "decisions": [
+    "D-094",
+    "D-095"
+  ],
+  "parent_commit": "b027a485f4e22b6d93be139f7c2e494bd66df012",
+  "builder": "scripts/build_sg_lower_covers.py",
+  "blender": "5.2.2",
+  "files": [
+    {
+      "path": "WISTR-lower-assembly.blend",
+      "source": "outputs/sg-lower-assembly/WISTR-lower-assembly.blend",
+      "bytes": 11920963,
+      "sha256": "1754c0bcfd2b5863807511cdc562e36b793db1f513a3c46368f8738c6ec74dbc"
+    },
+    {
+      "path": "assembly.mp4",
+      "source": "outputs/sg-lower-assembly/assembly.mp4",
+      "bytes": 1729987,
+      "sha256": "614dde1533a3bbcc4a400359847428c8122aeb15d07b1122aa1ac423dee6ee01"
+    },
+    {
+      "path": "checks.json",
+      "source": "outputs/sg-lower-assembly/checks.json",
+      "bytes": 2440,
+      "sha256": "8ea7fa35e3926db14f4d2f30ba7fdf94414d61162d6a862e9587b69a942a33e8"
+    },
+    {
+      "path": "bottom-bolt-section.svg",
+      "source": "outputs/sg-lower-assembly/bottom-bolt-section.svg",
+      "bytes": 3609,
+      "sha256": "b0df7a2e7902139b2aaf19e306d7376bae68d1dfbd5314ac1c9178c61c29fcab"
+    }
+  ]
+}

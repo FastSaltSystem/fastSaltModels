@@ -1,0 +1,111 @@
+{
+  "Hot": {
+    "support": {
+      "bottom_row": 28,
+      "axes_over_sill": 26,
+      "rear_gap_mm": 5.0,
+      "rim_floor_mm": 12.0,
+      "blind_tip_space_mm": 7.0,
+      "bolt_tip_to_sill_mm": 24.0
+    },
+    "tube_axes": 360,
+    "bolt_axes": 64,
+    "blocked_long_axes": [
+      13,
+      14,
+      15,
+      16
+    ],
+    "head_projected_margin_mm": 7.5,
+    "socket_projected_margin_mm": 2.5,
+    "bore_edge_mm": 0.595,
+    "bottom_mm": 66.595,
+    "top_mm": 427.31,
+    "clearances_mm": {
+      "panel_side": 20.0,
+      "neighbor": 26.0,
+      "secondary_lowered": 48.0,
+      "fixed_faces_lowered": 29.0,
+      "above_seal_lowered": 25.0,
+      "behind_panel": 305.0,
+      "out_of_jacket": 80.0,
+      "opposite_bank": 415.0,
+      "skirt_lowered": 60.0
+    },
+    "moving_bounds_mm": [
+      [
+        1190.0,
+        -1167.0,
+        8.0
+      ],
+      [
+        1895.0,
+        1167.0,
+        900.0
+      ]
+    ]
+  },
+  "Cold": {
+    "support": {
+      "bottom_row": 28,
+      "axes_over_sill": 26,
+      "rear_gap_mm": 5.0,
+      "rim_floor_mm": 12.0,
+      "blind_tip_space_mm": 7.0,
+      "bolt_tip_to_sill_mm": 24.0
+    },
+    "tube_axes": 360,
+    "bolt_axes": 64,
+    "blocked_long_axes": [
+      45,
+      46,
+      47,
+      48
+    ],
+    "head_projected_margin_mm": 7.5,
+    "socket_projected_margin_mm": 2.5,
+    "bore_edge_mm": 0.595,
+    "bottom_mm": 66.595,
+    "top_mm": 427.31,
+    "clearances_mm": {
+      "panel_side": 20.0,
+      "neighbor": 26.0,
+      "secondary_lowered": 128.0,
+      "fixed_faces_lowered": 29.0,
+      "above_seal_lowered": 25.0,
+      "behind_panel": 305.0,
+      "out_of_jacket": 80.0,
+      "opposite_bank": 415.0,
+      "skirt_lowered": 60.0
+    },
+    "moving_bounds_mm": [
+      [
+        1190.0,
+        -1167.0,
+        8.0
+      ],
+      [
+        1895.0,
+        1167.0,
+        900.0
+      ]
+    ]
+  },
+  "travel_mm": 1490,
+  "spool_mm": 0,
+  "elbow_bore_mm": 325,
+  "axis_offset_mm": 1650,
+  "turn_radius_mm": 205,
+  "flange_OD_mm": 490,
+  "flange_thickness_mm": 42,
+  "fasteners_per_joint": 16,
+  "installed_seal_allowance_mm": 4,
+  "lower_fixed_studs": 0,
+  "approach_below_mm": 25,
+  "final_inward_mm": 25,
+  "bolt_shank_mm": 100,
+  "washer_mm": 4,
+  "insertion_mm": 36,
+  "bolt_start_clearance_mm": 14,
+  "scope": "Interior bay, rigid motion, panel removed. Seals illustrated at installed dimensions. No rigging, tool drive, seal compression, sag or thermal loads."
+}

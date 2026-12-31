@@ -26,7 +26,8 @@ The gallery can be read without installing software. To rotate or inspect the ge
 
 | Saved checkpoint | What it contains |
 | --- | --- |
-| [Preferred five-section steam generator — 31 December](baselines/sg-tapped-2026-12-31/WISTR-tapped.blend) | D-094 standalone module with [removable covers and retained studs](docs/sg-removable.md). The installed gallery remains at its earlier revision. |
+| [Preferred five-section steam generator — 31 December](baselines/sg-lower-covers-2026-12-31/README.md) | D-095 combines the [lower covers with integral elbows and removable bolts](docs/sg-lower-covers.md) with the D-094 upper covers. [Assembly movie](baselines/sg-lower-covers-2026-12-31/assembly.mp4). |
+| [Upper cover checkpoint — 31 December](baselines/sg-tapped-2026-12-31/WISTR-tapped.blend) | D-094 introduced [removable upper covers and retained studs](docs/sg-removable.md). This earlier file retains the lower inspection tees. |
 | [Complete site with turbine equipment — 12 October](baselines/turbine-equipment-2026-10-12/fast-salt-site.blend) | Reactor installation, turbine machinery and piping; approximately 65 MB. Predates the later tank bay and control annex. |
 | [Reactor and insulation — 11 October](baselines/wistr-insulated-installation-2026-10-11/reactor/wistr-reactor-study.blend) | Isolated reactor with fitted insulation and side air connections. |
 | [Maintenance installation — 12 October](baselines/wistr-maintenance-2026-10-12/wistr-installation.blend) | Maintenance and utility layout at that checkpoint. |

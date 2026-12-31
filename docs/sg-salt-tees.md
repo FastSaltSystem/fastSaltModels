@@ -1,5 +1,7 @@
 # Lower salt inspection tees
 
+The [D-095 module](sg-lower-covers.md) combines the preferred upper covers with removable lower covers, integral elbows and front-entry bolts.
+
 [Eleven views](../outputs/sg-salt-tees/index.html) · [Blender model](../outputs/sg-salt-tees/WISTR-salt-tees.blend) · [Checks](../outputs/sg-salt-tees/checks.json)
 
 The [ten-module assembly](sg-ten.md) ends at each module's salt stubs. This variant adds the stepped headers and connecting drops with an access tee in place of each lower elbow in the earlier gallery layout. Both [five-section module](sg-five.md) manifolds, their end closures, and the upper crossovers remain unchanged. The full plant model and shipping study remain separate.

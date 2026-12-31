@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="865" viewBox="0 0 1440 865">
+<defs>
+<style>
+text{font-family:Arial,sans-serif;fill:#142f42;font-size:23px} .b{font-weight:bold} .edge{stroke:#213f53;stroke-width:2;stroke-linejoin:round} .dim{fill:none;stroke:#34566b;stroke-width:1.6} .ext{stroke:#7894a4;stroke-width:1.4;fill:none} .sm{font-size:20px} .white{fill:white;font-weight:bold}
+</style>
+<pattern id="h" patternUnits="userSpaceOnUse" width="16" height="16"><path d="M0,16L16,0" stroke="#073b58" stroke-width="1.5" opacity=".18"/></pattern>
+</defs>
+<rect width="1440" height="865" fill="#fff"/>
+<text x="56" y="55" style="font-size:35px;font-weight:bold">Lower salt manifold  /  Bottom-row bolt</text>
+<text x="56" y="91" style="font-size:21px;fill:#45667a">Section through a bottom-row bolt and sill   ·   Hot and cold sides mirror each other   ·   Dimensions in mm</text>
+<g transform="translate(42,0)">
+<g class="edge">
+<path fill="#a5c9d8" d="M90 131H297V205H90Z"/>
+<path fill="#9ab1bd" d="M90 205H297V322H90Z"/>
+<path fill="#167471" d="M90 322H297V570H90Z" />
+<path fill="#6a9ebc" d="M297 150H711V312H414.3V436H711V550H331.5V205H297Z" />
+<path fill="url(#h)" d="M297 150H711V312H414.3V436H711V550H331.5V205H297Z"/>
+<path fill="#d9e5eb" d="M711 150H1125V305H711V285H738V242H711Z M711 443H1125V550H711Z" />
+<path fill="#ce6940" d="M1125 149L1305 162V226L1125 205Z"/>
+<path fill="#f4ba5b" d="M711 249Q738 235 738 263Q738 289 711 277Z"/>
+<path fill="#556c7c" d="M1125 257H1152.6V308.5H1125Z M1125 439.5H1152.6V491H1125Z" />
+<path fill="#ecac3e" d="M1152.6 312V436H469.5L462.6 429V319L469.5 312Z"/>
+<path fill="#eda435" d="M1152.6 281H1225L1235.4 291V457L1225 467H1152.6Z"/>
+</g>
+<path d="M53 374H1313" stroke="#344959" stroke-dasharray="17 6 3 6" stroke-width="1.7"/>
+<g text-anchor="middle">
+<text x="193" y="177" class="b">Tube sheet</text>
+<text x="193" y="270" class="b">Bearing</text>
+<text x="193" y="424" style="fill:white;font-weight:bold">Support sill</text>
+<text x="520" y="235" class="b">Fixed rim</text>
+<text x="912" y="235" class="b">Removable cover</text>
+<text x="832" y="358" class="b">M18 bolt</text>
+<text x="589" y="485" class="b">36 insertion</text>
+<text x="918" y="485" class="b">60 flange</text>
+</g>
+<path class="dim" d="M462.6 495H711M711 495H1125M462.6 487V503M711 487V503M1125 487V503"/>
+<path class="ext" d="M462.6 435V717M414.3 436V637M331.5 550V637M297 570V717" />
+<path class="dim" d="M297 609H462.6M297 598V620M331.5 598V620M414.3 598V620M462.6 598V620"/>
+<text class="b" y="599" x="307">5</text><text x="360" y="599" class="b">12</text><text x="431" y="599" class="b">7</text>
+<path class="dim" d="M297 701H462.6M297 692V710M462.6 692V710" />
+<text class="b" y="689" x="380" text-anchor="middle">24 total</text>
+<text x="540" y="625"><tspan class="b">5</tspan> clear gap   +   <tspan class="b">12</tspan> solid rim   +   <tspan class="b">7</tspan> blind-hole allowance</text>
+<text x="540" y="667">The bolt tip stops 24 mm from the sill face.</text>
+<text x="540" y="703">Only the first 5 mm is open behind the rim.</text>
+<path class="dim" d="M1156 530H1310M1156 530L1173 521M1156 530L1173 539"/>
+<text x="1234" y="569" class="sm b" text-anchor="middle">From aisle</text>
+</g>
+<path d="M56 767H1384" stroke="#c6d3db" stroke-width="1.5"/>
+<text x="56" y="805" class="sm">Nominal section from the five-section Blender model. Threads, small chamfers and the seal profile are simplified.</text>
+<text x="56" y="835" class="sm">The 36 mm insertion dimension includes the bolt tip. Effective thread engagement and joint strength remain open.</text>
+</svg>
