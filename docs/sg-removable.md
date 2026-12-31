@@ -1,6 +1,8 @@
 # Removable upper salt manifold covers
 
-**D-094 · Preferred five-section design · 31 December 2026**
+The [D-095 module](sg-lower-covers.md) combines the preferred upper covers with removable lower covers, integral elbows and front-entry bolts.
+
+**D-094 · Preferred upper covers · 31 December 2026**
 
 [Saved Blender model](../baselines/sg-tapped-2026-12-31/WISTR-tapped.blend) · [Saved checks](../baselines/sg-tapped-2026-12-31/checks.json) · [Local views after building](../outputs/sg-tapped/index.html) · [Calculation record](https://github.com/FastSaltSystem/fastSalt/tree/main/calculations/steam-generator/modular-generator/upper-covers)
 
