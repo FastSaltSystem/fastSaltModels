@@ -6,7 +6,7 @@
 
 [D-096 checkpoint](../baselines/sg-secondary-access-2026-12-31/README.md) · [Blender file](../baselines/sg-secondary-access-2026-12-31/WISTR-secondary-access.blend) · [Checks](../baselines/sg-secondary-access-2026-12-31/checks.json) · [Six local views after rebuilding](../outputs/sg-secondary-access/index.html)
 
-The preferred D-096 five-section module starts from [D-095](sg-lower-covers.md). Both salt covers retain their removable joints. The two water manifolds and two steam manifolds retain their welded shells, solid ends and [vertical tees](sg-five.md). A gold plug marks each additional downward opening. Turquoise marks the existing plugs. Open scene 02 for the approach past the supports, scenes 03–05 to see the bores and scene 06 for the lower assembly. The gallery and the saved D-095 baseline are unchanged.
+The preferred D-096 five-section module starts from [D-095](sg-lower-covers.md). Both salt covers retain their removable joints. The two water manifolds and two steam manifolds retain their welded shells, solid ends and [vertical tees](sg-five.md). A gold plug marks each additional downward opening. Turquoise marks the existing plugs. Open scene 02 for the approach past the supports, scenes 03–05 to see the bores and scene 06 for the lower assembly. The [six-generator gallery](sg-gallery-d096.md) now uses this module in a separate installation model. The saved D-095 baseline is unchanged.
 
 | Dimension | Feedwater | Steam |
 | --- | ---: | ---: |

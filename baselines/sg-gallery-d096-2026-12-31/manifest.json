@@ -1,0 +1,39 @@
+{
+  "date": "2026-12-31",
+  "decisions": [
+    "D-093",
+    "D-094",
+    "D-095",
+    "D-096"
+  ],
+  "parent_commit": "f5753182e4ea07bb4b03d097d61f243625e26928",
+  "builder": "scripts/build_sg_gallery_d096.py",
+  "builder_sha256": "7b1ca1b26bd40bcdfb5bd5462a1df42041518109dde7526726543248415cfa3e",
+  "blender": "5.2.2",
+  "files": [
+    {
+      "path": "WISTR-gallery-D096.blend",
+      "source": "outputs/sg-gallery-d096/WISTR-gallery-D096.blend",
+      "bytes": 94175513,
+      "sha256": "a232e48e0a0b4a3b3088bce863395805db46b1fd6776a524d95507665052299f"
+    },
+    {
+      "path": "checks.json",
+      "source": "outputs/sg-gallery-d096/checks.json",
+      "bytes": 669,
+      "sha256": "b95d97400e836e0cf9302035ad1607cd8899ca9b3c5e63818d1218dc11b88c33"
+    },
+    {
+      "path": "gallery.png",
+      "source": "outputs/sg-gallery-d096/gallery-small.png",
+      "bytes": 1411018,
+      "sha256": "9d7cf3a4a735a4c8ac43a7a281b40ea77e32e380dd1c5cffa22b624330add36a"
+    },
+    {
+      "path": "frame.png",
+      "source": "outputs/sg-gallery-d096/frame-small.png",
+      "bytes": 1152796,
+      "sha256": "7b201a8618e2964c0326ddcb77ff38279739f4703b192721878b5a0a8e9d2945"
+    }
+  ]
+}
