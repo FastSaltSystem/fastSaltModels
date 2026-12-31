@@ -1,0 +1,38 @@
+{
+  "date": "2026-12-31",
+  "decisions": [
+    "D-094",
+    "D-095",
+    "D-096"
+  ],
+  "parent_commit": "42412197f1b6f410faec0c17a87308774e79d6d5",
+  "builder": "scripts/build_sg_secondary_access.py",
+  "builder_sha256": "16fc9bf576001a178025dbc6a98c65247f8bbcbcc7a34b103f11de9da42e9090",
+  "blender": "5.2.2",
+  "files": [
+    {
+      "path": "WISTR-secondary-access.blend",
+      "source": "outputs/sg-secondary-access/WISTR-secondary-access.blend",
+      "bytes": 12525038,
+      "sha256": "568995bd53efc234cf9cffeb74615b963506283bc60a51a653b90146cddce75e"
+    },
+    {
+      "path": "checks.json",
+      "source": "outputs/sg-secondary-access/checks.json",
+      "bytes": 3171,
+      "sha256": "52d9fefc6b113346d44ff8de753b14cb2a6b3e2636b46d919b858b291f49642a"
+    },
+    {
+      "path": "ports.png",
+      "source": "outputs/sg-secondary-access/ports-small.png",
+      "bytes": 143284,
+      "sha256": "036a394e8e558d7f70ac03f027c713f4686baef017383dcaf9df061140d8c3f6"
+    },
+    {
+      "path": "section.png",
+      "source": "outputs/sg-secondary-access/section-small.png",
+      "bytes": 67705,
+      "sha256": "b1db8dcde77c950220bb581c4d76b10e3d51b529303064e10b145b50bc7ebaf4"
+    }
+  ]
+}

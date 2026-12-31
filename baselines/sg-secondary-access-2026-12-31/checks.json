@@ -1,0 +1,144 @@
+{
+  "scope": "Five-section geometry only. No pressure, tooling or plugging qualification.",
+  "manifolds": {
+    "Feedwater inner": {
+      "axes_y_mm": [
+        -615.0,
+        -221.4,
+        615.0
+      ],
+      "bore_mm": 63,
+      "mouths": 315,
+      "max_tee_only_mm": 1309.9,
+      "max_three_mm": 484.1,
+      "nearest_counts": [
+        98,
+        91,
+        126
+      ]
+    },
+    "Feedwater outer": {
+      "axes_y_mm": [
+        -615.0,
+        221.4,
+        615.0
+      ],
+      "bore_mm": 63,
+      "mouths": 315,
+      "max_tee_only_mm": 1309.9,
+      "max_three_mm": 484.1,
+      "nearest_counts": [
+        133,
+        84,
+        98
+      ]
+    },
+    "Steam inner": {
+      "axes_y_mm": [
+        -615.0,
+        -221.4,
+        615.0
+      ],
+      "bore_mm": 73,
+      "mouths": 315,
+      "max_tee_only_mm": 1309.9,
+      "max_three_mm": 484.1,
+      "nearest_counts": [
+        98,
+        91,
+        126
+      ]
+    },
+    "Steam outer": {
+      "axes_y_mm": [
+        -615.0,
+        221.4,
+        615.0
+      ],
+      "bore_mm": 73,
+      "mouths": 315,
+      "max_tee_only_mm": 1309.9,
+      "max_three_mm": 484.1,
+      "nearest_counts": [
+        133,
+        84,
+        98
+      ]
+    }
+  },
+  "checks": [
+    {
+      "part": "Feedwater inner | negative Y plug",
+      "plug_radius_mm": 49.0,
+      "face_z_mm": -485.3,
+      "withdrawal_mm": 180,
+      "approach_diameter_mm": 160,
+      "intersections": []
+    },
+    {
+      "part": "Feedwater inner | positive Y plug",
+      "plug_radius_mm": 49.0,
+      "face_z_mm": -485.3,
+      "withdrawal_mm": 180,
+      "approach_diameter_mm": 160,
+      "intersections": []
+    },
+    {
+      "part": "Feedwater outer | negative Y plug",
+      "plug_radius_mm": 49.0,
+      "face_z_mm": -485.3,
+      "withdrawal_mm": 180,
+      "approach_diameter_mm": 160,
+      "intersections": []
+    },
+    {
+      "part": "Feedwater outer | positive Y plug",
+      "plug_radius_mm": 49.0,
+      "face_z_mm": -485.3,
+      "withdrawal_mm": 180,
+      "approach_diameter_mm": 160,
+      "intersections": []
+    },
+    {
+      "part": "Steam inner | negative Y plug",
+      "plug_radius_mm": 62.0,
+      "face_z_mm": -594.8,
+      "withdrawal_mm": 180,
+      "approach_diameter_mm": 160,
+      "intersections": []
+    },
+    {
+      "part": "Steam inner | positive Y plug",
+      "plug_radius_mm": 62.0,
+      "face_z_mm": -594.8,
+      "withdrawal_mm": 180,
+      "approach_diameter_mm": 160,
+      "intersections": []
+    },
+    {
+      "part": "Steam outer | negative Y plug",
+      "plug_radius_mm": 62.0,
+      "face_z_mm": -594.8,
+      "withdrawal_mm": 180,
+      "approach_diameter_mm": 160,
+      "intersections": []
+    },
+    {
+      "part": "Steam outer | positive Y plug",
+      "plug_radius_mm": 62.0,
+      "face_z_mm": -594.8,
+      "withdrawal_mm": 180,
+      "approach_diameter_mm": 160,
+      "intersections": []
+    }
+  ],
+  "frame": {
+    "stations": 80,
+    "minimum_approach_gap_mm": 35.0,
+    "nearest": "A Feedwater transverse | diagonal",
+    "original_trial_gap_mm": -14.2,
+    "lower_limit_z_mm": -3190,
+    "floor_clearance_mm": 300,
+    "floor_shoes_excluded": true
+  }
+}

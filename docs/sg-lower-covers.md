@@ -1,12 +1,14 @@
 # Removable lower salt manifold covers
 
-**D-095 · Preferred five-section module · 31 December 2026**
+**D-095 · Lower salt cover checkpoint · 31 December 2026**
 
 [Saved model](../baselines/sg-lower-covers-2026-12-31/WISTR-lower-assembly.blend) · [Assembly movie](../baselines/sg-lower-covers-2026-12-31/assembly.mp4) · [Geometry checks](../baselines/sg-lower-covers-2026-12-31/checks.json) · [Local views after rebuilding](../outputs/sg-lower-assembly/index.html)
 
 Each lower salt cover and its hollow elbow move together. One flanged connection joins each elbow to its fixed header drop. Removing a cover exposes all 360 tube mouths on that side. This replaces the [lower inspection tees and plugs](sg-salt-tees.md) and eliminates the trial removable pipe section. The water and steam inspection fittings stay in place.
 
 The lower covers use 64 removable M18 bolts per side, installed from the aisle into the existing tapped rim after the two faces align. This leaves the fixed rim clear and avoids back-side nuts. The direct header connection still has 16 removable through bolts. The [upper covers](sg-removable.md) retain their studs. The installed gallery is unchanged.
+
+The [D-096 module](sg-secondary-access.md) retains these salt covers and adds water and steam inspection ports.
 
 ## Assembly illustration
 
