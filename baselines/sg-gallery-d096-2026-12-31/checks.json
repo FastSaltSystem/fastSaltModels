@@ -1,0 +1,35 @@
+{
+  "banks": [
+    "A1",
+    "A2",
+    "B1",
+    "B2",
+    "C1",
+    "C2"
+  ],
+  "modules": 60,
+  "welded_manifolds": 240,
+  "new_plugs": 480,
+  "tee_plugs": 240,
+  "removable_upper_covers": 120,
+  "removable_lower_covers": 120,
+  "lower_header_drops": 120,
+  "gas_jumpers": 54,
+  "gas_offset_mm": -665,
+  "gas_rise_mm": 120,
+  "sampled_stroke_mm": [
+    0,
+    30,
+    60,
+    90,
+    120,
+    150,
+    180
+  ],
+  "positions_per_bank": 560,
+  "plug_intersections": [],
+  "gas_intersections": [],
+  "lower_intersections": [],
+  "upper_intersections": [],
+  "scope": "Cold geometry, common frame and piping, six installed gas runs. No tool or pressure qualification."
+}

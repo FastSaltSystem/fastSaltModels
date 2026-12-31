@@ -1,6 +1,6 @@
 # Fast Salt System models
 
-[Current installed insulation and lifting views](docs/insulation-fit.md) · D-093
+[Six installed steam generators with D-096 manifolds](docs/sg-gallery-d096.md) · [D-093 insulation and lifting views](docs/insulation-fit.md)
 
 Python and Blender models of the WISTR reactor, its maintenance equipment, and the surrounding power plant. This repository contains the editable geometry and selected visual checkpoints for the [Fast Salt System](https://github.com/FastSaltSystem/fastSalt).
 
@@ -26,6 +26,7 @@ The gallery can be read without installing software. To rotate or inspect the ge
 
 | Saved checkpoint | What it contains |
 | --- | --- |
+| [Six installed steam generators — 31 December](baselines/sg-gallery-d096-2026-12-31/README.md) | [D-096 gallery](docs/sg-gallery-d096.md) with all 60 modules, removable salt covers and inspection ports. Scene 11 includes the full plant. |
 | [Preferred five-section steam generator — 31 December](baselines/sg-secondary-access-2026-12-31/README.md) | D-096 retains welded water and steam manifolds and adds [two inspection ports per manifold](docs/sg-secondary-access.md). Both sets of removable salt covers remain. |
 | [Lower cover checkpoint — 31 December](baselines/sg-lower-covers-2026-12-31/README.md) | D-095 combines the [lower covers with integral elbows and removable bolts](docs/sg-lower-covers.md) with the D-094 upper covers. [Assembly movie](baselines/sg-lower-covers-2026-12-31/assembly.mp4). |
 | [Upper cover checkpoint — 31 December](baselines/sg-tapped-2026-12-31/WISTR-tapped.blend) | D-094 introduced [removable upper covers and retained studs](docs/sg-removable.md). This earlier file retains the lower inspection tees. |
