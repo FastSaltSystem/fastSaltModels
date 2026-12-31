@@ -26,6 +26,7 @@ The gallery can be read without installing software. To rotate or inspect the ge
 
 | Saved checkpoint | What it contains |
 | --- | --- |
+| [Preferred five-section steam generator — 31 December](baselines/sg-tapped-2026-12-31/WISTR-tapped.blend) | D-094 standalone module with [removable covers and retained studs](docs/sg-removable.md). The installed gallery remains at its earlier revision. |
 | [Complete site with turbine equipment — 12 October](baselines/turbine-equipment-2026-10-12/fast-salt-site.blend) | Reactor installation, turbine machinery and piping; approximately 65 MB. Predates the later tank bay and control annex. |
 | [Reactor and insulation — 11 October](baselines/wistr-insulated-installation-2026-10-11/reactor/wistr-reactor-study.blend) | Isolated reactor with fitted insulation and side air connections. |
 | [Maintenance installation — 12 October](baselines/wistr-maintenance-2026-10-12/wistr-installation.blend) | Maintenance and utility layout at that checkpoint. |

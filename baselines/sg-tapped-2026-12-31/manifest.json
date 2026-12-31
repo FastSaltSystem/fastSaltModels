@@ -1,0 +1,23 @@
+{
+  "date": "2026-12-31",
+  "decisions": [
+    "D-094"
+  ],
+  "parent_commit": "1560906bcaea5153a8f9470f7dd45b8f07b7514b",
+  "builder": "scripts/build_sg_removable.py",
+  "blender": "5.2.2",
+  "files": [
+    {
+      "path": "WISTR-tapped.blend",
+      "source": "outputs/sg-tapped/WISTR-tapped.blend",
+      "bytes": 11170169,
+      "sha256": "fb0bc0629916be25896a5b5fe465372a3a09a935b8fd014ca687ec0fa4c3bc9f"
+    },
+    {
+      "path": "checks.json",
+      "source": "outputs/sg-tapped/checks.json",
+      "bytes": 1633,
+      "sha256": "06dd5a7cfe15a9e774eeb0780ffdc89ee93717dac5e56eb9fe631df56d4cdab8"
+    }
+  ]
+}
