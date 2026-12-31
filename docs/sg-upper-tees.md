@@ -2,6 +2,8 @@
 
 [Ten views](../outputs/sg-upper-tees/index.html) · [Blender model](../outputs/sg-upper-tees/WISTR-upper-tees.blend) · [Geometry checks](../outputs/sg-upper-tees/checks.json)
 
+See the [removable upper cover variant](sg-removable.md) for full access to the five-section tube sheets.
+
 This study replaces the two elbows on each upper bridge in the [lower inspection tee assembly](sg-salt-tees.md). The original salt chambers, tube sheets, three crossover stations per module, gas taps and local gas collection tubes remain in place. Each ten-module generator contains 30 crossovers, 60 upper inspection plugs, 30 taps and the existing 20 lower salt plugs. The original modules retain separate gas collection segments. This study leaves the connections between those segments and the gallery gas header open.
 
 ## Views
