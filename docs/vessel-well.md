@@ -33,7 +33,7 @@ The cooling builder uses the tank and service footprints. The [crossing data](..
 - The 66 inner records describe 36 transfer and 30 service crossings. Each specifies an angle in degrees, 24 tangent-plane support distances in metres at 15° intervals, and the radial interval of the cutter.
 - The 24 outer slots specify center coordinates, width and height in metres and rotation in radians.
 
-The [site builder](../scripts/build_reactor_site.py) discards earlier copies of the structure and appends the five structural collections from the Full build. It measures the equipment again and stops if these inputs have changed. The earlier clearance and insulation studies still build their own geometry for equipment and cover checks. Regenerate those studies too if their inputs change.
+The [site builder](../scripts/build_reactor_site.py) appends the five structural collections from the Full build. It measures the equipment again and stops if these inputs have changed. The earlier clearance and insulation studies still build their own geometry for equipment and cover checks. Regenerate those studies too if their inputs change.
 
 ## Verification
 

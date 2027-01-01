@@ -133,9 +133,8 @@ def original(key):
     return name,center
 
 sys.path.insert(0,str(ROOT/"scripts"))
-from fuel_gas import build_gas
+from fuel_gas import build_gas, channel_layout
 result = build_gas(building,targets,original,elevated=elevated,platedrop=platedrop,slot=slot)
-channel_path = result.channel_path
 colors = result.colors
 common = result.common
 compare = result.compare
@@ -145,23 +144,11 @@ pipes = result.pipes
 units = result.units
 channel=[]
 if elevated:
-    start=V((2.57,19.74,0))
-    end=sum((channel_path(j)[1] for j in range(2)),V())/2
-    end.z=0
-    axis=(end-start).normalized()
-    side=Z.cross(axis)
-    length=(end-start).length
-    def tray(name,distance,offset,z,dims):
-        a=piece('Tray.'+name,'panel',start+axis*distance+side*offset+z*Z,axis,dims,0)
+    extent, panels = channel_layout()
+    for name, at, axis, dims in panels:
+        a = piece(name, 'panel', at, axis, dims, 0)
         new.remove(a)
         channel.append(a)
-    extent=length-1.97
-    assert all(0 < p.xy.length < 20.35 for p in (start,end))
-    tray('base',extent/2+.34,0,-1.20,(extent,.63,.024))
-    for sign in [-1,1]:
-        tray('side'+str(sign),extent/2+.34,sign*.304,-1.03,(extent,.022,.32))
-    for k in range(9):
-        tray('rib'+str(k), .50+k*(extent-.32)/8,0,-1.24,(.079,.655,.056))
 bpy.context.view_layer.update()
 for o in channel:
     for k in objects+new:

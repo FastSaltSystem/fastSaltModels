@@ -28,7 +28,7 @@ blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P scripts/
 
 The [interface](../scripts/fuel_interface.py) resolves sectors, storage compartments, pressure units and instrument tags from the P&ID. It assigns objects to seven collections. The earlier studies share the geometry routines for [equipment](../scripts/fuel_equipment.py), [curved tanks](../scripts/fuel_tanks.py), [pressure mounts](../scripts/fuel_mounts.py), [gas services](../scripts/fuel_gas.py), [heated pairs](../scripts/fuel_pairs.py) and [tank air hardware](../scripts/fuel_tank_air.py). The final geometry uses the [tall tank variant](tank-air.md). The intermediate storage envelope and original plug bend are retained to reproduce the installed coordinates.
 
-The Full model supplies the site. The vessel, sector plugs, catwalk, common service tray and structural openings stay outside the assembly. The site excludes the earlier fuel maintenance copies and checks all 24 bracket footprints and both baffle opening sets. Profiles are compared by tag because the standalone collections change the traversal order. The installation still needs the earlier context stages for shared structures and services.
+The Full model supplies the site. The vessel, sector plugs, catwalk, common service tray and structural openings stay outside the assembly. The site checks all 24 bracket footprints and both baffle opening sets. Profiles are compared by tag because the standalone collections change the traversal order. The [site](reactor-site.md) builds the common tray from the same channel layout as the gas lines.
 
 ## Verification
 

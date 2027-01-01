@@ -104,7 +104,7 @@ step("fuel-maintenance", "build_fuel_system", "fuel-maintenance/WISTR-fuel-maint
 step("sector-caps", "build_sector_caps", "sector-caps/WISTR-sector-caps-full.blend",
      args="--build-only", reports="checks.json")
 step("reactor-site", "build_reactor_site", "reactor-site/WISTR-reactor-site-full.blend",
-     "fins reactor-building vessel-well vessel-cooling insulated-covers absorber-system fuel-maintenance sector-caps", "--build-only", "checks.json")
+     "reactor-building vessel-well vessel-cooling insulated-covers absorber-system fuel-maintenance sector-caps", "--build-only", "checks.json")
 
 group = "Earlier gallery and connections"
 step("gallery", "build_sg_gallery", "sg-gallery/WISTR-gallery.blend", "clearances site", reports="fit.json")

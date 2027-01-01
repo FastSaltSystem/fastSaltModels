@@ -14,7 +14,21 @@ The `reactor-site` target assembles the building without a steam generator study
 
 ## Assembly boundary
 
-The [builder](../scripts/build_reactor_site.py) uses eight component stages. The [sector caps and plugs](sector-caps.md) supply six seated assemblies including the 24 lifting hooks. Each fuel tank sector owns a separate tubing support frame supplied in the same file. The [fuel maintenance system](fuel-maintenance.md) supplies six tanks, the pressure assemblies and their installed services. It imports the [absorber system](absorber-system.md) with its six internal tanks and twelve reservoirs. The [vessel and well](vessel-well.md) supply five collections of fixed structure. [Vessel cooling](vessel-cooling.md) supplies both fin banks, baffles, the divider and closure, rim collector, fittings and air ducts. Its ten cooling collections exclude the structure shown for context. The site adds the remaining equipment and services from `fins` and checks their footprints against the standalone inputs. The [standalone building](reactor-building.md) supplies the floor, shell, access, catwalk, stair, north service rooms, stacks and wall openings. The site discards earlier copies of the structure and access geometry from the fin study. The site builder imports the six [covers and fixed exhaust jacket](insulation-fit.md#standalone-covers) from `insulated-covers`, checks all 24 cap hook envelopes and records the lift data in the site report. The installed insulation check reads that report and tests the installed covers.
+The [site builder](../scripts/build_reactor_site.py) combines seven Full models.
+
+| Assembly | What it supplies |
+| --- | --- |
+| [Building](reactor-building.md) | Floor, shell, access, catwalk, stair, north service rooms, stacks and wall openings |
+| [Vessel and well](vessel-well.md) | Five collections of fixed structure |
+| [Vessel cooling](vessel-cooling.md) | Both fin banks, baffles, divider, closure, rim collector, fittings and air ducts |
+| [Insulation](insulation-fit.md#standalone-covers) | Six removable covers and fixed exhaust jacket |
+| [Absorber system](absorber-system.md) | Six internal tanks, twelve reservoirs and associated equipment |
+| [Fuel maintenance](fuel-maintenance.md) | Six tanks, pressure assemblies and installed services |
+| [Sector caps and plugs](sector-caps.md) | Six seated assemblies with 24 hooks, plus a separate tubing support frame for each fuel tank sector |
+
+The [site services builder](../scripts/site_services.py) creates the 19 parts shared across assemblies. The [catwalk channel](../scripts/fuel_gas.py) has a base, two sides and nine ribs. The coolant transfer line runs from the vessel bottom to the reactor side of P-401. The site reads L-401 dimensions and V-401 and TT-401 associations from `fastSalt/design/pids/coolant-system/coolant-gallery.toml`. It uses the [same route and symbols](../scripts/coolant_symbols.py) as the coolant layout to build two pipe shells and five valve and sensor parts.
+
+The site checks all 24 cap hook envelopes and records the lift data for the installed insulation check.
 
 The air ducts use the opening positions defined by the building. The site also checks the three service crossings in the exhaust sleeve. [Installation](../scripts/install_sg_gallery.py) combines the Full site with the current storage, turbine, circulation and gallery models. The pump gas stage adds four service openings to the building and process room. The historical `banks` target still uses the earlier `counterflow` site.
 
@@ -29,14 +43,14 @@ python3 scripts/rebuild_plant.py reactor-site --check
 python3 scripts/rebuild_plant.py reactor-site --run
 ```
 
-The complete site plan has 35 stages. The upstream equipment and service builders still use earlier installation, turbine and tank-bay stages. With current inputs, use the first command below for just the site or the second to include the four affected plant stages.
+A clean site build takes eight stages, including assembly. The build works with an empty `outputs/` directory. With current inputs, use the first command below for just the site or the second to include the four affected plant stages.
 
 ```sh
 python3 scripts/rebuild_plant.py reactor-site --from reactor-site --run
 python3 scripts/rebuild_plant.py plant --from reactor-site --run
 ```
 
-The runner skips still images. To generate all five PNGs as well, run the builder directly with the eight component stages present.
+The runner skips still images. To generate all five PNGs as well, run the builder directly with the seven component models present.
 
 ```sh
 blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P scripts/build_reactor_site.py
@@ -58,6 +72,10 @@ For an older saved plant, `--report-mesh-names` lists any automatically assigned
 
 For the original D-096 reference without the in-vessel equipment, append `--maintenance-reference /path/to/reference/WISTR-reservoir-maintenance.blend`. This checks the 174 added objects against the detailed study. All 3,370 site objects matched the combined references, including the 3,196 original objects. Both plant detail levels retained the original geometry outside the restored equipment. The pump, insulation, gallery and frame reports were byte-identical.
 
-The current site with the independent fuel maintenance assembly matched all 3,370 objects in the D-096 reference with the internal absorber tanks. The new collection order changes the order in which baffle openings are measured. The fit check matches each opening by tag and compares every coordinate at the original precision.
+Blender 5.2.2 rebuilt the site from empty outputs in eight stages, down from 35. All 3,370 objects in the six collections matched the existing Full D-096 plant, including the internal absorber tanks. The comparison confirmed the four pump service openings added during installation.
+
+The installation check reused the unchanged upstream models and rebuilt the five stages starting at `reactor-site`. Compact and Full matched the tracked D-096 records with 37 scenes, 9,412 objects and 7,643 meshes each. The site, pump, insulation, gallery and frame reports were byte-identical to the previous versions. The eight [inspection tool access conflicts](sg-gallery-d096.md#scope-of-checks) remain open.
+
+Earlier checks covered the independent fuel maintenance assembly. The new collection order changes the order in which baffle openings are measured. The fit check matches each opening by tag and compares every coordinate at the original precision.
 
 Earlier integration runs rebuilt the building and the vessel and well, reusing unchanged inputs from a clean build. All 3,196 site objects matched. Both installed models matched the existing clean-build records with 37 scenes, 9,238 objects and 7,469 meshes each. The pump, insulation, gallery and frame reports were byte-identical. The existing [inspection tool access conflicts](sg-gallery-d096.md#scope-of-checks) remain open. This comparison covers model geometry only.
