@@ -18,6 +18,11 @@ def axis(angle):
 
 
 def outer_shells(building,wall,floor_z,routes):
+    ports=concrete_wall(building,wall,floor_z,routes)
+    return return_baffle(building,floor_z),ports
+
+
+def concrete_wall(building,wall,floor_z,routes):
     segments=256
     # Rebuild the wall so the openings stay round and in line with the original pipes.
     verts=[]
@@ -60,6 +65,17 @@ def outer_shells(building,wall,floor_z,routes):
     for a,z in ports:
         assert not wall.ray_cast(axis(a)*(ri-.5)+Z*z,axis(a),distance=1.3)[0],(a,z)
 
+    return ports
+
+
+def return_baffle(building,floor_z):
+    segments=256
+    faces=[]
+    for i in range(segments):
+        for j in range(4):
+            a,b=4*i,4*((i+1)%segments)
+            k=(j+1)%4
+            faces.append((a+j,b+j,b+k,a+k))
     # The added sheet meets the concrete floor. The upper edge stops below the lid.
     mesh=bpy.data.meshes.new('Outer steel | return turn')
     mesh.from_pydata([axis((i+.33)*360/segments)*r+z*Z for i in range(segments)
@@ -80,7 +96,7 @@ def outer_shells(building,wall,floor_z,routes):
     bmesh.ops.create_cube(bm,size=1,matrix=Matrix.Translation(axis(135)*inner-Z*2.77)@
         Matrix.Rotation(math.radians(135),4,'Z')@Matrix.Diagonal((1.55,2.93,1.31,1)))
     boolean(building,sheet,bm)
-    return sheet,ports
+    return sheet
 
 
 def slot_profiles(objects):

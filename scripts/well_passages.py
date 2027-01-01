@@ -17,10 +17,13 @@ def cylinder(radius,z,height):
     return bm
 
 def revise(scene, *, recess=True):
+    supports,slab=seat_structure(scene,recess=recess)
+    return lower_turn(scene),supports,slab
+
+
+def seat_structure(scene, *, recess=False):
     objects=scene.objects
     floor=objects['reactor.well.floor']
-    plate=objects['reactor.baffle.floor_sheet']
-    steel=objects['reactor.baffle.vertical_sheet']
     slab=objects['building.structure.lower_slab'] if recess else None
     # Keep the same 300 mm well floor. Seat it in a local recess in the slab.
     floor.data.transform(Matrix.Translation(Z*(-.194)))
@@ -41,6 +44,12 @@ def revise(scene, *, recess=True):
                 v.co.z-=.194*(1-row/3)
         ob.data.update()
     assert len(supports)==30
+    return supports,slab
+
+
+def lower_turn(scene):
+    plate=scene.objects['reactor.baffle.floor_sheet']
+    steel=scene.objects['reactor.baffle.vertical_sheet']
     # Keep the existing drain sleeve and locally jog the sheet over its bend.
     # Use three planar ramps around the flat. Divide triangles before moving
     # their corners so long faces cannot lift unrelated parts of the floor.
@@ -64,7 +73,7 @@ def revise(scene, *, recess=True):
         if v.co.z < -8.579:
             v.co.z=LOWER+lift(v.co)
     steel.data.update()
-    return plate,supports,slab
+    return plate
 
 def check(scene,parts,tree,watertight):
     plate,supports,slab=parts

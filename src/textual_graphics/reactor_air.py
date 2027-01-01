@@ -17,13 +17,14 @@ def air_dimensions(layout,d):
             for kind in ('hot','cold')})
 
 
-def build_air_system(b,layout,d):
+def build_air_system(b,layout,d,*,ports_only=False):
  from .reactor_geometry import arrow
  a=layout.AIR_SYSTEM;q=air_dimensions(layout,d);s=a['skin'];z=q['port_z']
  for name,color in [('air_hot_shell','#A76B42'),('air_cold_shell','#527F9E')]:b.material(name,color,metallic=.35)
  # Seal the annular passages at the top, without a hood over the pressure caps.
- lid=b.assembly('reactor.air_annulus_lid','Air collectors')
- b.annulus('closure',lid,d['hot_outer_radius']+.115,d['hot_well_inner_radius']+.02,q['lid_z']-s,q['lid_z'],'baffle',steps=128)
+ if not ports_only:
+  lid=b.assembly('reactor.air_annulus_lid','Air collectors')
+  b.annulus('closure',lid,d['hot_outer_radius']+.115,d['hot_well_inner_radius']+.02,q['lid_z']-s,q['lid_z'],'baffle',steps=128)
  ducts=b.assembly('reactor.air_ducts','Air ducts')
  for kind in ('hot','cold'):
   mat='air_'+kind+'_shell';ang=a[kind+'_angle'];rad=math.radians(ang)
@@ -42,19 +43,23 @@ def build_air_system(b,layout,d):
   cut=b.box('bore',root,(ex-sx+.2,mouth[0],mouth[1]),((sx+ex)/2,0,z),None);b.cut(sleeve,cut)
   # Clip the inner end to the cylindrical passage, avoiding an opening into its neighbour.
   cut=b.cylinder('curved_end',root,end_radius,5,(0,0,z),None,vertices=128,bevel=0);b.cut(sleeve,cut)
-  for name in (['reactor.well.wall','reactor.baffle.vertical_sheet'] if kind=='hot' else ['reactor.well.wall']):
-   cutter=b.box('wall_port',root,(ex-sx+.1,mouth[0],mouth[1]),((sx+ex)/2,0,z),None);b.cut(bpy.data.objects[name],cutter)
+  if not ports_only:
+   walls=['reactor.well.wall']
+   if kind=='hot':walls.append('reactor.baffle.vertical_sheet')
+   for name in walls:
+    cutter=b.box('wall_port',root,(ex-sx+.1,mouth[0],mouth[1]),((sx+ex)/2,0,z),None);b.cut(bpy.data.objects[name],cutter)
   stub=b.annulus(kind+'_stub',ducts,a['duct_diameter']/2-a['duct_wall'],a['duct_diameter']/2,0,1.0,mat,steps=64)
   # Local Z points radially outward; point metadata is independent of section bounds.
   stub.rotation_euler=(Vector(q['ports'][kind]['direction'])).to_track_quat('Z','Y').to_euler()
   stub.location=(x1*math.cos(rad),x1*math.sin(rad),z)
   stub['terminal_local']=(0,0,1.0);stub['outside_diameter']=a['duct_diameter'];stub['open_ends']=True
   fl=b.annulus(kind+'_stub_flange',ducts,a['duct_diameter']/2,a['duct_diameter']/2+.07,.95,1.0,'steel',steps=64);fl.location=stub.location;fl.rotation_euler=stub.rotation_euler
+  if ports_only:continue
   flow=b.assembly('reactor.'+kind+'_side_flow','Air path arrows',angle=ang)
   points=[(end_radius-.06,0,z),(q['stub_end']-.1,0,z)]
   if kind=='cold':points.reverse()
   arrow(b,'flow',flow,points,'air' if kind=='cold' else 'hot',.045)
- build_hot_air_insulation(b,layout,d)
+ build_hot_air_insulation(b,layout,d,ports_only=ports_only)
  return q
 
 
@@ -86,7 +91,7 @@ def check_air_system(b,layout,d):
   limitations=['Plenum sizes and rectangular-to-round transitions are provisional','No pressure-drop, natural-draft, structural opening or heat-removal qualification'])
 
 
-def build_hot_air_insulation(b,layout,d):
+def build_hot_air_insulation(b,layout,d,*,ports_only=False):
  from .air_insulation import materials,tag
  materials(b);a=layout.AIR_SYSTEM;spec=a['insulation'];q=air_dimensions(layout,d)
  root=b.assembly('reactor.hot_air_insulation','Air collectors',angle=a['hot_angle'])
@@ -105,6 +110,7 @@ def build_hot_air_insulation(b,layout,d):
   b.cut(sleeve,b.cylinder('curved_end',root,radius,5,(0,0,z),None,vertices=128,bevel=0))
   stub=tag(b.annulus('stub_'+layer,root,a['duct_diameter']/2+offset,a['duct_diameter']/2+offset+thick,0,1,mat,steps=64),spec,layer)
   stub.location=(x1,0,z);stub.rotation_euler.y=math.pi/2
+ if ports_only:return root
  # Existing flow openings retain their bore; enlarge the surrounding well/baffle cutouts for the wrap.
  for name in ('reactor.well.wall','reactor.baffle.vertical_sheet'):
   b.cut(bpy.data.objects[name],b.box('insulated_wall_port',root,(ex-sx+.1,w+2*(t+j),h+2*(t+j)),((sx+ex)/2,0,z),None))

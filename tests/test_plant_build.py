@@ -110,7 +110,18 @@ class PlantBuildTests(unittest.TestCase):
         self.assertEqual(build.arguments("vessel-well", "full"), ["--build-only", "--detail", "full"])
         self.assertIn("vessel-well/WISTR-vessel-well-full.blend", build.external_inputs(["reactor-site"]))
         self.assertEqual(build.plan("plant", "vessel-well"),
-                         ["vessel-well", "reactor-site", "install-gallery", "pumps", "insulation", "plant"])
+                         ["vessel-well", "vessel-cooling", "reactor-site", "install-gallery", "pumps", "insulation", "plant"])
+
+    def test_vessel_cooling(self):
+        names = build.plan("vessel-cooling")
+        self.assertEqual(names, ["vessel-well", "vessel-cooling"])
+        self.assertEqual(build.external_inputs(names), [])
+        build.check_sources(names, ROOT)
+        self.assertEqual([p.name for p in build.products("vessel-cooling", "compact")],
+                         ["WISTR-vessel-cooling.blend", "WISTR-vessel-cooling-full.blend", "checks.json"])
+        self.assertIn("vessel-cooling/WISTR-vessel-cooling-full.blend", build.external_inputs(["reactor-site"]))
+        self.assertEqual(build.plan("plant", "vessel-cooling"),
+                         ["vessel-cooling", "reactor-site", "install-gallery", "pumps", "insulation", "plant"])
 
     def test_independent_insulated_covers(self):
         names = build.plan("insulated-covers")

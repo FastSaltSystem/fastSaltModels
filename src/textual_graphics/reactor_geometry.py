@@ -148,12 +148,21 @@ def half_tube_stiffeners(b,root,layout,inner,bottom,top,mat):
 
 
 def build_well(b,layout,d):
+    build_concrete(b,layout,d)
+    build_baffle(b,layout,d)
+
+
+def build_concrete(b,layout,d):
     p=layout.PRESENTATION
     root=b.assembly('reactor.well','Concrete well')
     stepped_shell(b,'wall',root,d['well_inner_radius'],d['hot_well_inner_radius'],
                   d['floor_z'],d['well_step_z'],d['top_z']+.12,p['well_wall'],'concrete')
     b.cylinder('floor',root,d['well_outer_radius'],p['well_floor'],
                (0,0,d['floor_z']-p['well_floor']/2),'concrete',vertices=128,bevel=0)
+
+
+def build_baffle(b,layout,d):
+    p=layout.PRESENTATION
     root=b.assembly('reactor.baffle','Cooling air baffle')
     stepped_shell(b,'vertical_sheet',root,d['baffle_inner_radius'],d['hot_baffle_inner_radius'],
                   p['baffle_bottom_z'],d['baffle_step_z'],d['top_z']+.08,p['baffle_thickness'],'baffle')
@@ -182,7 +191,7 @@ def horizontal_pipe(b,name,root,radius,x1,x2,z,mat):
     return pipe
 
 
-def build_vessel(b,layout,d):
+def build_vessel(b,layout,d,*,cut_surroundings=True):
     p=layout.PRESENTATION
     root=b.assembly('reactor.vessel','Vessel')
     wall=stepped_shell(b,'wall',root,d['vessel_inner_radius'],d['hot_inner_radius'],
@@ -203,7 +212,10 @@ def build_vessel(b,layout,d):
             end=d['pipe_end_radius']+(.35 if name=='cold_inlet' else 0)
             root['end_radius']=end
             horizontal_pipe(b,'pipe',root,pipe_radius,radius-.01,end,z,mat)
-            for target in (wall,bpy.data.objects['reactor.baffle.vertical_sheet'],bpy.data.objects['reactor.well.wall']):
+            targets=[wall]
+            if cut_surroundings:
+                targets.extend([bpy.data.objects['reactor.baffle.vertical_sheet'],bpy.data.objects['reactor.well.wall']])
+            for target in targets:
                 centre=(radius+end)/2
                 cutter=b.cylinder('opening_cutter',root,pipe_radius+.005,end-radius+.4,
                                   (centre,0,z),None,vertices=64,bevel=0)
