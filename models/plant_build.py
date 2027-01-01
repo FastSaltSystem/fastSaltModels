@@ -1,5 +1,5 @@
 """Build dependencies for the D-096 plant. Paths are relative to outputs/.
-Each step owns its products. Gas services, the vessel cooling system, sector caps, fuel maintenance system, absorber system, covers, vessel and well, building, reactor site, circulation, turbine, storage, module, bank, gallery and plant targets each have a viewing model.
+Each step owns its products. The core, gas services, the vessel cooling system, sector caps, fuel maintenance system, absorber system, covers, vessel and well, building, reactor site, circulation, turbine, storage, module, bank, gallery and plant targets each have a viewing model.
 """
 from dataclasses import dataclass
 
@@ -101,10 +101,12 @@ step("absorber-system", "build_absorber_system", "absorber-system/WISTR-absorber
      args="--build-only", reports="checks.json")
 step("fuel-maintenance", "build_fuel_system", "fuel-maintenance/WISTR-fuel-maintenance-full.blend",
      args="--build-only", reports="checks.json")
+step("reactor-core", "build_reactor_core", "reactor-core/WISTR-reactor-core-full.blend",
+     args="--build-only", reports="checks.json")
 step("sector-caps", "build_sector_caps", "sector-caps/WISTR-sector-caps-full.blend",
      args="--build-only", reports="checks.json")
 step("reactor-site", "build_reactor_site", "reactor-site/WISTR-reactor-site-full.blend",
-     "reactor-building vessel-well vessel-cooling insulated-covers absorber-system fuel-maintenance sector-caps", "--build-only", "checks.json")
+     "reactor-building vessel-well vessel-cooling insulated-covers absorber-system fuel-maintenance sector-caps reactor-core", "--build-only", "checks.json")
 
 group = "Earlier gallery and connections"
 step("gallery", "build_sg_gallery", "sg-gallery/WISTR-gallery.blend", "clearances site", reports="fit.json")

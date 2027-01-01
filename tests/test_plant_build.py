@@ -179,6 +179,26 @@ class PlantBuildTests(unittest.TestCase):
         for name in ("reactor.sector_plug_1.body", "Tray.base", "TK-401", "equipment.absorber_module_1"):
             self.assertIsNone(category(name))
 
+    def test_independent_core(self):
+        import core_interface as core
+        self.assertEqual(build.plan("reactor-core"), ["reactor-core"])
+        self.assertFalse(build.external_inputs(["reactor-core"]))
+        build.check_sources(["reactor-core"], ROOT)
+        self.assertEqual([p.name for p in build.products("reactor-core", "compact")],
+                         ["WISTR-reactor-core.blend", "WISTR-reactor-core-full.blend", "checks.json"])
+        self.assertIn(core.INPUT, build.external_inputs(["reactor-site"]))
+        self.assertEqual(build.plan("plant", "reactor-core"),
+                         ["reactor-core", "reactor-site", "install-gallery", "pumps", "insulation", "plant"])
+        self.assertNotIn("reactor", build.plan("reactor-core"))
+        self.assertEqual(len(core.SUPPORTS), 6)
+        for i in core.SUPPORTS:
+            self.assertEqual(core.classify(f"reactor.sector_{i}.core"), (i, "tank"))
+            self.assertEqual(core.classify(f"reactor.core_tubes_{i}.pair_1_top_25mm"), (i, "services"))
+            self.assertEqual(core.classify(f"reactor.sector_plug_{i}.support_frame_5"), (i, "frame"))
+        for name in ("reactor.sector_1.lower_a_moving_pin", "reactor.sector_7.core",
+                     "reactor.sector_plug_2.stepped_body", "reactor.absorber_1.tank"):
+            self.assertIsNone(core.classify(name))
+
     def test_independent_sector_caps(self):
         from sector_interface import category, labels, GROUPS, INPUT, SUPPORTS, support_sector
         from absorber_interface import category as absorber
@@ -234,7 +254,7 @@ class PlantBuildTests(unittest.TestCase):
         names = build.plan("reactor-site")
         self.assertEqual(build.external_inputs(names), [])
         self.assertEqual(names, ["reactor-building", "vessel-well", "vessel-cooling", "insulated-covers",
-                                 "absorber-system", "fuel-maintenance", "sector-caps", "reactor-site"])
+                                 "absorber-system", "fuel-maintenance", "sector-caps", "reactor-core", "reactor-site"])
         self.assertNotIn("fins", build.plan("plant"))
         self.assertIn("fins", build.plan("covers"))
         for script in (build.STEPS["reactor-site"].script, "site_services.py"):
