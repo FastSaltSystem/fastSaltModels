@@ -51,6 +51,8 @@ Build the [independent steam generator gallery](docs/plant-rebuild.md#standalone
 
 Build the [empty reactor building](docs/reactor-building.md) with `python3 scripts/rebuild_plant.py reactor-building --run`. It takes one stage and needs no other models. Open scene 03 for the shell and dome or scene 04 for the catwalk and stair.
 
+Build the [site and service buildings](docs/site-buildings.md) with `python3 scripts/rebuild_plant.py site-buildings --run`. Open scene 02 for the two rooms and receiving apron or scene 03 for the curved edge shared with the reactor drum.
+
 Build the [reactor vessel and well](docs/vessel-well.md) with `python3 scripts/rebuild_plant.py vessel-well --run`. This one-stage model omits attached equipment and services. Open scene 02 for the vessel alone or scene 06 for a cutaway.
 
 Build [vessel cooling](docs/vessel-cooling.md) with `python3 scripts/rebuild_plant.py vessel-cooling --run`. Scene 02 shows the fins, scene 03 separates the baffles in section and scene 06 shows the cooling passages around the vessel.

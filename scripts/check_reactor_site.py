@@ -10,9 +10,10 @@ from geometry_signature import digest, signature
 from storage_installation import SITE
 
 # Station service cutters belong to the pump gas installation, not the site.
-OPENINGS = {('Lower drum', 'Clean supply sleeve'), ('Lower drum', 'Leakage sleeve'),
-            ('site.combined_process.roof.001', 'Return entry'),
-            ('site.combined_process.north_10.001', 'G-403 entry')}
+SHELL_OPENINGS = {('Lower drum', 'Clean supply sleeve'), ('Lower drum', 'Leakage sleeve')}
+ROOM_OPENINGS = {('site.combined_process.roof.001', 'Return entry'),
+                 ('site.combined_process.north_10.001', 'G-403 entry')}
+OPENINGS = SHELL_OPENINGS | ROOM_OPENINGS
 
 
 def record(ob, installed, openings):

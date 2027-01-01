@@ -6,7 +6,7 @@ INLET = (255, -7.60, 1.08)
 EXHAUST = (135, 1.35, 1.19)
 
 STRUCTURE = ('Structure | Access and floor', 'Structure | Cut wall',
-             'Structure | North services', 'Structure | Wall openings',
+             'Structure | Wall openings',
              'Structure | Stair', 'Structure | Shell')
 ACCESS = ('equipment.catwalk_stair.', 'equipment.maintenance_laydown.',
           'equipment.reactor_catwalk.', 'building.equipment_access.')
