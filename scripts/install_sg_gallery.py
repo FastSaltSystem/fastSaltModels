@@ -1,0 +1,59 @@
+"""Join the independent D-096 gallery to the plant at the coolant and turbine headers."""
+from pathlib import Path
+import bpy
+
+src=Path(__file__).resolve().parents[1]/'outputs'
+dest=src/'sg-installed'
+dest.mkdir(exist_ok=True)
+D=bpy.data
+win=bpy.context.window
+bpy.ops.wm.open_mainfile(filepath=str(src/'coolant-storage/WISTR-coolant-storage.blend'),load_ui=False)
+old=next(sc for sc in D.scenes if sc.name.startswith('05 TK-401'))
+context=list(old.collection.children)
+context=context[context.index(D.collections['Current vessel, well, catwalk and fixed services']):]
+context.extend([D.collections['Exterior | reactor shell and dome'],D.collections['Silo | roof']])
+pumps=D.collections['Circulation pumps | existing locations']
+loops=[D.collections['Loop '+k+' | new connections'] for k in 'ABC']
+trunk=D.collections['Pipes | steam and feedwater']
+# Keep site pipe runs only. The gallery owns the collectors and branch pipes.
+for c in loops:
+    for ob in list(c.objects):
+        if ' tie' in ob.name or ' collector' in ob.name:
+            c.objects.unlink(ob)
+    assert len(c.objects)==7, [o.name for o in c.objects]
+for ob in list(trunk.objects):
+    if not ob.name.startswith(('Steam to HP','HP4 to water')):
+        trunk.objects.unlink(ob)
+assert len(trunk.objects)==2
+temp=D.scenes.new('Site interfaces')
+win.scene=temp
+for c in context+[pumps,trunk,*loops]:
+    temp.collection.children.link(c)
+for sc in list(D.scenes):
+    if sc!=temp:D.scenes.remove(sc)
+D.orphans_purge(do_recursive=True)
+with D.libraries.load(str(src/'sg-gallery-counterflow/WISTR-gallery-counterflow.blend')) as (_,add):
+    add.collections=['Turbine hall | machinery and piping','Site | turbine exterior']
+context.extend(add.collections)
+with D.libraries.load(str(src/'sg-gallery-standalone/WISTR-standalone-gallery-full.blend')) as (lib,add):
+    add.scenes=[s for s in lib.scenes if int(s[:2])<=15]
+assert len(add.scenes)==15
+site=D.scenes['11 | Full installation']
+gallery=D.scenes['10 | Installed gallery']
+for c in context:site.collection.children.link(c)
+for sc in (site,gallery):
+    sc.collection.children.link(pumps)
+    for c in [trunk,*loops]:
+        imported=next(g for g in sc.collection.children if g.name.startswith(c.name+'.'))
+        if sc==site:
+            for ob in imported.objects:c.objects.link(ob)
+        sc.collection.children.unlink(imported)
+        sc.collection.children.link(c)
+assert len(trunk.objects)==16 and all(len(c.objects)==17 for c in loops)
+win.scene=site
+D.scenes.remove(temp)
+D.orphans_purge(do_recursive=True)
+assert all(o.library is None and (not o.data or not o.data.library) for o in D.objects)
+assert len(D.scenes)==15
+bpy.context.preferences.filepaths.save_version=0
+bpy.ops.wm.save_as_mainfile(filepath=str(dest/'WISTR-installed-gallery.blend'),compress=True)

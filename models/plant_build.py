@@ -1,5 +1,5 @@
 """Build dependencies for the D-096 plant. Paths are relative to outputs/.
-Each step owns its products. The module, bank and plant targets each have a viewing model.
+Each step owns its products. The module, bank, gallery and plant targets each have a viewing model.
 """
 from dataclasses import dataclass
 
@@ -122,8 +122,15 @@ step("module", "build_sg_secondary_access", "sg-secondary-access/WISTR-secondary
 step("bank", "build_sg_bank", "sg-bank-d096/WISTR-bank-D096-full.blend",
      "module", "--build-only", "checks.json")
 
-group = "Installed banks and support frames"
+group = "Independent gallery"
+step("gallery-d096", "build_sg_gallery_standalone", "sg-gallery-standalone/WISTR-standalone-gallery-full.blend",
+     "bank bundles", "--build-only", "checks.json frame-checks.json")
+group = "Gallery installation"
 step("coolant-storage", "build_coolant_storage", "coolant-storage/WISTR-coolant-storage.blend", "panels counterflow")
+step("install-gallery", "install_sg_gallery", "sg-installed/WISTR-installed-gallery.blend",
+     "gallery-d096 coolant-storage counterflow")
+
+group = "Earlier gallery studies"
 step("banks", "build_sg_modular_gallery", "sg-modular-gallery/WISTR-modular-gallery.blend",
      "coolant-storage panels counterflow ten upper-tees", reports="checks.json")
 step("plenum", "build_sg_open_plenum", "sg-open-plenum/WISTR-open-plenum.blend", "banks", reports="checks.json")
@@ -136,9 +143,9 @@ step("frame", "build_sg_transverse_plenum", "sg-transverse-plenum/WISTR-transver
 
 group = "Coolant pumps"
 step("pump", "build_salt_pump", "salt-pump/WISTR-mixed-flow-pump.blend", args="--build-only")
-step("pumps", "build_gallery_pumps", "gallery-pumps/WISTR-gallery-pumps.blend", "frame coolant-gas pump")
+step("pumps", "build_gallery_pumps", "gallery-pumps/WISTR-gallery-pumps.blend", "install-gallery coolant-gas pump", "--build-only")
 
 group = "Plant assembly"
-step("insulation", "build_insulation_fit", "insulation-fit/WISTR-insulation-fit.blend", "pumps insulated-covers")
+step("insulation", "build_insulation_fit", "insulation-fit/WISTR-insulation-fit.blend", "pumps insulated-covers", "--build-only")
 step("plant", "build_sg_gallery_d096", "sg-gallery-d096/WISTR-gallery-D096.blend",
      "insulation bank", "--build-only", "checks.json frame-checks.json")

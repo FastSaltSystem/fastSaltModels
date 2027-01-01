@@ -57,5 +57,5 @@ print('GEOMETRY', json.dumps(record, sort_keys=True))
 if not args.print_only:
     references = json.loads((root/'models/plant-d096-geometry.json').read_text())
     if record not in references.values():
-        raise ValueError("Geometry differs from both D-096 references. Review the changes before adoption.")
+        raise ValueError("Geometry differs from all D-096 references. Review the changes before adoption.")
     print('Matched D-096', next(k for k, value in references.items() if value == record))

@@ -10,9 +10,12 @@ import rebuild_plant as build
 
 
 class PlantBuildTests(unittest.TestCase):
-    def test_plant_includes_every_step_once_in_dependency_order(self):
+    def test_current_and_historical_build_paths(self):
         names = build.plan("plant")
-        self.assertCountEqual(names, list(build.STEPS))
+        historical = {"ten", "tees", "upper-tees", "banks", "plenum", "bracing", "cross-bracing", "frame"}
+        self.assertEqual(set(build.STEPS) - set(names), historical)
+        self.assertEqual(set(build.plan("frame")) - set(names), historical)
+        names += [n for n in build.plan("frame") if n in historical]
         self.assertFalse(build.external_inputs(names))
         outputs = set()
         for i, name in enumerate(names):
@@ -48,7 +51,7 @@ class PlantBuildTests(unittest.TestCase):
         self.assertEqual(names, build.plan("module") + ["bank"])
         self.assertEqual(build.external_inputs(names), [])
         build.check_sources(names, ROOT)
-        self.assertEqual(build.plan("plant", "bank"), ["bank", "plant"])
+        self.assertEqual(build.plan("plant", "bank"), ["bank", "gallery-d096", "install-gallery", "pumps", "insulation", "plant"])
         self.assertEqual(build.plan("bank", "module"), ["module", "bank"])
         script = (ROOT / "scripts" / build.STEPS["bank"].script).read_text()
         self.assertIn("sg-secondary-access/WISTR-secondary-access.blend", script)
@@ -67,11 +70,26 @@ class PlantBuildTests(unittest.TestCase):
         self.assertIn("sg-bank-d096/WISTR-bank-D096-full.blend", required)
         self.assertNotIn("sg-bank-d096/WISTR-bank-D096.blend", required)
 
+    def test_independent_gallery(self):
+        names = build.plan("gallery-d096")
+        self.assertEqual(names, build.plan("bank") + ["gallery-d096"])
+        self.assertEqual(build.external_inputs(names), [])
+        build.check_sources(names, ROOT)
+        self.assertEqual(build.arguments("gallery-d096", "full")[-2:], ["--detail", "full"])
+        self.assertEqual([p.name for p in build.products("gallery-d096", "compact")],
+                         ["WISTR-standalone-gallery.blend", "WISTR-standalone-gallery-full.blend",
+                          "checks.json", "frame-checks.json"])
+        self.assertIn("sg-gallery-standalone/WISTR-standalone-gallery-full.blend",
+                      build.external_inputs(["install-gallery"]))
+        self.assertEqual(build.plan("plant", "gallery-d096"),
+                         ["gallery-d096", "install-gallery", "pumps", "insulation", "plant"])
+
     def test_rebuild_boundary(self):
         names = build.plan("plant", "upper")
-        self.assertEqual(names, ["upper", "lower", "module", "bank", "plant"])
+        self.assertEqual(names, ["upper", "lower", "module", "bank", "gallery-d096", "install-gallery", "pumps", "insulation", "plant"])
         self.assertEqual({Path(p).parent.name for p in build.external_inputs(names)},
-                         {"sg-five", "insulation-fit"})
+                         {"sg-five", "sg-repeat", "coolant-storage", "sg-gallery-counterflow",
+                          "salt-pump", "site-coolant-pid", "insulated-covers"})
         with self.assertRaises(ValueError):
             build.plan("pump", "upper")
 
