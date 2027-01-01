@@ -1,5 +1,5 @@
 """Build dependencies for the D-096 plant. Paths are relative to outputs/.
-Each step owns its products. The reactor site, circulation, turbine, storage, module, bank, gallery and plant targets each have a viewing model.
+Each step owns its products. The vessel and well, building, reactor site, circulation, turbine, storage, module, bank, gallery and plant targets each have a viewing model.
 """
 from dataclasses import dataclass
 
@@ -93,8 +93,10 @@ step("bundles", "build_sg_repeat", "sg-repeat/sg-repeat.blend", "top-headers", "
 group = "Reactor building and site"
 step("reactor-building", "build_reactor_building", "reactor-building/WISTR-reactor-building-full.blend",
      args="--build-only", reports="checks.json")
+step("vessel-well", "build_vessel_well", "vessel-well/WISTR-vessel-well-full.blend",
+     args="--build-only", reports="checks.json")
 step("reactor-site", "build_reactor_site", "reactor-site/WISTR-reactor-site-full.blend",
-     "clearances reactor-building insulated-covers", "--build-only", "checks.json")
+     "clearances reactor-building vessel-well insulated-covers", "--build-only", "checks.json")
 
 group = "Earlier gallery and connections"
 step("gallery", "build_sg_gallery", "sg-gallery/WISTR-gallery.blend", "clearances site", reports="fit.json")

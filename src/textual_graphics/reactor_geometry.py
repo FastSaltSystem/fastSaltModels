@@ -86,7 +86,7 @@ def build_core(b,layout,d):
               ((start+end)/2,0,(d['hot_plenum_z']+d['core_z'])/2),'absorber')
 
 
-def build_supports(b,layout,d):
+def build_supports(b,layout,d, *, vessel_only=False):
     p=layout.PRESENTATION;s=layout.SUPPORTS
     inner=s['central_clear_diameter']/2;outer=d['reflector_radius']
     for i in range(s['count']):
@@ -95,6 +95,8 @@ def build_supports(b,layout,d):
             ('core_support','Core supports',0,d['bottom_reflector_z'],'steel'),
             ('vessel_support','Vessel supports',d['floor_z'],-p['vessel_bottom'],'vessel'),
         ):
+            if vessel_only and name.startswith('core_'):
+                continue
             root=b.assembly(f'reactor.{name}_{i+1}',category,angle=angle)
             root['azimuth_degrees']=angle;root['sector_number']=i//2+1
             root['support_kind']='pedestal'
@@ -106,6 +108,8 @@ def build_supports(b,layout,d):
             ('core_absorber_support','Core supports',0,d['bottom_reflector_z'],'steel'),
             ('vessel_absorber_support','Vessel supports',d['floor_z'],-p['vessel_bottom'],'vessel'),
         ):
+            if vessel_only and name.startswith('core_'):
+                continue
             root=b.assembly(f'reactor.{name}_{i+1}',category,angle=i*60)
             root['support_kind']='absorber_sheet';root['azimuth_degrees']=i*60
             web_top=top-s['lip_thickness'];height=web_top-bottom
@@ -224,7 +228,7 @@ def build_separator_supports(b,layout,d):
             brace['attachment']='fixed between absorber outer end and vessel wall'
 
 
-def build_cap(b,layout,d):
+def build_spider(b,layout,d, *, caps=False):
     p=layout.PRESENTATION
     root=b.assembly('reactor.spider','Spider')
     b.annulus('outer_ring',root,d['cap_opening_radius'],d['hot_outer_radius']+.12,
@@ -241,11 +245,18 @@ def build_cap(b,layout,d):
                   (x,y,d['top_z']-p['spider_web_height']/2),'steel')
         web.rotation_euler.z=math.radians(a)
         web['attachment']='welded vertically to the underside centre line of spider arm'
+        if not caps:
+            continue
         cap=b.assembly(f'reactor.cap_{i+1}','Cap pieces',angle=a)
         sector(b,'plate',cap,.22,d['cap_opening_radius']+.015,
                d['top_z']+.15,d['top_z']+.15+p['cap_thickness'],.02,'cap')
         from .reactor_lifting import build_cap_hooks
         build_cap_hooks(b,layout,d,cap)
+
+
+def build_cap(b,layout,d):
+    p=layout.PRESENTATION
+    build_spider(b,layout,d,caps=True)
     for i in range(6):
         root=b.assembly(f'reactor.fourbar_{i+1}','Four-bar hardware',angle=30+i*60)
         owner=b.assemblies[f'reactor.sector_{i+1}']
@@ -368,6 +379,12 @@ def build_flow(b,layout,d):
                              (-inner_upper,y,inner_step),(-inner_upper,y,d['top_z']-.25)],'air',.027)
 
 
+def triangulate_shell(obj):
+    bm=bmesh.new();bm.from_mesh(obj.data)
+    bmesh.ops.triangulate(bm,faces=list(bm.faces))
+    bm.to_mesh(obj.data);bm.free();obj.data.update()
+
+
 def add_cutaway(b):
     scene=bpy.context.scene
     scene['section_cutaway']=True
@@ -383,9 +400,7 @@ def add_cutaway(b):
             continue
         if obj.name in ('reactor.well.wall','reactor.vessel.wall','reactor.baffle.vertical_sheet') or obj.get('role')=='tube_plug_body':
             # Triangulated closed profiles support the Manifold Boolean solver.
-            bm=bmesh.new();bm.from_mesh(obj.data)
-            bmesh.ops.triangulate(bm,faces=list(bm.faces))
-            bm.to_mesh(obj.data);bm.free();obj.data.update()
+            triangulate_shell(obj)
         mod=obj.modifiers.new('Study cutaway — disable for complete object','BOOLEAN')
         mod.operation='DIFFERENCE';mod.solver='EXACT';mod.object=cutter
         if obj.name in ('reactor.well.wall','reactor.vessel.wall','reactor.baffle.vertical_sheet') or obj.get('role')=='tube_plug_body':

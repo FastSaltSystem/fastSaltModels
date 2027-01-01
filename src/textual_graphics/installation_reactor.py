@@ -13,6 +13,29 @@ def reactor_placement(layout, repo):
     return reactor_interface(layout, repo)
 
 
+def resize_nozzles(spec):
+    for kind in ('cold_inlet','hot_outlet'):
+        for i in range(1,4):
+            nozzle=bpy.data.objects[f'reactor.{kind}_{i}']
+            old=nozzle['diameter']/2
+            for obj in nozzle.children:
+                if obj.type!='MESH':continue
+                for v in obj.data.vertices:
+                    r=math.hypot(v.co.x,v.co.y)
+                    if r<1e-7:continue
+                    if obj.name.endswith('.pipe'):
+                        nr=spec['bore']/2 if r<old-.01 else spec['bare_od']/2
+                    elif '.opening_cutter' in obj.name:
+                        nr=r*(spec['bare_od']/2+.005)/(old+.005)
+                    elif obj.name.endswith('.end_flange'):
+                        nr=spec['bore']/2 if r<old+.01 else spec['bare_od']/2+.11
+                    else:continue
+                    v.co.x*=nr/r;v.co.y*=nr/r
+                obj.data.update()
+            nozzle['source_diameter_m']=2*old;nozzle['diameter']=spec['bare_od']
+            nozzle['bore_m']=spec['bore'];nozzle['wall_m']=spec['wall']
+
+
 def import_reactor(b, layout, repo):
     config = layout.REACTOR
     folder = repo / config['baseline']
@@ -60,27 +83,7 @@ def import_reactor(b, layout, repo):
     bpy.context.view_layer.update()
     # The source is a seated scene; retain its hidden tools and insulated-cover state.
     # The archived baseline stays untouched; adapt only the installation copy's sleeves.
-    spec=layout.PIPE_SPECS['hot']
-    for kind in ('cold_inlet','hot_outlet'):
-        for i in range(1,4):
-            nozzle=bpy.data.objects[f'reactor.{kind}_{i}']
-            old=nozzle['diameter']/2
-            for obj in nozzle.children:
-                if obj.type!='MESH':continue
-                for v in obj.data.vertices:
-                    r=math.hypot(v.co.x,v.co.y)
-                    if r<1e-7:continue
-                    if obj.name.endswith('.pipe'):
-                        nr=spec['bore']/2 if r<old-.01 else spec['bare_od']/2
-                    elif '.opening_cutter' in obj.name:
-                        nr=r*(spec['bare_od']/2+.005)/(old+.005)
-                    elif obj.name.endswith('.end_flange'):
-                        nr=spec['bore']/2 if r<old+.01 else spec['bare_od']/2+.11
-                    else:continue
-                    v.co.x*=nr/r;v.co.y*=nr/r
-                obj.data.update()
-            nozzle['source_diameter_m']=2*old;nozzle['diameter']=spec['bare_od']
-            nozzle['bore_m']=spec['bore'];nozzle['wall_m']=spec['wall']
+    resize_nozzles(layout.PIPE_SPECS['hot'])
     bpy.context.view_layer.update()
     terminals = []
     for kind in ('cold_inlet', 'hot_outlet'):

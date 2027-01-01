@@ -100,6 +100,18 @@ class PlantBuildTests(unittest.TestCase):
         self.assertEqual(build.plan("plant", "reactor-building"),
                          ["reactor-building", "reactor-site", "install-gallery", "pumps", "insulation", "plant"])
 
+    def test_vessel_well_needs_no_equipment_or_external_geometry(self):
+        names = build.plan("vessel-well")
+        self.assertEqual(names, ["vessel-well"])
+        self.assertEqual(build.external_inputs(names), [])
+        build.check_sources(names, ROOT)
+        self.assertEqual([p.name for p in build.products("vessel-well", "compact")],
+                         ["WISTR-vessel-well.blend", "WISTR-vessel-well-full.blend", "checks.json"])
+        self.assertEqual(build.arguments("vessel-well", "full"), ["--build-only", "--detail", "full"])
+        self.assertIn("vessel-well/WISTR-vessel-well-full.blend", build.external_inputs(["reactor-site"]))
+        self.assertEqual(build.plan("plant", "vessel-well"),
+                         ["vessel-well", "reactor-site", "install-gallery", "pumps", "insulation", "plant"])
+
     def test_independent_reactor_site(self):
         names = build.plan("reactor-site")
         self.assertEqual(build.external_inputs(names), [])

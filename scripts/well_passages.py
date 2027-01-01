@@ -16,15 +16,16 @@ def cylinder(radius,z,height):
         depth=height,matrix=Matrix.Translation(Z*z))
     return bm
 
-def revise(scene):
+def revise(scene, *, recess=True):
     objects=scene.objects
     floor=objects['reactor.well.floor']
     plate=objects['reactor.baffle.floor_sheet']
     steel=objects['reactor.baffle.vertical_sheet']
-    slab=objects['building.structure.lower_slab']
+    slab=objects['building.structure.lower_slab'] if recess else None
     # Keep the same 300 mm well floor. Seat it in a local recess in the slab.
     floor.data.transform(Matrix.Translation(Z*(-.194)))
-    boolean(scene,slab,cylinder(5.503,FLOOR-.300+.26,.52))
+    if recess:
+        boolean(scene,slab,cylinder(5.503,FLOOR-.300+.26,.52))
     supports=[]
     for ob in objects:
         if ob.type!='MESH' or not ob.name.startswith(('reactor.vessel_support_','reactor.vessel_absorber_support_')):

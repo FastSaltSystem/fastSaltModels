@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT/'scripts'), str(ROOT/'src')]
 from textual_graphics.blender_detail import add_detail_argument, save_model
 from storage_installation import SITE, append_groups
+from vessel_interface import GROUPS as VESSEL, category as vessel_category, crossings, check_crossings
 from building_interface import ACCESS, EXHAUST, INLET, STRUCTURE
 from plant_geometry import group, geom, mat, smooth, sweep, fitted_view
 
@@ -55,7 +56,7 @@ def copy_world(c, o):
         if '.jacket_band' in o.name:
             prefix, _, number = o.name.partition('.jacket_band')
             obj.name = f'{prefix}.jacket_band.{int(number.lstrip(".") or 0)+26:03}'
-        elif not o.name.startswith(('reactor.baffle.outer_sheet','reactor.vessel.fins.')):
+        else:
             obj.name = obj.name.rsplit('.', 1)[0] + '.002'
     obj.parent = None
     obj.matrix_world = o.matrix_world
@@ -68,8 +69,8 @@ def radial(deg,r,z):
     return (r*cos(a),r*sin(a),z)
 
 
-# The vessel source still carries old building meshes. Drop those during
-# import, then append only the six structural collections from the new stage.
+# Keep the equipment and services from the clearance study. Both structures
+# are supplied by their standalone builds.
 src = load('support-clearances/WISTR-support-clearances.blend', '04   Building | gas connections')
 react, cut, anc, air, stair, rxshell = groups = [group(name) for name in SITE]
 # Reuse the current building, suppressing obsolete branches in this layout study.
@@ -83,6 +84,7 @@ excluded=(*ACCESS, 'equipment.steam_generator_', 'equipment.coolant_pump_', 'con
 for o in list(src.objects):
     if o.type!='MESH':continue
     n=o.name
+    if vessel_category(n):continue
     if n.startswith(excluded) or (n.startswith('coolant.pid.symbols.') and '-10' in n):continue
     copy_world(react,o)
 sc = D.scenes.new('Site work')
@@ -97,6 +99,16 @@ bpy.context.view_layer.update()
 
 
 # Reuse existing finishes where the equipment shares the original palette.
+finishes = {m.name: m for m in D.materials}
+vessel_groups = append_groups(inputs/'vessel-well/WISTR-vessel-well-full.blend', VESSEL)
+for collection in vessel_groups:
+    for ob in collection.objects:
+        react.objects.link(ob)
+        label = ob.pop('vessel_finish')
+        if label in finishes:
+            ob.active_material = finishes[label]
+D.batch_remove(ids=vessel_groups)
+D.orphans_purge(do_recursive=True)
 finishes = {m.name: m for m in D.materials}
 structure = append_groups(inputs/'reactor-building/WISTR-reactor-building-full.blend', STRUCTURE)
 for source, target in zip(structure, groups, strict=True):
@@ -214,6 +226,8 @@ assert sum(o.type=='MESH' for o in new.objects)==318
 bpy.context.view_layer.update()
 
 D.orphans_purge(do_recursive=True)
+# Reject stale footprints when attached equipment or services have moved.
+check_crossings(crossings(react.objects))
 counts = {g.name: len(g.objects) for g in groups}
 assert tuple(counts.values()) == (2886, 4, 28, 28, 238, 12), counts
 assert sum(m.type == 'BOOLEAN' for g in (cut, rxshell) for o in g.objects for m in o.modifiers) == 4
