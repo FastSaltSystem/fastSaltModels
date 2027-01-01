@@ -73,6 +73,10 @@ This example rebuilds both sets of covers, the D-096 module and the installed pl
 
 On 1 January 2027, Blender 5.2.2 rebuilt all eight stages of `module` with no sibling hub or prebuilt scenes. Combining that module with a copy of the existing insulated installation reproduced both D-096 references. Compact and Full each matched 37 scenes, 7,524 meshes, 9,238 objects and 60 modules in each installation view. The [straight tool approach conflicts](sg-gallery-d096.md#scope-of-checks) remain open. The installation comparison reused an intermediate, so it checks a narrower scope than a clean plant build.
 
+A separate clean run with fastSalt `8e8295b` completed `cover`, `cassette`, `reactor`, `installation` and `turbine`. The `tank-bay` stage opened the full-detail site. The run was stopped during mesh evaluation after about nine minutes in that stage. No tank-bay output was produced. End-to-end reproduction remains open. Start with `python3 scripts/rebuild_plant.py tank-bay --run` in an isolated checkout when investigating this step.
+
+The `pump` target built from source. Separate runs of `collector`, `counterflow`, `base`, `seats` and `tees` used copied prerequisites and reproduced their earlier fit or check reports. These checks cover the edited builders individually.
+
 The 46 model tests passed across seven suites. Run `test_plant_build.py` with system Python. The assembly and shared coolant tests also need the generated reactor manifest and the latter uses ReportLab. Run the adapter, detail, coolant scene and playback suites inside Blender. The coolant scene needs the reactor manifest and the optional playback case uses a [saved motion result](pms-adapter.md).
 
 Use the [geometry check](../scripts/check_plant_geometry.py) after a rebuild.
