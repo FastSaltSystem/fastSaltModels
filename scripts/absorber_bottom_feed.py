@@ -71,15 +71,16 @@ def prepare(b, objects, root, i):
     faces = [(k,(k+1)%8,(k+1)%8+8,k+8) for k in range(8)]
     faces.extend([tuple(range(8)),tuple(range(8,16))])
     replace_mesh(obj,b.mesh('recess',obj.parent,verts,faces,None))
-    sep = objects[f'reactor.sector_{i}.separator']
-    sep.data = sep.data.copy()
-    for v in sep.data.vertices:
-        for normal in (Vector((0,1,0)),Vector((math.sqrt(3)/2,-.5,0))):
-            distance = v.co.dot(normal)
-            if distance < .01:
-                v.co += normal*(.042-distance)
-    sep.data.update()
-    closed_mesh(sep)
+    if f'reactor.sector_{i}.separator' in objects:
+        sep = objects[f'reactor.sector_{i}.separator']
+        sep.data = sep.data.copy()
+        for v in sep.data.vertices:
+            for normal in (Vector((0,1,0)),Vector((math.sqrt(3)/2,-.5,0))):
+                distance = v.co.dot(normal)
+                if distance < .01:
+                    v.co += normal*(.042-distance)
+        sep.data.update()
+        closed_mesh(sep)
     strip = perforated_prism(b,'fixed_strip',root,
         [(2.20,-.040),(3.199,-.040),(3.199,.040),(2.20,.040)],
         holes,4.66,4.70,'rim',segments=32)

@@ -83,11 +83,18 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('model', type=Path)
     parser.add_argument('reference', type=Path)
+    parser.add_argument('--maintenance-reference', type=Path,
+                        help='Include the in-vessel geometry omitted from the original D-096 installation.')
     parser.add_argument('--report-mesh-names', action='store_true',
                         help='Report differing mesh datablock names separately for older files.')
     args = parser.parse_args(sys.argv[sys.argv.index('--')+1:])
     actual = inspect(args.model, False)
     expected = inspect(args.reference, True)
+    if args.maintenance_reference:
+        from check_absorber_system import read
+        extra = read(args.maintenance_reference, 'maintenance')
+        assert len(extra) == 174 and len(expected) == 3196
+        expected.update({(SITE[0],name): data for name,data in extra.items()})
     compare(actual, expected, args.report_mesh_names)
     print(f'Matched {len(actual)} objects across {len(SITE)} site collections. '
           f'Confirmed {len(OPENINGS)} additional pump service cuts in the installation.')

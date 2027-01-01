@@ -124,6 +124,28 @@ class PlantBuildTests(unittest.TestCase):
         self.assertEqual(build.plan("plant", "insulated-covers"),
                          ["insulated-covers", "reactor-site", "install-gallery", "pumps", "insulation", "plant"])
 
+    def test_independent_absorber_system(self):
+        from absorber_interface import INPUT, category, labels, INTERNAL
+        names = build.plan("absorber-system")
+        self.assertEqual(names, ["absorber-system"])
+        self.assertEqual(build.external_inputs(names), [])
+        self.assertEqual(build.arguments("absorber-system", "full"), ["--build-only", "--detail", "full"])
+        self.assertEqual([p.name for p in build.products("absorber-system", "compact")],
+                         ["WISTR-absorber-system.blend", "WISTR-absorber-system-full.blend", "checks.json"])
+        self.assertIn(INPUT, build.external_inputs(["reactor-site"]))
+        self.assertEqual(build.plan("plant", "absorber-system"),
+                         ["absorber-system", "reactor-site", "install-gallery", "pumps", "insulation", "plant"])
+        for i in range(1,7):
+            self.assertEqual(category(f"reactor.absorber_{i}.rectangular_tank"), "Tanks")
+            self.assertIn(category(f"reactor.absorber_tubes_{i}.centre_salt"), INTERNAL)
+            self.assertIsNone(category(f"reactor.vessel_absorber_support_{i}"))
+            for j in (2*i-1,2*i):
+                self.assertEqual(category(f"equipment.absorber_reservoir_{j}.body"), "Reservoirs")
+                name = f"equipment.absorber_module_{j}.salt_vessel_envelope"
+                self.assertEqual(category(labels(name)[0]), "Modules")
+        self.assertEqual(category("H-700N.001"), "Distribution")
+        self.assertIsNone(category("H-401"))
+
     def test_independent_reactor_site(self):
         names = build.plan("reactor-site")
         self.assertEqual(build.external_inputs(names), [])

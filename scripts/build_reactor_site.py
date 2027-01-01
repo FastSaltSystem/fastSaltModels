@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT/'scripts'), str(ROOT/'src')]
 from textual_graphics.blender_detail import add_detail_argument, save_model
 from cover_envelopes import hook_bounds
+import absorber_interface as absorber
 from storage_installation import SITE, append_groups
 from vessel_interface import GROUPS as VESSEL, category as vessel_category, crossings, check_crossings
 from building_interface import ACCESS, EXHAUST, INLET, STRUCTURE
@@ -85,7 +86,7 @@ excluded=(*ACCESS, 'Insulation ', 'reactor.insulation_', 'equipment.steam_genera
 for o in list(src.objects):
     if o.type!='MESH':continue
     n=o.name
-    if vessel_category(n):continue
+    if vessel_category(n) or absorber.category(n):continue
     if n.startswith(excluded) or (n.startswith('coolant.pid.symbols.') and '-10' in n):continue
     copy_world(react,o)
 sc = D.scenes.new('Site work')
@@ -231,10 +232,24 @@ for o in fixed.objects:
 D.batch_remove(ids=groups_in)
 bpy.context.view_layer.update()
 D.orphans_purge(do_recursive=True)
+# The historical context study contributes the grating openings, never a second
+# copy of the modules. Keep the internal tanks and tubing in the installed view.
+finishes = {m.name: m for m in D.materials}
+absorber_groups = append_groups(inputs/absorber.INPUT, list(absorber.GROUPS.values()))
+for collection in absorber_groups:
+    for ob in collection.objects:
+        react.objects.link(ob)
+        label = ob.pop('absorber_finish')
+        if label in finishes:
+            ob.active_material = finishes[label]
+D.batch_remove(ids=absorber_groups)
+D.orphans_purge(do_recursive=True)
+bpy.context.view_layer.update()
+assert sum(bool(absorber.category(o.name)) for o in react.objects)==850
 # Reject stale footprints when attached equipment or services have moved.
 check_crossings(crossings(react.objects))
 counts = {g.name: len(g.objects) for g in groups}
-assert tuple(counts.values()) == (2886, 4, 28, 28, 238, 12), counts
+assert tuple(counts.values()) == (3060, 4, 28, 28, 238, 12), counts
 assert sum(m.type == 'BOOLEAN' for g in (cut, rxshell) for o in g.objects for m in o.modifiers) == 4
 # Carry the lift and insulation checks alongside the same geometry used by installation.
 fit = json.loads((covers/'fit.json').read_text())
