@@ -16,7 +16,8 @@ The [Python build map](../models/plant_build.py) groups the current construction
 | Historical buildings and turbine plant | `installation`, `turbine`, `site` | Imports the reactor and builds the turbine hall, service rooms and initial coolant layout. |
 | [Absorber system](absorber-system.md) | `absorber-system` | One stage from Python and the absorber P&ID, including all six internal tanks and twelve reservoirs. |
 | Historical absorber context and coolant gas | `absorbers`, `coolant-gas` | Retained for earlier studies. The current plant builds Gas Services directly. |
-| [Sector caps and plugs](sector-caps.md) | `sector-caps` | One stage from Python. Six seated assemblies with fasteners and 24 hooks. Six separate frame collections belong to the fuel tank sectors. |
+| [Reactor core](reactor-core.md) | `reactor-core` | One stage from local Python. The site imports the six tubing support frames. The remaining geometry is available in the standalone model. |
+| [Sector caps and plugs](sector-caps.md) | `sector-caps` | One stage from Python. Six seated assemblies with fasteners and 24 hooks. The frame views are for context. |
 | [Fuel maintenance](fuel-maintenance.md) | `fuel-maintenance` | One stage from Python and the fuel maintenance P&ID. Includes six tanks, three pressure units and their services. |
 | Historical fuel, catwalk and vessel studies | `fuel`, `storage`, `well`, `pressure`, `catwalk`, `absorber-gas`, `fuel-pairs`, `tanks`, `baffle`, `compact-well`, `collector`, `air-path`, `passages`, `fins`, `covers`, `clearances` | Retained for comparison through the earlier gallery build. |
 | [Vessel cooling](vessel-cooling.md) | `vessel-cooling` | Builds the fins, baffles, divider, closure, collector and ducts using only `vessel-well` and local sources. |
@@ -24,7 +25,7 @@ The [Python build map](../models/plant_build.py) groups the current construction
 | [Reactor building structure](reactor-building.md) | `reactor-building` | Shell, floor, north services, access, stair and air openings. One stage with no input models. |
 | [Reactor vessel and well](vessel-well.md) | `vessel-well` | Fixed vessel, nozzles, supports, spider and concrete well. One stage with local interface dimensions and no input scenes. |
 | [Insulation and lifting](insulation-fit.md#standalone-covers) | `insulated-covers` | One stage from Python and the sibling insulation specification. The six covers and fixed outlet have separate collections. |
-| [Reactor building and site](reactor-site.md) | `reactor-site` | Combines the building, vessel, fixed services, covers and air ducts using [Python site services](../scripts/site_services.py), the coolant P&ID, `reactor-building`, `vessel-well`, `vessel-cooling`, `sector-caps`, `absorber-system`, `fuel-maintenance` and `insulated-covers`. |
+| [Reactor building and site](reactor-site.md) | `reactor-site` | Combines the building, vessel, fixed services, covers and air ducts using [Python site services](../scripts/site_services.py), the coolant P&ID, `reactor-building`, `vessel-well`, `vessel-cooling`, `reactor-core`, `sector-caps`, `absorber-system`, `fuel-maintenance` and `insulated-covers`. |
 | Steam generator modules | `five`, `upper`, `lower`, `module`, `bank` | Independent D-096 module and ten-module bank. The earlier `ten` is retained for comparison. |
 | Independent gallery | `gallery-d096` | Six preferred banks, gallery equipment and building. No site input. |
 | Coolant preparation and storage | `coolant-storage` | Builds TK-401, local services, silo and preparation room directly from Python and two engineering inputs. |
@@ -121,7 +122,7 @@ python3 scripts/rebuild_plant.py gas-services --run
 python3 scripts/rebuild_plant.py plant --run
 ```
 
-The last command runs 27 current stages, including the first three targets. Each builder runs in a new Blender process. It stops at a failed stage or a missing or unchanged expected product. The runner requests full geometry at intermediate stages. The final [Compact](blender-detail.md) file is `outputs/sg-gallery-d096/WISTR-gallery-D096.blend`. Append `--detail full` for a separate full-resolution final file.
+The last command runs 28 current stages, including the first three targets. Each builder runs in a new Blender process. It stops at a failed stage or a missing or unchanged expected product. The runner requests full geometry at intermediate stages. The final [Compact](blender-detail.md) file is `outputs/sg-gallery-d096/WISTR-gallery-D096.blend`. Append `--detail full` for a separate full-resolution final file.
 
 When only one subsystem changes, `--from` selects that stage and its downstream steps. First read the list of reused inputs. The runner checks their presence. It does not establish their freshness. Use a complete build when multiple inputs change.
 
@@ -145,9 +146,11 @@ The [empty building](reactor-building.md#verification) built independently and m
 
 The [vessel and well](vessel-well.md#verification) built without earlier models or the sibling repository. All 61 structural parts matched D-096. The [vessel cooling](vessel-cooling.md#verification) stage added 49 matching parts. The site contained all 3,370 objects and reproduced both installed plant geometry records.
 
-The [insulated covers](insulation-fit.md#standalone-covers) built independently with empty outputs. The [site](reactor-site.md) now builds in eight stages with seven component models and 19 shared parts generated directly in Python. The earlier `fins`, `covers` and `clearances` stages remain available through the historical gallery build.
+The [insulated covers](insulation-fit.md#standalone-covers) built independently with empty outputs. The [site](reactor-site.md) now builds in nine stages with eight component models and 19 shared parts generated directly in Python. The earlier `fins`, `covers` and `clearances` stages remain available through the historical gallery build.
 
 The [absorber system](absorber-system.md#verification) built independently with only Python and the absorber P&ID. The site imports the Full assembly. All 676 original absorber meshes matched D-096. The 174 additional internal meshes matched the reservoir maintenance model. Both detail levels reproduced the original clean-build fingerprints when those additions were isolated. The additional `absorber-interiors-compact` and `absorber-interiors-full` records check the complete installation with 9,412 objects and 7,643 meshes.
+
+The [reactor core](reactor-core.md#verification) builds in one stage without a sibling repository. All 228 meshes matched the seated study. Its 36 support parts matched the installed D-096 geometry, and all 36 tube ends aligned with their plug welds in plan.
 
 The [sector caps and plugs](sector-caps.md#verification) built from Python with an empty output directory and no sibling repository. All 366 meshes matched the installed D-096 reference. The site checks the lifting hooks against the independent insulation covers.
 

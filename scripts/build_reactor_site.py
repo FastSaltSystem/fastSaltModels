@@ -15,6 +15,7 @@ from cover_envelopes import hook_bounds
 import absorber_interface as absorber
 import fuel_interface as fuel
 import sector_interface as sectors
+import core_interface as core
 from storage_installation import SITE, append_groups
 from vessel_interface import GROUPS as VESSEL, crossings, check_crossings
 from building_interface import STRUCTURE
@@ -58,7 +59,10 @@ bpy.context.view_layer.update()
 
 # The independent caps supply the seated hardware and the cover hook datums.
 finishes = {m.name: m for m in D.materials}
-sector_groups = append_groups(inputs/sectors.INPUT, [*sectors.GROUPS.values(), *sectors.SUPPORTS.values()])
+# Only the frame collections from the core are present in D-096. The cap
+# review model includes views of these frames but supplies no installed copies.
+sector_groups = append_groups(inputs/sectors.INPUT, sectors.GROUPS.values())
+sector_groups += append_groups(inputs/core.INPUT, core.SUPPORTS.values())
 for collection in sector_groups:
     for ob in collection.objects:
         owner = sectors.support_sector(ob.name)
@@ -69,6 +73,8 @@ for collection in sector_groups:
         label = ob.pop('sector_finish')
         if label in finishes:
             ob.active_material = finishes[label]
+        else:
+            finishes[label] = ob.active_material
 D.batch_remove(ids=sector_groups)
 D.orphans_purge(do_recursive=True)
 bpy.context.view_layer.update()

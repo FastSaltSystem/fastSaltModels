@@ -8,6 +8,10 @@ from .reactor_checks import closed_mesh
 from .reactor_handling import property_driver, rectangular_beam
 
 
+def plug_steel(b):
+    return b.material('plug_steel','#66818D',metallic=.6,roughness=.3)
+
+
 def build_sector_plugs(b,layout,d, *, inspection=True):
     p=layout.SECTOR_PLUG;cx,cy=p['centre'];seat=d['top_z']+.15;cap_top=seat+layout.PRESENTATION['cap_thickness']
     scene=bpy.context.scene;scene['sector_plug_bolts_retracted']=False
@@ -20,7 +24,7 @@ def build_sector_plugs(b,layout,d, *, inspection=True):
         crop.parent=b.assemblies['reactor.cap_1'];crop.hide_render=True;crop.hide_set(True)
         tube_crop=b.cylinder('local_tube_crop',crop_root,.32,.32,(cx,cy,seat+.09),None,vertices=96,bevel=0)
         tube_crop.hide_render=True;tube_crop.hide_set(True)
-    b.material('plug_steel','#66818D',metallic=.6,roughness=.3)
+    plug_steel(b)
     b.material('plug_seal','#C08A4B',metallic=.7,roughness=.3)
     for number in range(1,7):
         core=bpy.data.objects[f'reactor.sector_{number}.core'];cap=b.assemblies[f'reactor.cap_{number}'];plate=bpy.data.objects[cap.name+'.plate']

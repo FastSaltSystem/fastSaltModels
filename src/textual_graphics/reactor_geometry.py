@@ -61,7 +61,7 @@ def palette(b):
         b.material(name,color,metallic=metal,roughness=rough,concrete=name=='concrete')
 
 
-def build_core(b,layout,d):
+def build_core(b,layout,d, *, include_absorbers=True):
     p=layout.PRESENTATION;l=layout.LAYERS
     gap=p['absorber_tank_width']/2+.008
     holes=[(x,y,p['tube_pattern_radius']) for x,y in layout.hole_centres()]
@@ -80,7 +80,8 @@ def build_core(b,layout,d):
         separator=sector(b,'separator',root,d['reflector_radius'],d['vessel_inner_radius'],
                          d['hot_plenum_z']-p['downcomer_roof_thickness'],d['hot_plenum_z'],.002,'reflector')
         separator['role']='sector_separator'
-        build_absorber_tank(b,layout,d,i)
+        if include_absorbers:
+            build_absorber_tank(b,layout,d,i)
 
 
 def build_absorber_tank(b,layout,d,i):
@@ -91,7 +92,9 @@ def build_absorber_tank(b,layout,d,i):
           ((start+end)/2,0,(d['hot_plenum_z']+d['core_z'])/2),'absorber')
 
 
-def build_supports(b,layout,d, *, vessel_only=False):
+def build_supports(b,layout,d, *, vessel_only=False, core_only=False):
+    if vessel_only and core_only:
+        raise ValueError("Select only one support family")
     p=layout.PRESENTATION;s=layout.SUPPORTS
     inner=s['central_clear_diameter']/2;outer=d['reflector_radius']
     for i in range(s['count']):
@@ -100,7 +103,7 @@ def build_supports(b,layout,d, *, vessel_only=False):
             ('core_support','Core supports',0,d['bottom_reflector_z'],'steel'),
             ('vessel_support','Vessel supports',d['floor_z'],-p['vessel_bottom'],'vessel'),
         ):
-            if vessel_only and name.startswith('core_'):
+            if (vessel_only and name.startswith('core_')) or (core_only and name.startswith('vessel_')):
                 continue
             root=b.assembly(f'reactor.{name}_{i+1}',category,angle=angle)
             root['azimuth_degrees']=angle;root['sector_number']=i//2+1
@@ -113,7 +116,7 @@ def build_supports(b,layout,d, *, vessel_only=False):
             ('core_absorber_support','Core supports',0,d['bottom_reflector_z'],'steel'),
             ('vessel_absorber_support','Vessel supports',d['floor_z'],-p['vessel_bottom'],'vessel'),
         ):
-            if vessel_only and name.startswith('core_'):
+            if (vessel_only and name.startswith('core_')) or (core_only and name.startswith('vessel_')):
                 continue
             root=b.assembly(f'reactor.{name}_{i+1}',category,angle=i*60)
             root['support_kind']='absorber_sheet';root['azimuth_degrees']=i*60
@@ -341,6 +344,10 @@ def pose_driver(obj,path,index,expression):
     driver.expression=expression
 
 
+def raised_sector_delta(length, angle):
+    return length*math.cos(angle), length*math.sin(angle), length
+
+
 def build_maintenance_pose(b,layout):
     scene=bpy.context.scene;scene['maintenance_position']=layout.MAINTENANCE['enabled']
     scene.id_properties_ui('maintenance_position').update(description='Raise sector 3, stand its four links vertical and remove its cap; turn off to reseat it.')
@@ -348,7 +355,7 @@ def build_maintenance_pose(b,layout):
     sector_root=b.assemblies[f'reactor.sector_{number}']
     hardware=b.assemblies[f'reactor.fourbar_{number}']
     length=hardware['link_length'];angle=hardware.rotation_euler.z
-    for axis,delta in enumerate((length*math.cos(angle),length*math.sin(angle),length)):
+    for axis,delta in enumerate(raised_sector_delta(length, angle)):
         pose_driver(sector_root,'location',axis,f'raised*{delta!r}')
     for bar in hardware.children:
         if bar.get('role')!='fourbar_link':continue

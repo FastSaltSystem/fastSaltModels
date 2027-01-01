@@ -7,8 +7,9 @@ from .reactor_checks import closed_mesh
 from .reactor_tubing import cut_passage
 
 
-def build_extraction(b,layout,d):
-    from .reactor_lifting import interface_points, lifting_hook, build_two_bar_head
+def build_pickups(b,layout,d):
+    """Sector lifting attachments and their reliefs, without the extraction tools."""
+    from .reactor_lifting import interface_points, lifting_hook
     core_points=interface_points(layout,'core');top_points=interface_points(layout,'top_reflector')
     for number in range(1,7):
         core=bpy.data.objects[f'reactor.sector_{number}.core'];top=bpy.data.objects[f'reactor.sector_{number}.top_reflector']
@@ -31,6 +32,11 @@ def build_extraction(b,layout,d):
             lug['station_index']=station;lug['attachment']='Reflector surface; local attachment reinforcement remains to be designed'
         cutter=b.box('top_service_edge_slot',root,(1.78,.16,.29),(1.09,.03,d['top_reflector_z']+.125),None)
         cut_passage(b,top,cutter)
+
+
+def build_extraction(b,layout,d):
+    from .reactor_lifting import build_two_bar_head
+    build_pickups(b,layout,d)
     number=layout.MAINTENANCE['sector']
     build_two_bar_head(b,layout,d,bpy.data.objects[f'reactor.sector_{number}.top_reflector'],'tool.top_reflector_grapple','top_reflector',d['hot_plenum_z'])
     build_two_bar_head(b,layout,d,bpy.data.objects[f'reactor.sector_{number}.core'],'tool.core_grapple','core',d['top_reflector_z']-.01)

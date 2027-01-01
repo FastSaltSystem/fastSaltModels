@@ -55,6 +55,8 @@ Build the [reactor vessel and well](docs/vessel-well.md) with `python3 scripts/r
 
 Build [vessel cooling](docs/vessel-cooling.md) with `python3 scripts/rebuild_plant.py vessel-cooling --run`. Scene 02 shows the fins, scene 03 separates the baffles in section and scene 06 shows the cooling passages around the vessel.
 
+Build the [independent reactor core](docs/reactor-core.md) with `python3 scripts/rebuild_plant.py reactor-core --run`. Scene 01 exposes the six sectors, scene 05 shows the coolant passages and scene 07 shows the tubing supports installed in D-096.
+
 Build the [six sector caps and plugs](docs/sector-caps.md) with `python3 scripts/rebuild_plant.py sector-caps --run`. Scene 04 isolates the plug and fasteners. Scenes 05 and 06 show the fuel tank sector supports separately.
 
 Build the [six insulation covers, lifting hardware and fixed exhaust jacket](docs/insulation-fit.md#standalone-covers) with `python3 scripts/rebuild_plant.py insulated-covers --run`. Open scene 02 to see one cover lifted or scene 05 to inspect the underside.

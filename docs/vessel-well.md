@@ -23,7 +23,7 @@ python3 scripts/rebuild_plant.py vessel-well --run
 blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P scripts/build_vessel_well.py
 ```
 
-The [builder](../scripts/build_vessel_well.py) places the [reactor geometry](../src/textual_graphics/reactor_geometry.py) in plant coordinates using the [reactor dimensions](../models/wistr_reactor.py). The vessel ends at its six nozzle flanges. The supports, fixed spider and concrete well stay with the structure. [Vessel cooling](vessel-cooling.md) owns the fins, baffles, divider, annular closure, collector and ducts. The building owns the slab recess. The site adds the fuel tanks, equipment, service lines, removable covers and cooling assembly. The detailed core remains in the reactor study.
+The [builder](../scripts/build_vessel_well.py) places the [reactor geometry](../src/textual_graphics/reactor_geometry.py) in plant coordinates using the [reactor dimensions](../models/wistr_reactor.py). The vessel ends at its six nozzle flanges. The supports, fixed spider and concrete well stay with the structure. [Vessel cooling](vessel-cooling.md) owns the fins, baffles, divider, annular closure, collector and ducts. The building owns the slab recess. The site adds the fuel tanks, equipment, service lines, removable covers and cooling assembly. The [standalone core](reactor-core.md) supplies the sector tubing supports and shows the detailed sectors separately.
 
 ## Interfaces
 
