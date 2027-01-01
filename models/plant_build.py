@@ -1,5 +1,5 @@
 """Build dependencies for the D-096 plant. Paths are relative to outputs/.
-Each step owns its products. The circulation, turbine, storage, module, bank, gallery and plant targets each have a viewing model.
+Each step owns its products. The reactor site, circulation, turbine, storage, module, bank, gallery and plant targets each have a viewing model.
 """
 from dataclasses import dataclass
 
@@ -90,7 +90,11 @@ step("tube-bends", "build_sg_cs", "sg-cs/sg-cs.blend", "tube-layout", "--build-o
 step("top-headers", "build_sg_top", "sg-top/sg-top.blend", "tube-bends", "--build-only", "checks.json")
 step("bundles", "build_sg_repeat", "sg-repeat/sg-repeat.blend", "top-headers", "--build-only")
 
-group = "Gallery and connections"
+group = "Reactor building and site"
+step("reactor-site", "build_reactor_site", "reactor-site/WISTR-reactor-site-full.blend",
+     "clearances site insulated-covers", "--build-only", "checks.json")
+
+group = "Earlier gallery and connections"
 step("gallery", "build_sg_gallery", "sg-gallery/WISTR-gallery.blend", "clearances site", reports="fit.json")
 step("routes", "build_gallery_routes", "sg-gallery-annex-services/WISTR-gallery-annex-services.blend",
      "gallery", "--annex", "routes.json index.html")
@@ -140,7 +144,7 @@ step("circulation", "build_coolant_circulation", "coolant-circulation/WISTR-cool
 
 group = "Gallery installation"
 step("install-gallery", "install_sg_gallery", "sg-installed/WISTR-installed-gallery.blend",
-     "gallery-d096 coolant-storage turbine-d096 circulation counterflow")
+     "gallery-d096 coolant-storage turbine-d096 circulation reactor-site")
 
 group = "Earlier gallery studies"
 step("banks", "build_sg_modular_gallery", "sg-modular-gallery/WISTR-modular-gallery.blend",
@@ -157,6 +161,6 @@ group = "Pump gas services"
 step("pumps", "build_gallery_pumps", "gallery-pumps/WISTR-gallery-pumps.blend", "install-gallery coolant-gas", "--build-only")
 
 group = "Plant assembly"
-step("insulation", "build_insulation_fit", "insulation-fit/WISTR-insulation-fit.blend", "pumps insulated-covers", "--build-only")
+step("insulation", "build_insulation_fit", "insulation-fit/WISTR-insulation-fit.blend", "pumps reactor-site", "--build-only")
 step("plant", "build_sg_gallery_d096", "sg-gallery-d096/WISTR-gallery-D096.blend",
      "insulation bank", "--build-only", "checks.json frame-checks.json")

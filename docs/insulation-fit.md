@@ -19,11 +19,11 @@ The moving cover tops rise 260 mm. The highest service roof leaves 514 mm vertic
 
 ## Rebuild
 
-Place fastSalt and fastSaltModels side by side. Start with the double-fins and gallery-pumps outputs. Run from fastSaltModels with Blender 5.2 and the shared [input file](https://github.com/FastSaltSystem/fastSalt/blob/main/design/engineering/insulation.toml).
+Place fastSalt and fastSaltModels side by side. Start with a current plant build. From fastSaltModels, rebuild the insulated covers and their dependent stages with Blender 5.2 and the shared [input file](https://github.com/FastSaltSystem/fastSalt/blob/main/design/engineering/insulation.toml).
 
 ```sh
-blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P scripts/build_removable_covers.py -- --insulated
+python3 scripts/rebuild_plant.py insulation --from insulated-covers --run
 blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P scripts/build_insulation_fit.py
 ```
 
-Run the [cross-repository checks](https://github.com/FastSaltSystem/fastSalt/blob/main/calculations/geometry-reconciliation.md) after rebuilding. Omitting `--insulated` reproduces the earlier cover model in its original output directory.
+The [reactor site](reactor-site.md) installs the covers and records their fit data. The second command also renders the installed views. Run the [cross-repository checks](https://github.com/FastSaltSystem/fastSalt/blob/main/calculations/geometry-reconciliation.md) after rebuilding.

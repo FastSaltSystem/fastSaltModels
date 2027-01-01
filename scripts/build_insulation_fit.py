@@ -23,22 +23,14 @@ O, C = D.objects, D.collections
 site = D.scenes['11 | Full installation']
 win.scene = site
 vessel = C['Current vessel, well, catwalk and fixed services']
-old = [o for o in vessel.objects if o.name.startswith(('Cover 0','Insulation '))]
-assert len(old)==222
-for o in old:
-    vessel.objects.unlink(o)
-covers = src/'insulated-covers'
-fit = json.loads((covers/'fit.json').read_text())
+# The independent reactor site already owns the installed cover assemblies.
+fit = json.loads((src/'reactor-site/checks.json').read_text())['cover_fit']
 assert fit['layer_mm']==basis['cover']['calcium_silicate_mm']
 assert abs(fit['top_m']-fit['fixed_top_m']-basis['cover']['rise_mm']/1000)<1e-6
-names = [f'Insulation {i} | recessed underside' for i in range(1,7)]
-with D.libraries.load(str(covers/'WISTR-removable-covers.blend'),link=False) as (lib,new):
-    new.objects = [n for n in lib.objects if n in names or n.startswith('Cover 0')]
-for o in new.objects:
-    vessel.objects.link(o)
-roots = [o for o in new.objects if not o.parent]
+installed = [o for o in vessel.objects if o.name.startswith(('Cover 0', 'Insulation '))]
+roots = [o for o in installed if not o.parent]
 assert len(roots)==6, [o.name for o in roots]
-assert sum(o.type=='MESH' for o in new.objects)==318
+assert sum(o.type=='MESH' for o in installed)==318
 bpy.context.view_layer.update()
 for root in roots:
     body = next(o for o in root.children if 'recessed underside' in o.name)
@@ -221,7 +213,7 @@ views=[
     closeup('26 | Salt end','salt',bank,(x+11.9,y,z+2.25),(1,-1.1,.48),9),
     closeup('27 | Steam and water end','steam',bank,(x-12,y,z+.70),(-1,1.1,-.45),8.8),
     closeup('28 | Gas recess','gas',bank,(x+12,y,z+14.45),(1,.72,.55),3.9),
-    closeup('29 | Installed covers','covers',new.objects+[o for o in vessel.objects
+    closeup('29 | Installed covers','covers',installed+[o for o in vessel.objects
         if o.name.startswith(('Exhaust |','Rim collector','reactor.vessel.wall'))],
         (0,0,-1.25),(-1,.5,1.65),14.9)]
 win.scene=views[0]
