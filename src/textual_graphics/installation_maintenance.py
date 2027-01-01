@@ -14,7 +14,7 @@ def item_bounds(name):
     return bounds(pts)
 
 
-def build_maintenance(b,layout):
+def build_laydown(b,layout):
     p=layout.MAINTENANCE;z=layout.CATWALK['deck_z'];floor=layout.FLOOR_Z
     root=b.assembly('equipment.maintenance_laydown','Maintenance laydown')
     root['scope']=p['scope']
@@ -73,6 +73,13 @@ def build_maintenance(b,layout):
     for aa in (p['entry_angle']-half,p['entry_angle']+half):
         q=Vector((rr*math.cos(math.radians(aa)),rr*math.sin(math.radians(aa)),0))
         b.beam('laydown_entry_jamb_'+str(aa),cat,q,q+Vector((0,0,1.1)),.025,'catwalk_rail')
+    return path
+
+
+def build_maintenance(b,layout):
+    path = build_laydown(b,layout)
+    p=layout.MAINTENANCE;z=layout.CATWALK['deck_z'];floor=layout.FLOOR_Z
+    x0,x1,y0,y1=p['platform_bounds']
     # A low-profile vehicle envelope outside the door, aligned for straight entry/exit.
     aa=math.radians(layout.ACCESS['angle']);r=p['cart_radius']
     cart=b.assembly('equipment.sector_canister_cart','Sector handling',(r*math.cos(aa),r*math.sin(aa),floor),layout.ACCESS['angle'])

@@ -10,7 +10,7 @@
 
 | Layer | File | Responsibility |
 | --- | --- | --- |
-| Geometry dimensions and layout choices | [wistr_installation.py](../models/wistr_installation.py) | Current geometry inputs and provisional assumptions |
+| Geometry dimensions and layout choices | [Installation](../models/wistr_installation.py) and [building](../models/reactor_building_layout.py) | Current geometry inputs and provisional assumptions |
 | Assembly authoring | [coolant_assembly.py](../models/coolant_assembly.py) | Repetition, hierarchy, named ports, nozzle assignment and geometric route rules |
 | General static assembly API | [assembly_model.py](../src/textual_graphics/assembly_model.py) | Compose local frames, resolve port positions, detach documents, validate and exchange TOML |
 | Blender adapter | [coolant_scene.py](../src/textual_graphics/coolant_scene.py) | Create existing pump and pipe geometry from resolved data |

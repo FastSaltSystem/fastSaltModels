@@ -58,7 +58,7 @@ maintenance state over the normal Blender scene.
 - [Current scene](../outputs/installation-under-cover-bundles/wistr-installation.blend)
 - [Laydown inspection](../outputs/installation-under-cover-bundles/wistr-maintenance-laydown-draft.png)
 - [Plan](../outputs/installation-under-cover-bundles/wistr-plan-draft.png)
-- Definition: `MAINTENANCE` in `models/wistr_installation.py`; geometry and selected
+- Definition: `MAINTENANCE` in `models/reactor_building_layout.py`; geometry and selected
   checks: `src/textual_graphics/installation_maintenance.py`.
 - Recreate the inspection image with Blender background execution of
   `scripts/render_maintenance_laydown.py` after building the current installation.
@@ -425,7 +425,7 @@ Draft mode saves the editable scene, geometry report and smaller preview images.
 - [Building draft](../outputs/installation-insulated/wistr-cutaway-draft.png): retained rear shell, dome, crane, stack, and sectioned upper plenum.
 - [Geometry report](../outputs/installation-insulated/wistr-model-report.json): parameters, equipment frames, pipe routes, counts and checks.
 
-`models/wistr_installation.py` owns layout parameters. `scripts/build_wistr.py`
+`models/wistr_installation.py` uses the shared [building dimensions](../models/reactor_building_layout.py). `scripts/build_wistr.py`
 builds the installation; `installation_reactor.py` handles verified reactor import
 and coolant connections; `installation_services.py` handles steel frames,
 absorber envelopes, secondary headers and component checks; `installation_air.py`

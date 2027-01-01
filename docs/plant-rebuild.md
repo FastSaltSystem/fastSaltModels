@@ -18,7 +18,8 @@ The [Python build map](../models/plant_build.py) groups the current construction
 | Fuel maintenance and catwalk | `fuel`, `catwalk`, `tanks` | Uses the prior site, storage study and service routes. |
 | Vessel cooling and insulation | `baffle`, `fins`, `insulated-covers` | Uses the tank and well assembly. Two scripts named `render_…` also generate required geometry. |
 | Steam generator tube bundles | `tube-layout`, `bundles` | Independent Python geometry in four stages. |
-| [Reactor building and site](reactor-site.md) | `reactor-site` | Assembles the vessel and fixed services, north services, covers, stair, shell and air ducts from `clearances`, `site` and `insulated-covers`. |
+| [Reactor building structure](reactor-building.md) | `reactor-building` | Shell, floor, north services, access, stair and air openings. One stage with no input models. |
+| [Reactor building and site](reactor-site.md) | `reactor-site` | Combines the building, vessel, fixed services, covers and air ducts from `reactor-building`, `clearances` and `insulated-covers`. |
 | Steam generator modules | `five`, `upper`, `lower`, `module`, `bank` | Independent D-096 module and ten-module bank. The earlier `ten` is retained for comparison. |
 | Independent gallery | `gallery-d096` | Six preferred banks, gallery equipment and building. No site input. |
 | Coolant preparation and storage | `coolant-storage` | Builds TK-401, local services, silo and preparation room directly from Python and two engineering inputs. |
@@ -110,11 +111,12 @@ python3 scripts/rebuild_plant.py reactor --run
 python3 scripts/rebuild_plant.py plant --run
 ```
 
-The last command runs 49 current stages, including the first three targets. Each builder runs in a new Blender process. It stops at a failed stage or a missing or unchanged expected product. The runner requests full geometry at intermediate stages. The final [Compact](blender-detail.md) file is `outputs/sg-gallery-d096/WISTR-gallery-D096.blend`. Append `--detail full` for a separate full-resolution final file.
+The last command runs 50 current stages, including the first three targets. Each builder runs in a new Blender process. It stops at a failed stage or a missing or unchanged expected product. The runner requests full geometry at intermediate stages. The final [Compact](blender-detail.md) file is `outputs/sg-gallery-d096/WISTR-gallery-D096.blend`. Append `--detail full` for a separate full-resolution final file.
 
 When only one subsystem changes, `--from` selects that stage and its downstream steps. First read the list of reused inputs. The runner checks their presence. It does not establish their freshness. Use a complete build when multiple inputs change.
 
 ```sh
+python3 scripts/rebuild_plant.py plant --from reactor-building --check
 python3 scripts/rebuild_plant.py plant --from upper --check
 python3 scripts/rebuild_plant.py plant --from upper --run
 ```
@@ -126,6 +128,8 @@ This example rebuilds both sets of covers, the D-096 module, its bank and the in
 On 1 January 2027 Blender 5.2.2 built all ten gallery stages with empty outputs and no sibling hub. The six banks matched D-096 at 33,170 mesh placements each. The largest coordinate difference across the 39 gallery collections was 0.00763 mm. All 54 checked connection faces agreed within 0.003 mm. The eight straight tool approach conflicts per bank remain unchanged.
 
 ### Reactor building and site verification
+
+The [empty building](reactor-building.md#verification) built independently and matched all 557 structural objects. The six stages starting at `reactor-building` reproduced both D-096 plant geometry records using the other components from the earlier clean build.
 
 With the three component inputs from a clean build, the [standalone site](reactor-site.md#verification) matched all 3,196 objects in the six D-096 site collections. The five stages from `reactor-site` reproduced both clean-build geometry records. The pump, insulation, gallery and frame reports were unchanged. The current plant skips six historical gallery stages.
 
@@ -173,5 +177,5 @@ The [small reference file](../models/plant-d096-geometry.json) records the origi
 ### Next steps
 
 1. **Review the control room location.** The [site comparison](reactor-site.md#assembly-boundary) confirmed the earlier control annex is absent from D-096. Resolve this separately from the geometry reorganization.
-2. **Separate the vessel, services and building.** Have the absorber, fuel maintenance, vessel cooling, structural and insulation builders consume named attachment points from the [existing assembly API](../src/textual_graphics/assembly_model.py). Move building-specific routes and cuts to installation. Preserve the existing calculation and P&ID identifiers.
+2. **Separate the vessel from its services.** Have the absorber, fuel maintenance, vessel cooling, structural and insulation builders consume named attachment points from the [existing assembly API](../src/textual_graphics/assembly_model.py). Move building-specific routes and cuts to installation. Preserve the existing calculation and P&ID identifiers.
 3. **Keep presentation work optional.** Some intermediate builders still read earlier HTML pages or generate stills. Move that work after geometry and checks. Retire obsolete construction steps only after their replacements reproduce the required geometry.
