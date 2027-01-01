@@ -1,4 +1,4 @@
-"""Install the D-096 module in the insulated gallery. Run from fastSaltModels."""
+"""Install the D-096 bank in the insulated gallery. Run from fastSaltModels."""
 from pathlib import Path
 import argparse
 import math
@@ -8,7 +8,8 @@ import bpy
 from mathutils import Matrix, Vector
 
 root = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(root / 'src'))
+sys.path[:0] = [str(root/'scripts'), str(root/'src')]
+from sg_bank_geometry import compare, installed_geometry, standalone_geometry
 from textual_graphics.blender_detail import add_detail_argument, model_path, save_model
 
 parser = argparse.ArgumentParser(description=__doc__)
@@ -21,8 +22,11 @@ out = root / 'outputs/sg-gallery-d096'
 out.mkdir(exist_ok=True, parents=True)
 quick = args.quick
 source = root / 'outputs/insulation-fit/WISTR-insulation-fit.blend'
-module = root / 'outputs/sg-secondary-access/WISTR-secondary-access.blend'
+generator = root / 'outputs/sg-bank-d096/WISTR-bank-D096-full.blend'
 dest = out / 'WISTR-gallery-D096.blend'
+# Capture the full bank before switching files. No Blender handles survive the switch.
+bpy.ops.wm.open_mainfile(filepath=str(generator), load_ui=False)
+bank_geometry = standalone_geometry(bpy.data)
 bpy.ops.wm.open_mainfile(filepath=str(source), load_ui=False)
 D = bpy.data
 C = D.collections
@@ -68,22 +72,14 @@ def instance(parent, group, mat, name):
     return o
 
 
-# Append the selected station only. Keep the installed tube fields, rails,
-# vertical secondary tees and their original plugs shared by all views.
-with D.libraries.load(str(module), link=False) as (_, added):
-    added.collections = ['Station | Bolted']
-station = added.collections[0]
-base = station.children['Study | Module with fixed rims']
-lower = C.new('D096 | Welded secondary and removable lower salt covers')
-upper = C.new('D096 | Upper salt covers and side collector')
-for child in base.children:
-    if child.name.startswith(('02 |', 'Access |', 'Study | Lower')):
-        link(lower, child)
-    elif child.name.startswith(tuple(x + ' |' for x in 'BCDEJKN')):
-        link(upper, child)
-assert len(upper.children) == 7 and len(lower.children) == 4
+# Older cutaway scenes share the tube fields, ties and headers. Import the
+# preferred bank assemblies once and keep the shared gallery object identities.
+with D.libraries.load(str(generator), link=False) as (_, added):
+    added.collections = ['D096 | Welded secondary and removable lower salt covers',
+                         'D096 | Upper salt covers and side collector',
+                         'Hot | Ten branches', 'Cold | Ten branches']
+lower, upper, hot, cold = added.collections
 header = upper.children['J | Fixed side header and saddles']
-header.objects.unlink(next(o for o in header.objects if o.name.startswith('Closed far end')))
 for parent in [unit, stub]:
     detach(parent, ('02 |', '05 |', '06 |', '11 |'))
     link(parent, lower)
@@ -95,24 +91,23 @@ for name in ('X1 | Assembly without salt covers', 'X2 | Generator with headers a
              'Bank | below the bundle'):
     detach(C[name], ('V1 |', 'V2 |'))
 
-# Preserve the stepped mains and the shaped saddle end of every drop.
-for side in ('Hot', 'Cold'):
-    prefix = side + ' | '
-    for part in ('Integral elbow and removable cover', 'Elbow through bolts',
-                 'Bolts inserted after alignment', 'Lower C-ring'):
-        link(lower, prefix + part)
-    flange = station.children[prefix + 'Header and fixed drop'].objects[prefix + 'Fixed flange']
-    lower.objects.link(flange)
-    seat = bounds(flange)[2][1]
-    branches = C[prefix + 'Ten branches']
+# Use the finished risers from the independent bank. Keep each gallery
+# object's identity because other scenes also show this assembly.
+for side, source_branches in [('Hot', hot), ('Cold', cold)]:
+    branches = C[side + ' | Ten branches']
+    drops = sorted((o for o in source_branches.objects if o.name.startswith('Riser ')),
+                   key=lambda o: sum(bounds(o)[1]))
     for o in list(branches.objects):
         if o.name.startswith('Riser band'):
             branches.objects.unlink(o)
-        elif o.name.startswith('Riser '):
-            def reshape(p):
-                if p.z < .741:
-                    p.z = seat
-            edit(o, reshape)
+    installed_drops = sorted((o for o in branches.objects if o.name.startswith('Riser ')),
+                             key=lambda o: sum(bounds(o)[1]))
+    assert len(installed_drops) == len(drops) == 10
+    for target, source_drop in zip(installed_drops, drops):
+        assert len(target.data.vertices) == len(source_drop.data.vertices)
+        for v, p in zip(target.data.vertices, source_drop.data.vertices):
+            v.co = p.co
+        target.data.update()
 
 # Match the new side header. Keep H-401 and the receiver elevations fixed.
 pipe = next(o for o in header.objects if 'fixed side header' in o.name)
@@ -185,6 +180,10 @@ def validate():
 
 
 validate()
+# Cutaways retain their shared source meshes. Fail if any of those, the
+# repeated geometry or the installed jumpers diverge from the current bank.
+comparison = compare(installed_geometry(D), bank_geometry)
+print('Installed generator matches independent bank', comparison, flush=True)
 
 # Compare new parts with installed interfaces, using triangle intersections.
 from mathutils.bvhtree import BVHTree
@@ -419,6 +418,11 @@ if not quick:
     bpy.data.orphans_purge(do_recursive=True)
     # Keep the installed D-096 identifiers stable when the module comes from a
     # clean build. Blender otherwise numbers copies after discarded study parts.
+    # Reserve the original tee plug and its study copy before the two
+    # inspection ports. Assign the higher suffix first to avoid collisions.
+    for obj in sorted(plugs.objects, key=lambda o: o.name, reverse=True):
+        suffix = '.003' if 'positive Y' in obj.name else '.002'
+        obj.data.name = obj.name.split(' | ')[0]+' | inspection plug'+suffix
     for obj in upper.all_objects:
         if obj.name.startswith('Crossover '):
             obj.name = obj.name.split('.')[0]+'.001'

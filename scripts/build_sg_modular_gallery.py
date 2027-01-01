@@ -86,30 +86,8 @@ def adjust(o,fn):
         v.co=rev@Vector(fn(*(trans@v.co)))
     o.data.update()
 
-def pipe(g,name,points,r,m,ref=(0,0,1)):
-    """Continuous outside envelope. The branch junctions are schematic."""
-    pts=list(map(Vector,points))
-    nr=36
-    verts=[]
-    faces=[]
-    for i,p in enumerate(pts):
-        t=(pts[min(i+1,len(pts)-1)]-pts[max(0,i-1)]).normalized()
-        if i==0 or i==len(pts)-1:
-            t=Vector([round(c) if abs(c-round(c))<.045 else c for c in t]).normalized()
-        u=t.cross(Vector(ref)).normalized()
-        v=t.cross(u)
-        R=r[i] if isinstance(r,list) else r
-        for k in range(nr):
-            a=2*pi*k/nr
-            verts.append(p+float(R)*(u*cos(a)+v*sin(a)))
-            if i:
-                l=(i-1)*nr+k
-                j=(i-1)*nr+(k+1)%nr
-                faces.append((l,j,j+nr,l+nr))
-    faces.extend([tuple(reversed(range(nr))),tuple(range(len(verts)-nr,len(verts)))])
-    o=geom(g,name,verts,faces,m)
-    for f in list(o.data.polygons)[:-2]:f.use_smooth=True
-    return o
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from sg_row import pipe
 
 def ease(t):
     t=min(1,max(0,t))
