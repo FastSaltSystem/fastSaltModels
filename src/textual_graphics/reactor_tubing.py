@@ -54,7 +54,7 @@ def hollow_tube(b,name,root,points,outer,wall,material):
     return obj
 
 
-def build_absorber_tubing(b,layout,d):
+def build_absorber_tubing(b,layout,d,*,interfaces_only=False):
     t=layout.ABSORBER_TUBES;p=layout.PRESENTATION
     outer=max(t['diameters'])/2
     b.material('absorber_centre_tube','#27859F',metallic=.55,roughness=.3)
@@ -81,15 +81,22 @@ def build_absorber_tubing(b,layout,d):
                         (fan_start,0,run_height),(riser-.10,wall_y,run_height),
                         (riser,wall_y,run_height),
                         (riser,wall_y,top)]
-                tube=hollow_tube(b,f'{pair}_{side}',root,rounded_path(points,t['bend_radius']),
-                                 outer,t['wall_thickness'],f'absorber_{pair}_tube')
+                if interfaces_only:
+                    # Only the connection datums survive the bottom-feed conversion.
+                    tube=bpy.data.objects.new(root.name+f'.{pair}_{side}',None)
+                    root.users_collection[0].objects.link(tube)
+                else:
+                    tube=hollow_tube(b,f'{pair}_{side}',root,rounded_path(points,t['bend_radius']),
+                                     outer,t['wall_thickness'],f'absorber_{pair}_tube')
                 tube['pair']=pair;tube['connection_point']=(x,y,d['hot_plenum_z'])
                 tube['termination']=(riser,wall_y,top)
                 tube['stack_level']=level;tube['floor_run_height']=run_height
+                if interfaces_only:continue
                 # The tank is a solid visual envelope; provide shallow connection sockets.
                 socket=b.cylinder('tank_socket',root,outer-t['wall_thickness'],.05,
                                   (x,y,d['hot_plenum_z']-.015),None,vertices=24,bevel=0)
                 b.cut(tank,socket)
+    if interfaces_only:return
     for i in range(6):
         mounts=b.assembly(f'reactor.absorber_tube_mounts_{i+1}','Tube wall mounts',angle=i*60)
         for z in (d['hot_plenum_z']+.8,d['top_z']-.2):

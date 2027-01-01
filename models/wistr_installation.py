@@ -7,6 +7,7 @@ Z is up; plan +Y points toward the top of the source drawing.
 
 from textual_graphics.shared_coolant import ENGINEERING, coolant as shared_coolant
 
+from absorber_layout import ABSORBER_MODULES, ABSORBER_RESERVOIRS, ABSORBER_TANK_SCALE, ORIGIN_Z, ROTATION
 from reactor_building_layout import FLOOR_Z, BUILDING, ACCESS, MAINTENANCE, STACKS, CRANE, CATWALK, CATWALK_STAIRS
 
 # The earlier installation computes its own presentation heights.
@@ -42,8 +43,8 @@ REACTOR = {
     "baseline": "outputs/reactor-study",
     "preserved_baseline": "baselines/wistr-reactor-handling-2026-10-08",
     "source_commit": "working side-air/insulation revision based on 0d981f2",
-    "origin_z": -8.32,           # Well floor bottom rests on basement slab at Z=-9.1 m.
-    "rotation_degrees": 45.0,  # Coolant pairs straddle the three generator axes.
+    "origin_z": ORIGIN_Z,           # Well floor bottom rests on basement slab at Z=-9.1 m.
+    "rotation_degrees": ROTATION,  # Coolant pairs straddle the three generator axes.
     "deck_clearance": .15,     # Provisional installation clearance around the well.
 }
 COOLANT_STORAGE = {"position": (14.0, -6.5, FLOOR_Z+.90), "radius": 2.0, "height": 8.0, "support_height": .90, "insulation": .350, "cladding": .001}
@@ -95,25 +96,6 @@ PUMPS = {"count": 3, "local_position": (13.0, -6.0, FLOOR_Z + 4.51),
          **shared_coolant.pump_inputs(ENGINEERING),
          "suction_run_z": FLOOR_Z + 1.9,
          "worksheet": "../fastSalt/" + ENGINEERING["sources"]["pump"]["path"]}
-# Double tank volume with uniform linear scaling; retain the control-box size.
-ABSORBER_TANK_SCALE = 2.0 ** (1.0/3.0)
-ABSORBER_MODULES = {
-    "size": (.85,.9,1.0*ABSORBER_TANK_SCALE+1.5),
-    "tank_reference_diameter": .64, "tank_reference_height": 1.0,
-    "tank_volume_multiplier": 2.0, "tank_linear_scale": ABSORBER_TANK_SCALE,
-    "tank_diameter": .64*ABSORBER_TANK_SCALE, "tank_height": 1.0*ABSORBER_TANK_SCALE,
-    "tank_base_z": .12, "control_height": 1.5,
-}
-
-# D-038: lower deck and compact under-cover bundles; two stations per absorber.
-# New reservoirs are distinct from the module's existing tank; all sizes are draft allowances.
-ABSORBER_RESERVOIRS = {
-    "diameter": .64*ABSORBER_TANK_SCALE, "height": ABSORBER_TANK_SCALE,
-    "insulation": .10, "cladding": .001, "bottom_above_deck": .55,
-    "tank_angle_offset": 5.0, "module_angle_offset": 15.0,
-    "pipe_insulation": .05,
-}
-
 # Compact routing control points are in installation_bundles.py.
 FUEL_SERVICES = {"sector_to_tank": (6,1,2,3,4,5)}
 

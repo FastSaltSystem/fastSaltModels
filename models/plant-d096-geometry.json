@@ -70,5 +70,29 @@
     "objects": 9238,
     "scenes": 37,
     "vertices": 4512339
+  },
+  "absorber-interiors-compact": {
+    "mesh_sha256": "e99b90af2c258a4fa25f56d8051af32bf7939df0f86b74e98923632d88cb3662",
+    "meshes": 7643,
+    "modules": {
+      "10 | Installed gallery": 60,
+      "11 | Full installation": 60
+    },
+    "object_sha256": "721f2b74796ef7f8794534bf7b898030766e12c0ef338fea25cf0f0f56259b6e",
+    "objects": 9412,
+    "scenes": 37,
+    "vertices": 1983235
+  },
+  "absorber-interiors-full": {
+    "mesh_sha256": "72f2aa48d2bd9f5e1e4748f72ae1ac1932569ed959581a56d7ec55b01f863139",
+    "meshes": 7643,
+    "modules": {
+      "10 | Installed gallery": 60,
+      "11 | Full installation": 60
+    },
+    "object_sha256": "721f2b74796ef7f8794534bf7b898030766e12c0ef338fea25cf0f0f56259b6e",
+    "objects": 9412,
+    "scenes": 37,
+    "vertices": 4842099
   }
 }

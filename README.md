@@ -55,6 +55,8 @@ Build the [reactor vessel and well](docs/vessel-well.md) with `python3 scripts/r
 
 Build the [six insulation covers, lifting hardware and fixed exhaust jacket](docs/insulation-fit.md#standalone-covers) with `python3 scripts/rebuild_plant.py insulated-covers --run`. Open scene 02 to see one cover lifted or scene 05 to inspect the underside.
 
+Build the [absorber system](docs/absorber-system.md) with `python3 scripts/rebuild_plant.py absorber-system --run`. Scene 02 shows the six internal tanks and twelve reservoirs. Scene 04 isolates one tank with its paired connections.
+
 Build the [reactor building and site](docs/reactor-site.md) with `python3 scripts/rebuild_plant.py reactor-site --run`. Open scene 01 for the building interior or scene 04 for the vessel and catwalk.
 
 Build the [three coolant loops and pump row](docs/coolant-circulation.md) with `python3 scripts/rebuild_plant.py circulation --run`. This builds the pump and the six-view circulation model from source without the reactor building or gallery.

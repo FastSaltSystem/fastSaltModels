@@ -1,8 +1,10 @@
 # Absorber system geometry review
 
+For the installed geometry, see the [independent absorber system](absorber-system.md). The following review describes an earlier stage.
+
 15 October 2026. See the [P&ID and capacity assessment](../../fastSalt/design/pids/absorber-system/README.md) for D-070.
 
-The [current review scene](../outputs/absorber-review/fast-salt-absorber-review.blend) raises all six absorber tank bottoms by 0.30 m to the active-core bottom, Z = -7.27 m. Their upper boundary stays at -3.62 m. The active core remains 3.4 m high. No bottom-reflector volume is included in the absorber liquid chamber.
+The [October review scene](../outputs/absorber-review/fast-salt-absorber-review.blend) raises all six absorber tank bottoms by 0.30 m to the active-core bottom, Z = -7.27 m. Their upper boundary stays at -3.62 m. The active core remains 3.4 m high. No bottom-reflector volume is included in the absorber liquid chamber.
 
 The canonical generator in `reactor_geometry.py` now uses `core_z` for the absorber bottom. [The overlay builder](../scripts/build_absorber_review.py) applies that change to the saved complete site while preserving the earlier control-annex scene. [Checks](../outputs/absorber-review/checks.json) verify all six new bottoms and unchanged tops.
 

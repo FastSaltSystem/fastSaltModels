@@ -63,6 +63,9 @@ def check_sources(names, root):
         ({"vessel-well", "fins"}, {"fin_geometry.py"}),
         ({"vessel-well", "passages"}, {"well_geometry.py", "well_passages.py", "contoured_baffle.py"}),
         ({"insulated-covers", "covers", "collector", "reactor-site"}, {"cover_envelopes.py", "contoured_baffle.py"}),
+        ({"absorber-system", "reactor-site"}, {"absorber_interface.py", "plant_geometry.py"}),
+        ({"absorber-system", "absorbers"}, {"absorber_equipment.py", "absorber_bottom_feed.py", "absorber_maintenance.py"}),
+        ({"absorber-system", "absorber-gas"}, {"absorber_network.py"}),
         ({"baffle"}, {"contoured_baffle.py"}),
         ({"reactor-building", "clearances"}, {"support_geometry.py"}),
         ({"plant", "gallery-d096"}, {"sg_bank_geometry.py", "sg_gallery_checks.py"}),
@@ -88,6 +91,15 @@ def check_sources(names, root):
             "installation_catwalk.py", "installation_maintenance.py", "installation_stairs.py"))
     if {"vessel-well", "reactor-site"}.intersection(names):
         files.append(root / "models/vessel-crossings.json")
+    if {"installation", "absorber-system"}.intersection(names):
+        files.append(root / "models/absorber_layout.py")
+    if "absorber-system" in names:
+        files.extend(root / "models" / f for f in ("reactor_building_layout.py", "wistr_reactor.py", "wistr_air_insulation.py"))
+        files.extend(root / "src/textual_graphics" / f for f in (
+            "static_scene.py", "reactor_geometry.py", "reactor_plugs.py", "reactor_tubing.py",
+            "reactor_checks.py", "reactor_handling.py", "blender_adapter.py", "blender_detail.py",
+            "perforated.py", "installation_bundles.py", "installation_catwalk.py", "building_hardware.py",
+            "installation_clearance.py", "installation_piping.py"))
     if "insulated-covers" in names:
         files.extend(root / "models" / f for f in (
             "wistr_tgrid_cover.py", "wistr_rigid_cover.py", "wistr_insulation_cover.py",
@@ -132,7 +144,7 @@ def check_sources(names, root):
                 raise ValueError(f"Shared coolant source hash mismatch for {source}")
     for stages, sources in (
         ({"coolant-layout"}, ["design/pids/coolant-system/coolant-gallery.toml"]),
-        ({"absorbers", "absorber-gas"}, ["design/pids/absorber-system/absorber-system.toml"]),
+        ({"absorbers", "absorber-gas", "absorber-system"}, ["design/pids/absorber-system/absorber-system.toml"]),
         ({"fuel"}, ["design/pids/fuel-maintenance/pid.toml"]),
         ({"insulation", "insulated-covers"}, ["design/engineering/insulation.toml"]),
         ({"coolant-storage"}, ["design/engineering/coolant-storage.toml",
@@ -147,7 +159,7 @@ def check_sources(names, root):
 
 
 VIEWING_MODELS = {"bank", "gallery-d096", "coolant-storage", "turbine-d096", "circulation",
-                  "reactor-site", "reactor-building", "vessel-well", "insulated-covers"}
+                  "reactor-site", "reactor-building", "vessel-well", "insulated-covers", "absorber-system"}
 
 
 def products(name, detail):

@@ -81,6 +81,21 @@ def add_seat(b,root,p,label,index,angle,width,depth,hole):
         bearer.rotation_euler.z=math.radians(angle)
 
 
+def build_module(b,layout,index,i,pair,ma,support):
+    p=layout.CATWALK
+    z=p['deck_z']
+    m=b.assembly(f'equipment.absorber_module_{index}','Absorber modules',xy(p['module_radius'],ma,z),ma)
+    m['absorber_number']=i;m['pair']=pair;m['shared_support']=support
+    module=layout.ABSORBER_MODULES;w,d,h=module['size']
+    diameter=module['tank_diameter'];height=module['tank_height'];base=module['tank_base_z']
+    for side in (-1,1):b.box(f'foot_{side}',m,(.12,.65,.12),(side*.30,0,.06),'catwalk_frame')
+    v=b.cylinder('salt_vessel_envelope',m,diameter/2,height,(0,0,base+height/2),'absorber_module',vertices=40,bevel=.02*module['tank_linear_scale'])
+    v['nominal_cylindrical_volume_m3']=math.pi*(diameter/2)**2*height
+    b.box('control_enclosure',m,(w*.9,d*.9,module['control_height']),(0,0,base+height+module['control_height']/2),'absorber_module',.025)
+    b.box('front_panel',m,(.03,d*.65,.45),(-w*.46,0,base+height+.80),'panel')
+    return m
+
+
 def build_catwalk(b,layout):
     p=layout.CATWALK;z=p['deck_z']
     cfg=layout.ABSORBER_RESERVOIRS
@@ -96,15 +111,7 @@ def build_catwalk(b,layout):
         for pair,sign in [('centre',-1),('outer',1)]:
             index=(i-1)*2+(1 if sign<0 else 2)
             ma=a+sign*cfg['module_angle_offset'];ta=a+sign*cfg['tank_angle_offset']
-            m=b.assembly(f'equipment.absorber_module_{index}','Absorber modules',xy(p['module_radius'],ma,z),ma)
-            m['absorber_number']=i;m['pair']=pair;m['shared_support']=root.name
-            module=layout.ABSORBER_MODULES;w,d,h=module['size']
-            diameter=module['tank_diameter'];height=module['tank_height'];base=module['tank_base_z']
-            for side in (-1,1):b.box(f'foot_{side}',m,(.12,.65,.12),(side*.30,0,.06),'catwalk_frame')
-            v=b.cylinder('salt_vessel_envelope',m,diameter/2,height,(0,0,base+height/2),'absorber_module',vertices=40,bevel=.02*module['tank_linear_scale'])
-            v['nominal_cylindrical_volume_m3']=math.pi*(diameter/2)**2*height
-            b.box('control_enclosure',m,(w*.9,d*.9,module['control_height']),(0,0,base+height+module['control_height']/2),'absorber_module',.025)
-            b.box('front_panel',m,(.03,d*.65,.45),(-w*.46,0,base+height+.80),'panel')
+            m=build_module(b,layout,index,i,pair,ma,root.name)
             t=b.assembly(f'equipment.absorber_reservoir_{index}','Absorber reservoirs',xy(p['module_radius'],ta,z),ta)
             t['absorber_number']=i;t['pair']=pair;t['scope']='Provisional heated reservoir envelope; capacity and heater duty unverified'
             rad=cfg['diameter']/2;ht=cfg['height'];bottom=cfg['bottom_above_deck'];ins=cfg['insulation'];clad=cfg['cladding']
