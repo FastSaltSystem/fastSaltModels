@@ -47,7 +47,13 @@ def crossings(objects):
 
 def check_crossings(profiles):
     expected = json.loads(INPUT.read_text())
-    mismatch = [k for k in expected if expected[k]!=profiles[k]]
+    # Assembly collection order is independent of the cutter order stored in
+    # the reference. Compare every occurrence and all coordinates exactly.
+    def ordered(data, key):
+        if key in ('inner', 'outer'):
+            return sorted(data[key], key=lambda profile: profile['tag'])
+        return data[key]
+    mismatch = [k for k in expected if ordered(expected,k)!=ordered(profiles,k)]
     if mismatch:
         raise ValueError(f'Changed vessel interfaces: {mismatch}. Review models/vessel-crossings.json.')
 

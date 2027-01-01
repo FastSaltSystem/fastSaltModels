@@ -66,6 +66,13 @@ def check_sources(names, root):
         ({"absorber-system", "reactor-site"}, {"absorber_interface.py", "plant_geometry.py"}),
         ({"absorber-system", "absorbers"}, {"absorber_equipment.py", "absorber_bottom_feed.py", "absorber_maintenance.py"}),
         ({"absorber-system", "absorber-gas"}, {"absorber_network.py"}),
+        ({"fuel-maintenance", "reactor-site"}, {"fuel_interface.py", "plant_geometry.py"}),
+        ({"fuel-maintenance", "fuel"}, {"fuel_equipment.py", "fuel_interface.py"}),
+        ({"fuel-maintenance", "storage"}, {"fuel_tanks.py"}),
+        ({"fuel-maintenance", "pressure"}, {"fuel_mounts.py"}),
+        ({"fuel-maintenance", "catwalk", "pressure", "fuel-pairs", "tanks"}, {"fuel_gas.py"}),
+        ({"fuel-maintenance", "fuel-pairs"}, {"fuel_pairs.py"}),
+        ({"fuel-maintenance", "tanks"}, {"fuel_tank_air.py", "compact_tanks.py", "tall_tanks.py"}),
         ({"baffle"}, {"contoured_baffle.py"}),
         ({"reactor-building", "clearances"}, {"support_geometry.py"}),
         ({"plant", "gallery-d096"}, {"sg_bank_geometry.py", "sg_gallery_checks.py"}),
@@ -93,6 +100,12 @@ def check_sources(names, root):
         files.append(root / "models/vessel-crossings.json")
     if {"installation", "absorber-system"}.intersection(names):
         files.append(root / "models/absorber_layout.py")
+    if "fuel-maintenance" in names:
+        files.extend(root / "models" / f for f in (
+            "reactor_building_layout.py", "absorber_layout.py", "wistr_site.py", "wistr_reactor.py", "wistr_air_insulation.py"))
+        files.extend(root / "src/textual_graphics" / f for f in (
+            "static_scene.py", "blender_adapter.py", "blender_detail.py", "site_salt_distribution.py",
+            "perforated.py", "installation_bundles.py", "installation_clearance.py", "installation_piping.py"))
     if "absorber-system" in names:
         files.extend(root / "models" / f for f in ("reactor_building_layout.py", "wistr_reactor.py", "wistr_air_insulation.py"))
         files.extend(root / "src/textual_graphics" / f for f in (
@@ -145,7 +158,7 @@ def check_sources(names, root):
     for stages, sources in (
         ({"coolant-layout"}, ["design/pids/coolant-system/coolant-gallery.toml"]),
         ({"absorbers", "absorber-gas", "absorber-system"}, ["design/pids/absorber-system/absorber-system.toml"]),
-        ({"fuel"}, ["design/pids/fuel-maintenance/pid.toml"]),
+        ({"fuel", "fuel-maintenance"}, ["design/pids/fuel-maintenance/pid.toml"]),
         ({"insulation", "insulated-covers"}, ["design/engineering/insulation.toml"]),
         ({"coolant-storage"}, ["design/engineering/coolant-storage.toml",
                                "calculations/reactor/coolant-inventory-results.json"]),
@@ -159,7 +172,7 @@ def check_sources(names, root):
 
 
 VIEWING_MODELS = {"bank", "gallery-d096", "coolant-storage", "turbine-d096", "circulation",
-                  "reactor-site", "reactor-building", "vessel-well", "insulated-covers", "absorber-system"}
+                  "reactor-site", "reactor-building", "vessel-well", "insulated-covers", "absorber-system", "fuel-maintenance"}
 
 
 def products(name, detail):

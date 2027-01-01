@@ -14,6 +14,7 @@ sys.path[:0] = [str(ROOT/'scripts'), str(ROOT/'src')]
 from textual_graphics.blender_detail import add_detail_argument, save_model
 from cover_envelopes import hook_bounds
 import absorber_interface as absorber
+import fuel_interface as fuel
 from storage_installation import SITE, append_groups
 from vessel_interface import GROUPS as VESSEL, category as vessel_category, crossings, check_crossings
 from building_interface import ACCESS, EXHAUST, INLET, STRUCTURE
@@ -86,7 +87,7 @@ excluded=(*ACCESS, 'Insulation ', 'reactor.insulation_', 'equipment.steam_genera
 for o in list(src.objects):
     if o.type!='MESH':continue
     n=o.name
-    if vessel_category(n) or absorber.category(n):continue
+    if vessel_category(n) or absorber.category(n) or fuel.category(n):continue
     if n.startswith(excluded) or (n.startswith('coolant.pid.symbols.') and '-10' in n):continue
     copy_world(react,o)
 sc = D.scenes.new('Site work')
@@ -246,6 +247,22 @@ D.batch_remove(ids=absorber_groups)
 D.orphans_purge(do_recursive=True)
 bpy.context.view_layer.update()
 assert sum(bool(absorber.category(o.name)) for o in react.objects)==850
+# Use the independent tank and service geometry. The site owns the penetrations.
+finishes = {m.name: m for m in D.materials}
+fuel_groups = append_groups(inputs/fuel.INPUT, list(fuel.GROUPS.values()))
+for collection in fuel_groups:
+    for ob in collection.objects:
+        react.objects.link(ob)
+        # The gallery adds a rail palette ahead of the two site finishes.
+        # Keep the stack rail separate from the equipment feet and saddles.
+        installed = ob.pop('fuel_finish')
+        label = {'rail.001':'rail', 'rail.002':'rail.001'}.get(installed, installed)
+        if label in finishes:
+            ob.active_material = finishes[label]
+D.batch_remove(ids=fuel_groups)
+D.orphans_purge(do_recursive=True)
+bpy.context.view_layer.update()
+assert sum(bool(fuel.category(o.name)) for o in react.objects)==1093
 # Reject stale footprints when attached equipment or services have moved.
 check_crossings(crossings(react.objects))
 counts = {g.name: len(g.objects) for g in groups}
