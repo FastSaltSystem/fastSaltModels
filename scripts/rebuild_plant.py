@@ -52,6 +52,7 @@ def check_sources(names, root):
     files = []
     scripts = {STEPS[name].script for name in names}
     for stages, helpers in (
+        ({"install-gallery", "banks"}, {"storage_installation.py"}),
         ({"plant", "gallery-d096"}, {"sg_bank_geometry.py", "sg_gallery_checks.py"}),
         ({"gallery-d096"}, {"sg_gallery_frame.py", "sg_gallery_air.py", "sg_gallery_services.py",
                             "sg_gallery_views.py", "sg_row.py", "sg_components.py", "sg_dimensions.py"}),
@@ -98,7 +99,7 @@ def check_sources(names, root):
 
 
 def products(name, detail):
-    if name in {"bank", "gallery-d096"} and detail == "compact":
+    if name in {"bank", "gallery-d096", "coolant-storage"} and detail == "compact":
         yield ROOT / "outputs" / STEPS[name].products[0].replace("-full.blend", ".blend")
     for f in STEPS[name].products:
         if name == "plant" and detail == "full" and f.endswith(".blend"):
@@ -108,7 +109,7 @@ def products(name, detail):
 
 def arguments(name, detail):
     args = list(STEPS[name].args)
-    if name in {"plant", "bank", "gallery-d096"}:
+    if name in {"plant", "bank", "gallery-d096", "coolant-storage"}:
         args.extend(["--detail", detail])
     return args
 
@@ -137,7 +138,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("target", nargs="?", default="plant", help="Stage name, default plant")
     parser.add_argument("--from", dest="start", help="Reuse prerequisites and rebuild from this stage")
-    parser.add_argument("--detail", choices=["full", "compact"], default="compact", help="Bank, gallery and plant views")
+    parser.add_argument("--detail", choices=["full", "compact"], default="compact", help="Storage, bank, gallery and plant views")
     parser.add_argument("--blender", default=shutil.which("blender") or "/Applications/Blender.app/Contents/MacOS/Blender")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--run", action="store_true", help="Regenerate outputs in the current checkout")

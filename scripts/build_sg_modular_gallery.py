@@ -11,7 +11,7 @@ src=Path(__file__).resolve().parents[1]/'outputs'
 quick='--quick' in sys.argv
 out=src/('sg-modular-gallery-quick' if quick else 'sg-modular-gallery')
 out.mkdir(exist_ok=True)
-bpy.ops.wm.open_mainfile(filepath=str(src/'coolant-storage/WISTR-coolant-storage.blend'),load_ui=False)
+bpy.ops.wm.open_mainfile(filepath=str(src/'sg-wool-panels/WISTR-wool-panels.blend'),load_ui=False)
 win=bpy.context.window
 def col(name):
     return bpy.data.collections[name]
@@ -93,8 +93,8 @@ def ease(t):
     t=min(1,max(0,t))
     return t*t*(3-2*t)
 
-context=list(next(sc for sc in bpy.data.scenes if sc.name.startswith('05 TK-401')).collection.children)
-context=context[context.index(col('Current vessel, well, catwalk and fixed services')):]
+from storage_installation import site_with_storage
+context,exterior=site_with_storage(src)
 deck,plenum=[col('Annex | '+k) for k in ('deck and access','shared air plenum')]
 inlet=[plenum,col('SG air | Three supply fans'),col('SG air | South louvres')]
 ducts=[col('Air | '+k) for k in ('six collectors','three trunks','seams and sleeve trims','three tapered adapters')]
@@ -103,7 +103,7 @@ loops=[col('Loop '+k+' | new connections') for k in 'ABC']
 salt=loops+[col('Circulation pumps | existing locations')]
 trunk=col('Pipes | steam and feedwater')
 common=col('Coolant gas | H-401')
-crane,walls=append('sg-wool-panels/WISTR-wool-panels.blend','Gallery | overhead crane and columns','Gallery | walls and roof')
+crane,walls=col('Gallery | overhead crane and columns'),col('Gallery | walls and roof')
 hall,hull=append('sg-gallery-counterflow/WISTR-gallery-counterflow.blend','Turbine hall | machinery and piping','Site | turbine exterior')
 panels,=append('sg-ten/WISTR-ten-module.blend','K | Removable side panel envelopes')
 bank,portal=append('sg-upper-tees/WISTR-upper-tees.blend','X2 | Generator with headers and covers','J | Three braced bays across A and B')
@@ -378,7 +378,7 @@ view('08 | Deck openings','deck',[deck]+under+[sites[5],bottom[5]],(-46,-16,-7),
 view('09 | Inlets and exhaust','air',inlet+ducts+stack+under+[deck,cases[0],cases[5]],(-39,1,11),(.88,-.42,.38),85,1650)
 view('10 | Crane and ducts','crane',installed+[crane],(-38,0,5.8),(.45,-1,.42),76,1680)
 view('11 | Whole plant','plant',installed+stack+context+[hall],(-44,1,1),(-.24,-1,.61),174)
-view('12 | Gallery exterior','outside',installed+stack+context+[hall,crane,hull,walls,col('Exterior | reactor shell and dome'),col('Silo | roof')],(-44,1,2),(-.2,-1,.7),174)
+view('12 | Gallery exterior','outside',installed+stack+context+[hall,crane,hull,walls]+exterior,(-44,1,2),(-.2,-1,.7),174)
 
 win.scene=shots[0][0]
 for sc in list(bpy.data.scenes):

@@ -1,12 +1,35 @@
-# Coolant storage tank — provisional fit study
+# Coolant preparation and storage
 
-## Current six-generator gallery
+## Standalone TK-401 model
 
 The [inventory calculation](../../fastSalt/calculations/reactor/coolant-inventory-check.md) gives a working requirement of 1,216.3 m³. The bare 11.5 m × 16 m TK-401 provides 1,227.9 m³, leaving 11.6 m³ after the 10% allowance. Its 12.202 m insulated envelope sits at (20.35, 20.70) m with the same bottom and roof elevations. The curved enclosure grows to 7.55 m inside radius, retaining the shared west wall and the north receiving opening. J-401 remains 0.20 m above the slab.
 
-The inventory section uses the modular calculation. The surrounding site in this standalone file retains earlier equipment. Use the [installed model](gallery-pumps.md) for current routing.
+Run from `fastSaltModels` with Blender 5.2 and a sibling `fastSalt` checkout.
 
-Run Blender in background with `--python scripts/build_coolant_storage.py` after generating the insulated gallery, the earlier counterflow plant context and the sibling fastSalt inventory results. Open `outputs/coolant-storage/WISTR-coolant-storage.blend`. The open silo, plan, inventory section, lower connections, gallery overview, closed silo and bare vessel are separate scenes. In the section, grey shows the heel, teal the 890 K charge, orange the inventory allowance, pale green the surplus and the unfilled upper portion the gas space. Floor service connections end at the preparation interface and the gas route ends at the H-401 tee. Routing and wall penetrations are schematic. The checks cover tank clearances and support footprints, with no qualification of supports or maintenance access.
+```sh
+python3 scripts/rebuild_plant.py coolant-storage --check
+python3 scripts/rebuild_plant.py coolant-storage --run
+```
+
+Open [the Compact model](../outputs/coolant-storage-standalone/WISTR-coolant-storage.blend) or [the layout report](../outputs/coolant-storage-standalone/layout.json). The builder reads [tank dimensions](../../fastSalt/design/engineering/coolant-storage.toml) and [inventory results](../../fastSalt/calculations/reactor/coolant-inventory-results.json) directly. No previous Blender file is needed. The full-detail installation input sits beside the viewing file. For seven optional images run `blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P scripts/build_coolant_storage.py`.
+
+| Scene | Contents |
+| --- | --- |
+| 01 and 02 | Open silo and plan of the attached preparation room |
+| 03 | Inventory section with heel, 890 K charge, allowance, surplus and gas space |
+| 04 | Transfer pump, low point, pipe routes and preparation tie |
+| 05 and 06 | Preparation room and receiving opening, then the enclosed unit with roofs |
+| 07 | Bare tank with supports and local services |
+
+The model uses site coordinates. The reactor drum forms part of the enclosure when installed. Its 21 m radius and the shared west wall define the fit checks even when the building is absent. Preparation is represented by the room, receiving access and B-401 tie. Floor connections end at the local pump and preparation interface. The gas route ends at the H-401 tee. Site runs and external buildings belong to the installation. The layout and support footprint checks do not qualify routing, wall penetrations, supports or maintenance access.
+
+[Installation](../scripts/storage_installation.py) imports seven named collections from the full file. Only the standalone model includes the bare vessel and inventory section. Compare against an existing installed D-096 file or the earlier storage study with
+
+```sh
+blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P scripts/check_coolant_storage.py -- outputs/sg-gallery-d096/WISTR-gallery-D096-full.blend
+```
+
+The [comparison](../scripts/check_coolant_storage.py) checks names, transforms, mesh vertices and faces, curve points and radii, bevels and material colors. A comparison with the earlier study matched all 119 objects in ten collections. The plant comparison matched all 111 installed objects, including the local connections. The layout report remained identical. Use scene 11 of the [integrated plant](sg-gallery-d096.md) for the surrounding buildings.
 
 ## Earlier compact fit studies
 

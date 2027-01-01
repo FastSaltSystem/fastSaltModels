@@ -1,5 +1,5 @@
 """Build dependencies for the D-096 plant. Paths are relative to outputs/.
-Each step owns its products. The module, bank, gallery and plant targets each have a viewing model.
+Each step owns its products. The storage, module, bank, gallery and plant targets each have a viewing model.
 """
 from dataclasses import dataclass
 
@@ -125,8 +125,11 @@ step("bank", "build_sg_bank", "sg-bank-d096/WISTR-bank-D096-full.blend",
 group = "Independent gallery"
 step("gallery-d096", "build_sg_gallery_standalone", "sg-gallery-standalone/WISTR-standalone-gallery-full.blend",
      "bank bundles", "--build-only", "checks.json frame-checks.json")
+group = "Coolant preparation and storage"
+step("coolant-storage", "build_coolant_storage", "coolant-storage-standalone/WISTR-coolant-storage-full.blend",
+     args="--build-only", reports="layout.json")
+
 group = "Gallery installation"
-step("coolant-storage", "build_coolant_storage", "coolant-storage/WISTR-coolant-storage.blend", "panels counterflow")
 step("install-gallery", "install_sg_gallery", "sg-installed/WISTR-installed-gallery.blend",
      "gallery-d096 coolant-storage counterflow")
 

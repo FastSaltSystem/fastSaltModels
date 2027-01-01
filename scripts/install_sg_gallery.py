@@ -1,20 +1,28 @@
 """Join the independent D-096 gallery to the plant at the coolant and turbine headers."""
 from pathlib import Path
+import sys
 import bpy
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from storage_installation import append_groups, site_with_storage
 
 src=Path(__file__).resolve().parents[1]/'outputs'
 dest=src/'sg-installed'
 dest.mkdir(exist_ok=True)
 D=bpy.data
+bpy.ops.wm.read_factory_settings(use_empty=True)
 win=bpy.context.window
-bpy.ops.wm.open_mainfile(filepath=str(src/'coolant-storage/WISTR-coolant-storage.blend'),load_ui=False)
-old=next(sc for sc in D.scenes if sc.name.startswith('05 TK-401'))
-context=list(old.collection.children)
-context=context[context.index(D.collections['Current vessel, well, catwalk and fixed services']):]
-context.extend([D.collections['Exterior | reactor shell and dome'],D.collections['Silo | roof']])
-pumps=D.collections['Circulation pumps | existing locations']
-loops=[D.collections['Loop '+k+' | new connections'] for k in 'ABC']
-trunk=D.collections['Pipes | steam and feedwater']
+source=src/'sg-gallery-counterflow/WISTR-gallery-counterflow.blend'
+pumps,trunk,*loops=append_groups(source, ['Circulation pumps | existing locations',
+                                        'Pipes | steam and feedwater',
+                                        *['Loop '+k+' | new connections' for k in 'ABC']])
+context,exterior=site_with_storage(src)
+context.extend(exterior)
+# The older panel file reserved "Frame" for the turbine. Keep its material
+# identifiers stable now that the panel study is absent from this build.
+cut_frame=D.objects['Cut edge'].active_material
+if cut_frame.name=='Frame':
+    cut_frame.name='Frame.001'
 # Keep site pipe runs only. The gallery owns the collectors and branch pipes.
 for c in loops:
     for ob in list(c.objects):
@@ -32,9 +40,7 @@ for c in context+[pumps,trunk,*loops]:
 for sc in list(D.scenes):
     if sc!=temp:D.scenes.remove(sc)
 D.orphans_purge(do_recursive=True)
-with D.libraries.load(str(src/'sg-gallery-counterflow/WISTR-gallery-counterflow.blend')) as (_,add):
-    add.collections=['Turbine hall | machinery and piping','Site | turbine exterior']
-context.extend(add.collections)
+context.extend(append_groups(source, ["Turbine hall | machinery and piping", "Site | turbine exterior"]))
 with D.libraries.load(str(src/'sg-gallery-standalone/WISTR-standalone-gallery-full.blend')) as (lib,add):
     add.scenes=[s for s in lib.scenes if int(s[:2])<=15]
 assert len(add.scenes)==15

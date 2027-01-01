@@ -1,34 +1,34 @@
-"""TK-401 replacement for the insulated counterflow gallery, in metres."""
-import bpy, math, json, tomllib, sys
+"""Standalone coolant preparation room, TK-401, silo and local connections in site coordinates (m)."""
+import argparse, bpy, math, json, tomllib, sys
 from math import pi, cos, sin
 from mathutils import Vector
 from pathlib import Path
 root=Path(__file__).resolve().parents[1]
 src=root/'outputs'
 hub=root.parent/'fastSalt'
-out=src/'coolant-storage'
-out.mkdir(exist_ok=True)
+out=src/'coolant-storage-standalone'
+sys.path.insert(0, str(root/'src'))
+from textual_graphics.blender_detail import add_detail_argument, save_model
+
+parser=argparse.ArgumentParser(description=__doc__)
+mode=parser.add_mutually_exclusive_group()
+mode.add_argument('--build-only', action='store_true', help='Save models and layout without rendering')
+mode.add_argument('--quick', action='store_true', help='Render small previews only')
+add_detail_argument(parser)
+args=parser.parse_args(sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else [])
+out.mkdir(parents=True,exist_ok=True)
 spec=tomllib.loads((hub/'design/engineering/coolant-storage.toml').read_text())
 tank=spec['equipment']['TK-401']
 report=json.loads((hub/'calculations/reactor/coolant-inventory-results.json').read_text())
 v=report['hurmet_checks']
 D=tank['bare_diameter_m']
 H=tank['bare_height_m']
-R=D/2+tank['radial_insulation_m']+tank['cladding_m']
+jacket=tank['radial_insulation_m']+tank['cladding_m']
+R=D/2+jacket
 assert abs(2*R-v['OutsideDiameter'])<1e-5 and H==report['inputs']['TankHeight']['value']
 assert v['TankWorking']>=v['RequiredWorking']
-bpy.ops.wm.open_mainfile(filepath=str(src/'sg-wool-panels/WISTR-wool-panels.blend'),load_ui=False)
+bpy.ops.wm.read_factory_settings(use_empty=True)
 win=bpy.context.window
-gallery=list(bpy.data.scenes['05   Gallery | installed'].collection.children)
-names=['Current vessel, well, catwalk and fixed services','Reactor | cut wall',
-       'North services and control annex','Air | south intake and northwest stack',
-       'Access | southeast stair and bridge','Exterior | reactor shell and dome']
-with bpy.data.libraries.load(str(src/'sg-gallery-counterflow/WISTR-gallery-counterflow.blend'),link=False) as (a,b):
-    b.collections=names.copy()
-react,cut,north,air,stair,exterior=b.collections
-for o in list(north.objects):
-    if o.name.startswith(('site.coolant_','site.control_annex.')):
-        north.objects.unlink(o)
 def group(n):
     return bpy.data.collections.new(n)
 def mat(label,hexcode):
@@ -156,7 +156,7 @@ block(bay,'Entry apron',east-.04,east+2.2,y-1.1,y+1.1,F-.12,F,slate)
 bare=disk(steel,'TK-401 | bare cylinder',D/2,base,top,silver)
 bare['working_volume_m3']=v['TankWorking']
 bare['hot_charge_m3']=v['FullDrainHot']
-disk(body,'TK-401 | insulated envelope',R,base-.351,top+.351,blue)
+disk(body,'TK-401 | insulated envelope',R,base-jacket,top+jacket,blue)
 for i in range(11):
     h=base+H*i/10
     ring(body,'Retaining band',R-.01,R+.055,h-.047,h+.047,edge)
@@ -228,28 +228,19 @@ for j in range(12):
             assert (start.lerp(end,max(0,min(f,1)))-foot).length>.34+.075
 assert min(value for key,value in checks.items() if 'clearance' in key or 'roof' in key)>.60
 (out/'layout.json').write_text(json.dumps(checks,indent=2)+'\n')
-context=[react,cut,north,air,stair]
 unit=[bay,prep,body,up,services]
-view('01 TK-401 | open silo','silo',context+unit+[exterior],(x,y,-.1),(1,-.43,.41),36,1640,1940)
-view('02 TK-401 | plan','plan',context+unit+[shell],(14,17,0),(0,0,1),51,1800,1860)
+view('01 TK-401 | open silo','silo',unit,(x,y+3,-.1),(1,-.43,.41),36,1640,1940)
+view('02 TK-401 | plan','plan',unit+[shell],(x,26,0),(0,0,1),34,1800,1860)
 view('03 TK-401 | inventory','volume',[inside,partial],(x,y,-.20),(0,-1,.17),22,1750,1400)
-view('04 TK-401 | connections','connections',[services],(x,y+1,F+.8),(.81,-.38,1.32),23)
-view('05 TK-401 | gallery and reactor','site',gallery+context+unit+[shell],(-12,5,6),(.54,-1,.81),130,1480,2200)
-view('06 TK-401 | closed silo','closed',context+unit+[shell,lid,exterior],(16,16,1),(1,-.14,.55),60)
+view('04 TK-401 | connections','connections',[services],(x,y+1,F+.8),(.81,-.38,1.32),24)
+view('05 TK-401 | preparation and storage','preparation',unit+[shell],(x,26,-.7),(-.52,1,.82),47,1480,1900)
+view('06 TK-401 | closed silo','closed',unit+[shell,lid],(x,26,-.7),(1,.56,.55),51)
 view('07 TK-401 | bare vessel','bare',[steel,services,up],(x,y,-.20),(1,-.5,.42),36,1680,1800)
+win.scene=shots[0][0]
 for sc in list(bpy.data.scenes):
     if sc not in [q for q,_ in shots]:bpy.data.scenes.remove(sc)
-win.scene=shots[0][0]
 bpy.data.orphans_purge(do_recursive=True)
-quick='--quick' in sys.argv
-for sc,key in shots:
-
-    if quick:sc.render.resolution_percentage=32;sc.display.render_aa='FXAA'
-    win.scene=sc
-    sc.render.filepath=str(out/(key+'.png'))
-    bpy.ops.render.render(write_still=True)
-    sc.render.filepath='//'+key+'.png'
-win.scene=shots[0][0]
+assert not bpy.data.libraries and len(bpy.data.scenes)==7
 for a in bpy.context.screen.areas:
     if a.type=='VIEW_3D':
         sp=a.spaces.active;sp.overlay.show_overlays=False;sp.clip_end=600;sp.use_local_camera=False
@@ -257,6 +248,14 @@ for a in bpy.context.screen.areas:
         sp.region_3d.view_location=(x,y,-.1);sp.region_3d.view_distance=34
         sp.region_3d.view_rotation=win.scene.camera.rotation_euler.to_quaternion()
         sp.region_3d.view_camera_zoom=0;sp.region_3d.view_perspective='CAMERA'
-if not quick:
+if not args.quick:
     bpy.context.preferences.filepaths.save_version=0
-    bpy.ops.wm.save_as_mainfile(filepath=str(out/'WISTR-coolant-storage.blend'),compress=True)
+    save_model(out/'WISTR-coolant-storage.blend', args.detail, intermediate=True)
+if not args.build_only:
+    for sc,key in shots:
+        if args.quick:
+            sc.render.resolution_percentage=32
+            sc.display.render_aa='FXAA'
+        win.scene=sc
+        sc.render.filepath=str(out/(key+'.png'))
+        bpy.ops.render.render(write_still=True)

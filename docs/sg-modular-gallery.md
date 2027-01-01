@@ -36,7 +36,7 @@ The 1.20 m gap is the panel-to-panel dimension. It does not establish a clear wo
 
 ## Rebuild
 
-Use Blender 5.2 from the repository root with the full local outputs of `build_gallery_counterflow.py`, `build_sg_wool_panels.py`, `build_coolant_storage.py`, `build_sg_ten.py` and `build_sg_upper_tees.py` available. The saved assembly embeds the imported collections.
+Use Blender 5.2 from the repository root with the full local outputs of `build_gallery_counterflow.py`, `build_sg_wool_panels.py`, `build_coolant_storage.py`, `build_sg_ten.py` and `build_sg_upper_tees.py` available. This historical study opens the panel model and imports the current TK-401 collections from the full `coolant-storage` output. The saved assembly embeds the imported collections.
 
 ```sh
 blender --background --factory-startup --disable-autoexec --python-exit-code 1 -P scripts/build_sg_modular_gallery.py
