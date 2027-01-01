@@ -52,6 +52,8 @@ def check_sources(names, root):
     files = []
     scripts = {STEPS[name].script for name in names}
     for stages, helpers in (
+        ({"turbine", "turbine-d096"}, {"site_envelope.py", "turbine_equipment.py", "turbine_pipe_geometry.py"}),
+        ({"turbine-d096", "gallery-d096", "install-gallery"}, {"turbine_interface.py", "plant_geometry.py"}),
         ({"install-gallery", "banks"}, {"storage_installation.py"}),
         ({"plant", "gallery-d096"}, {"sg_bank_geometry.py", "sg_gallery_checks.py"}),
         ({"gallery-d096"}, {"sg_gallery_frame.py", "sg_gallery_air.py", "sg_gallery_services.py",
@@ -65,11 +67,16 @@ def check_sources(names, root):
     ):
         if stages.intersection(names):
             scripts.update(helpers)
+    if "sg_components.py" in scripts:
+        scripts.add("plant_geometry.py")
     for filename in sorted(scripts):
         script = root / "scripts" / filename
         if not script.is_file():
             raise FileNotFoundError(script)
         compile(script.read_bytes(), str(script), "exec")
+    if {"turbine", "turbine-d096"}.intersection(names):
+        files.extend(root / "models" / f for f in ("turbine-layout.json", "wistr_site.py", "turbine_piping.py"))
+        files.append(hub / "calculations/power-cycle/motor-equipment-sizing.json")
     if "reactor" in names:
         files.extend(root / "references" / f for f in (
             "wistr-reactor-1.svg", "fourbar-retract.svg", "sectors-with-regions.jpg"))
@@ -99,7 +106,7 @@ def check_sources(names, root):
 
 
 def products(name, detail):
-    if name in {"bank", "gallery-d096", "coolant-storage"} and detail == "compact":
+    if name in {"bank", "gallery-d096", "coolant-storage", "turbine-d096"} and detail == "compact":
         yield ROOT / "outputs" / STEPS[name].products[0].replace("-full.blend", ".blend")
     for f in STEPS[name].products:
         if name == "plant" and detail == "full" and f.endswith(".blend"):
@@ -109,7 +116,7 @@ def products(name, detail):
 
 def arguments(name, detail):
     args = list(STEPS[name].args)
-    if name in {"plant", "bank", "gallery-d096", "coolant-storage"}:
+    if name in {"plant", "bank", "gallery-d096", "coolant-storage", "turbine-d096"}:
         args.extend(["--detail", detail])
     return args
 

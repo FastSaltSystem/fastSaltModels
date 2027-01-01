@@ -1,45 +1,12 @@
 """Header branches and interfaces for the six generators."""
 import math
 from math import sin,cos,pi,sqrt
-from mathutils import Vector, Matrix
+from mathutils import Vector
+from turbine_interface import smooth, sweep, STEAM_HEADER, WATER_HEADER
 from sg_components import group, geom, mat
 
 import numpy as np
 from sg_row import pipe
-
-def smooth(pts,r):
-    pts=[Vector(p) for p in pts]
-    path=[pts[0]]
-    for idx,(a,b,c) in enumerate(zip(pts,pts[1:],pts[2:])):
-        u=(b-a).normalized();v=(c-b).normalized()
-        angle=u.angle(v)
-        if angle<.001:continue
-        turn=r
-        t=min(turn*math.tan(angle/2),(.93 if idx==0 else .485)*(a-b).length,(.93 if idx==len(pts)-3 else .485)*(b-c).length)
-        axis=u.cross(v).normalized()
-        centre=b-t*u+axis.cross(u)*t/math.tan(angle/2)
-        start=b-t*u-centre
-        count=max(5,round(angle*13))
-        path.extend(centre+Matrix.Rotation(angle*j/count,3,axis)@start for j in range(count+1))
-    path.append(pts[-1])
-    return path
-def sweep(c,n,path,r,m,N=40,cap=True):
-    verts=[];faces=[]
-    for i,p in enumerate(path):
-        f=(path[i+1]-p).normalized() if i<len(path)-1 else (p-path[i-1]).normalized()
-        if i:f=(f+(p-path[i-1]).normalized()).normalized()
-        if i==0:x=f.orthogonal().normalized()
-        else:x=prev.rotation_difference(f)@x
-        y=f.cross(x).normalized();prev=f
-        radius=r if not callable(r) else r(i,p)
-        verts.extend(p+radius*(x*cos(j*2*pi/N)+y*sin(j*2*pi/N)) for j in range(N))
-        if i:
-            k=i*N
-            faces.extend((k+j-N,k+(j+1)%N-N,k+(j+1)%N,k+j) for j in range(N))
-    if cap:faces.extend([tuple(reversed(range(N))),tuple(range(len(verts)-N,len(verts)))])
-    o=geom(c,n,verts,faces,m)
-    for p in o.data.polygons:p.use_smooth=len(p.vertices)==4
-    return o
 
 def ease(t):
     t=min(1,max(0,t))
@@ -59,8 +26,9 @@ def headers():
     line(common,'H-401 | gallery interface',(x,-17.25,z),(x,17.25,z),.025,mat('Gas','178369'))
     for y in (-17.25,17.25):
         line(common,'H-401 | continuation',(x,y-.009,z),(x,y+.009,z),.047,edge)
-    line(trunk,'Steam cross header',(-54.542,-15.82,2.65),(-54.542,17.28,2.65),.9075,purple,48)
-    line(trunk,'Water cross header',(-56.032,-17.28,-5.45),(-56.032,15.82,-5.45),.620,water,48)
+    for label, (hx, hz, radius, span), finish in (
+            ('Steam', STEAM_HEADER, purple), ('Water', WATER_HEADER, water)):
+        line(trunk, label+' cross header', (hx, span[0], hz), (hx, span[1], hz), radius, finish, 48)
     loops=[]
     for k,hot,cold in [('A',(8.81,17.75),(6.2202,14.55)),('B',(-3.23,4.95),(-4.95,1.75)),
                        ('C',(-14.55,-7.85),(-17.75,-6.2202))]:
@@ -76,11 +44,12 @@ def takeoffs(tag,y,west,trunk,racks):
     for sign,service,R,r in [(1,'steam',.6775,.335),(-1,'water',.4375,.255)]:
         m=trunk.objects[service.capitalize()+' cross header'].active_material
         Y=y+sign*.73
+        x, z = (STEAM_HEADER if sign == 1 else WATER_HEADER)[:2]
         a=(-52.8792,Y,-5.45)
         if sign==1:
-            sweep(trunk,tag+' steam',smooth([a,(-54.542,Y,-5.45),(-54.542,Y,2.65)],1.18),R,m,48)
+            sweep(trunk,tag+' steam',smooth([a,(x,Y,a[2]),(x,Y,z)],1.18),R,m,48)
         else:
-            line(trunk,tag+' water',a,(-56.032,Y,-5.45),R,m,48)
+            line(trunk,tag+' water',a,(x,Y,z),R,m,48)
         pts=[]
         radii=[]
         # Two tangent reverse arcs keep the jacket clear of the floor.

@@ -1,10 +1,35 @@
-# Turbine equipment detail draft
+# Turbine equipment
+
+## Standalone D-096 turbine plant
+
+Run the following from fastSaltModels with the fastSalt checkout beside it.
+
+```sh
+python3 scripts/rebuild_plant.py turbine-d096 --check
+python3 scripts/rebuild_plant.py turbine-d096 --run
+```
+
+Open [WISTR-turbine-D096.blend](../outputs/turbine-d096/WISTR-turbine-D096.blend). Scenes 01–06 show the open hall, plan, shaft trains and upper equipment, floor equipment, piping and exterior. To also render the six PNG views, run the [builder](../scripts/build_turbine_plant.py) directly in Blender without `--build-only`. The installation imports the separate full-detail file. Both models retain the same pipe detail for this subsystem.
+
+The [layout](../models/turbine-layout.json) and [piping model](../models/turbine_piping.py) use hall coordinates. The builder applies the two existing westward moves of 4.4772 m and 17.182 m to reach D-096. The east wall is at X = −57.6592 m. The turbine owns the main steam and feedwater runs through this wall up to the gallery cross-header axes. The gallery owns both cross headers and the generator branches. Each installation checks the two runs against the turbine terminals and gallery axes, including the jacket radii.
+
+The [check report](../outputs/turbine-d096/checks.json) records both source hashes, equipment, shaft connections, pipe checks and interfaces. The HP4 run has 4.70 m of clearance within the 5 m cross-aisle reservation. D-096 shows a solid wall at the control-annex vestibule. Its old Boolean modifier had no cutting object, so the standalone model preserves the wall and omits that inactive modifier. The separate steam and feedwater opening remains in place.
+
+To compare with the preserved December checkpoint, run
+
+```sh
+blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P scripts/check_turbine_plant.py -- outputs/turbine-d096/WISTR-turbine-D096-full.blend baselines/sg-gallery-d096-2026-12-31/WISTR-gallery-D096.blend
+```
+
+The [comparison](../scripts/check_turbine_plant.py) matched 852 hall objects, nine exterior objects and two mains. It checks named collection contents, transforms, mesh vertices and faces, curve points and radii, bevels and material appearance. Five cutaway trim pieces use the material name `Frame` where the December scene used `Frame.002`. Their appearance is unchanged. The [installed model checks](plant-rebuild.md#independent-turbine-verification) cover both Compact and Full. These checks establish visual and geometric agreement only.
+
+## Original site study
 
 12 October 2026. The turbine hall now has illustrative machinery exteriors in place of opaque equipment boxes. The existing 60 × 40 × 28 m hall, equipment reservations, cycle sizing and pipe terminal coordinates are retained. This is a visual definition for review and presentation, not supplier or fabrication geometry.
 
 Accepted checkpoint: [12 October turbine equipment baseline](../baselines/turbine-equipment-2026-10-12/), preserved separately from working outputs.
 
-## Current views
+### Original site views
 
 - [Machinery and main piping](../outputs/site-45-bends/site-turbine-machinery.png)
 - [Turbine and generator trains](../outputs/site-45-bends/turbine-trains-detail.png)
@@ -26,7 +51,7 @@ The train and ground-equipment views omit external piping to expose the casings.
 | Three condensers | Shells, water boxes, access covers, hotwells, stiffeners and feet |
 | Two deaerator/storage reservations | Horizontal drums, end covers, jacket bands and saddles; deaerator internals remain unspecified |
 
-The electrical annex remains a building reservation. Each equipment item has a hidden wireframe reservation in the **Turbine equipment reservations** collection. Show this collection to compare exterior detail with the original space allowance.
+The electrical annex remains a building reservation. In the original site file each equipment item has a hidden wireframe reservation in the **Turbine equipment reservations** collection. Show this collection to compare exterior detail with the original space allowance.
 
 Both turbine-generator shaft trains share a provisional shaft elevation of 15.2 m above the hall floor. Five guarded couplings bridge the existing gaps between adjacent machines. This elevation and the modeled coupling dimensions are visual allowances, not a rotor-dynamics or alignment design.
 

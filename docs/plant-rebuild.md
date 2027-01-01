@@ -22,10 +22,17 @@ The [Python build map](../models/plant_build.py) groups the current construction
 | Steam generator modules | `five`, `upper`, `lower`, `module`, `bank` | Independent D-096 module and ten-module bank. The earlier `ten` is retained for comparison. |
 | Independent gallery | `gallery-d096` | Six preferred banks, gallery equipment and building. No site input. |
 | Coolant preparation and storage | `coolant-storage` | Builds TK-401, local services, silo and preparation room directly from Python and two engineering inputs. |
-| Gallery installation | `install-gallery` | Joins the full gallery and storage models to the site, connecting pipes and turbine equipment from `counterflow`. |
+| Independent turbine plant | `turbine-d096` | Hall, equipment, piping and two runs to the gallery cross headers. No Blender inputs. |
+| Gallery installation | `install-gallery` | Joins the full gallery, storage and turbine models. Uses `counterflow` for the remaining site, pump locations and three salt loops. |
 | Earlier studies | `casing`, `inlet`, `exhaust`, `base`, `seats`, `panels`, `ten`, `tees`, `upper-tees`, `banks`, `plenum`, `bracing`, `cross-bracing`, `frame` | Retained for historical comparisons outside the current plant build. |
 | Coolant pumps | `pump`, `pumps` | Standalone pump geometry is independent. Installation uses the frame and gas services. |
 | Plant assembly | `insulation`, `plant` | Combines the installed equipment, revised covers and preferred modules. |
+
+## Standalone turbine plant
+
+Build the [six-view turbine model](turbine-equipment.md#standalone-d-096-turbine-plant) with `python3 scripts/rebuild_plant.py turbine-d096 --run`. Its only external source is `../fastSalt/calculations/power-cycle/motor-equipment-sizing.json`. Local inputs include [layout](../models/turbine-layout.json), [pipe routes](../models/turbine_piping.py), [building dimensions](../models/wistr_site.py) and the [shared header coordinates and checks](../scripts/turbine_interface.py). The earlier `turbine` target still produces the original site for upstream studies.
+
+For an edit confined to the turbine model, `python3 scripts/rebuild_plant.py plant --from turbine-d096 --run` rebuilds five stages. It reuses the current gallery and site inputs. If the shared header coordinates change, also rebuild `gallery-d096` before installing. Rebuild the entire plant for changes to the common site layout.
 
 ## Coolant storage and the tank-bay stage
 
@@ -98,7 +105,7 @@ python3 scripts/rebuild_plant.py reactor --run
 python3 scripts/rebuild_plant.py plant --run
 ```
 
-The last command runs 52 current stages, including the first three targets. Each builder runs in a new Blender process. It stops at a failed stage or a missing or unchanged expected product. The runner requests full geometry at intermediate stages. The final [Compact](blender-detail.md) file is `outputs/sg-gallery-d096/WISTR-gallery-D096.blend`. Append `--detail full` for a separate full-resolution final file.
+The last command runs 53 current stages, including the first three targets. Each builder runs in a new Blender process. It stops at a failed stage or a missing or unchanged expected product. The runner requests full geometry at intermediate stages. The final [Compact](blender-detail.md) file is `outputs/sg-gallery-d096/WISTR-gallery-D096.blend`. Append `--detail full` for a separate full-resolution final file.
 
 When only one subsystem changes, `--from` selects that stage and its downstream steps. First read the list of reused inputs. The runner checks their presence. It does not establish their freshness. Use a complete build when multiple inputs change.
 
@@ -113,9 +120,15 @@ This example rebuilds both sets of covers, the D-096 module, its bank and the in
 
 On 1 January 2027 Blender 5.2.2 built all ten gallery stages with empty outputs and no sibling hub. The six banks matched D-096 at 33,170 mesh placements each. The largest coordinate difference across the 39 gallery collections was 0.00763 mm. All 54 checked connection faces agreed within 0.003 mm. The eight straight tool approach conflicts per bank remain unchanged.
 
+### Independent turbine verification
+
+The turbine built from empty outputs. All 863 objects matched D-096, including the 59 internal pipe curves and two gallery mains. The comparison checks the appearance of materials and reports automatic material name differences separately. See [turbine verification](turbine-equipment.md#standalone-d-096-turbine-plant) for how to repeat it.
+
+After rebuilding the gallery from existing bundle and bank inputs, the five stages from `turbine-d096` reproduced both `clean-build-compact` and `clean-build-full` exactly. The pump, gallery and frame checks were byte-identical to the previous rebuild. The original 37 scenes, 9,238 objects and 7,469 meshes remain. This was an incremental installation check.
+
 ### Independent storage verification
 
-The one-stage storage build started with empty outputs. The five affected stages used unchanged upstream inputs from the clean build below. The current installation now reads the three site loops, pump locations and turbine runs directly from `counterflow`. Six intermediate generator studies remain available through the earlier `banks` build. They are outside the 52-stage plant plan. Both final models matched the existing clean-build geometry fingerprints exactly. The pump and two gallery reports were unchanged. The legacy `tank-bay` stage still provides site and laydown work for upstream builders.
+The one-stage storage build started with empty outputs. The five affected stages used unchanged upstream inputs from the clean build below. At this stage of the reorganization the installation read the three site loops, pump locations and turbine runs directly from `counterflow`. Six intermediate generator studies remain available through the earlier `banks` build. They remain outside the current plant plan. Both final models matched the existing clean-build geometry fingerprints exactly. The pump and two gallery reports were unchanged. The legacy `tank-bay` stage still provides site and laydown work for upstream builders.
 
 ### Earlier 58-stage clean plant build
 
@@ -146,6 +159,6 @@ The [small reference file](../models/plant-d096-geometry.json) records the origi
 
 ### Next steps
 
-1. **Separate the remaining site inputs.** The gallery now builds independently. Storage also builds independently. Extract the turbine equipment and remaining site runs from `counterflow` before retiring that layout from the plant build.
+1. **Separate the remaining site inputs.** Extract the three salt runs, pump locations and remaining reactor site collections from `counterflow`. The gallery, storage and turbine models now build independently.
 2. **Separate the vessel, services and building.** Have the absorber, fuel maintenance, vessel cooling, structural and insulation builders consume named attachment points from the [existing assembly API](../src/textual_graphics/assembly_model.py). Move building-specific routes and cuts to installation. Preserve the existing calculation and P&ID identifiers.
 3. **Keep presentation work optional.** Some intermediate builders still read earlier HTML pages or generate stills. Move that work after geometry and checks. Retire obsolete construction steps only after their replacements reproduce the required geometry.

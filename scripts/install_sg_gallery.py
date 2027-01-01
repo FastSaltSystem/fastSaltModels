@@ -4,6 +4,7 @@ import sys
 import bpy
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from turbine_interface import check_connections
 from storage_installation import append_groups, site_with_storage
 
 src=Path(__file__).resolve().parents[1]/'outputs'
@@ -13,8 +14,9 @@ D=bpy.data
 bpy.ops.wm.read_factory_settings(use_empty=True)
 win=bpy.context.window
 source=src/'sg-gallery-counterflow/WISTR-gallery-counterflow.blend'
-pumps,trunk,*loops=append_groups(source, ['Circulation pumps | existing locations',
-                                        'Pipes | steam and feedwater',
+turbine=src/'turbine-d096/WISTR-turbine-D096-full.blend'
+trunk,=append_groups(turbine, ['Pipes | steam and feedwater'])
+pumps,*loops=append_groups(source, ['Circulation pumps | existing locations',
                                         *['Loop '+k+' | new connections' for k in 'ABC']])
 context,exterior=site_with_storage(src)
 context.extend(exterior)
@@ -29,9 +31,6 @@ for c in loops:
         if ' tie' in ob.name or ' collector' in ob.name:
             c.objects.unlink(ob)
     assert len(c.objects)==7, [o.name for o in c.objects]
-for ob in list(trunk.objects):
-    if not ob.name.startswith(('Steam to HP','HP4 to water')):
-        trunk.objects.unlink(ob)
 assert len(trunk.objects)==2
 temp=D.scenes.new('Site interfaces')
 win.scene=temp
@@ -40,7 +39,7 @@ for c in context+[pumps,trunk,*loops]:
 for sc in list(D.scenes):
     if sc!=temp:D.scenes.remove(sc)
 D.orphans_purge(do_recursive=True)
-context.extend(append_groups(source, ["Turbine hall | machinery and piping", "Site | turbine exterior"]))
+context.extend(append_groups(turbine, ["Turbine hall | machinery and piping", "Site | turbine exterior"]))
 with D.libraries.load(str(src/'sg-gallery-standalone/WISTR-standalone-gallery-full.blend')) as (lib,add):
     add.scenes=[s for s in lib.scenes if int(s[:2])<=15]
 assert len(add.scenes)==15
@@ -56,6 +55,7 @@ for sc in (site,gallery):
         sc.collection.children.unlink(imported)
         sc.collection.children.link(c)
 assert len(trunk.objects)==16 and all(len(c.objects)==17 for c in loops)
+check_connections(D.collections['Turbine hall | machinery and piping'], trunk, installed=True)
 win.scene=site
 D.scenes.remove(temp)
 D.orphans_purge(do_recursive=True)

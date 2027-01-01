@@ -1,5 +1,6 @@
 """Local tube, chamber and support geometry shared by the gallery and module builds."""
 import numpy as np, bmesh
+from plant_geometry import group, geom, mat
 from types import SimpleNamespace
 import math, bpy
 from sg_dimensions import SECTION_PITCH, STOCK_LENGTH
@@ -11,23 +12,11 @@ def load(path,prefixes):
     with bpy.data.libraries.load(str(path),link=False) as (src,dst):
         dst.collections=[n for n in src.collections if n.startswith(prefixes)]
     return dst.collections
-def group(n):return bpy.data.collections.new(n)
 def clone(c,o,delta=(0,0,0),name=None):
     a=o.copy();c.objects.link(a)
     if name:a.name=name
     a.location+=Vector(delta)
     return a
-def mat(label,hexcode):
-    m=bpy.data.materials.new(label)
-    m.diffuse_color=tuple((int(hexcode[i:i+2],16)/255)**2.2 for i in (0,2,4))+(1,)
-    return m
-def geom(c,n,v,f,m):
-    mesh=bpy.data.meshes.new(n)
-    mesh.from_pydata(v,[],f)
-    mesh.materials.append(m)
-    o=bpy.data.objects.new(n,mesh)
-    c.objects.link(o)
-    return o
 def oldbounds(o):
     return [(min(v),max(v)) for v in zip(*(o.matrix_basis@Vector(p) for p in o.bound_box))]
 def block(c,n,x1,x2,y1,y2,z1,z2,m,b=.015):
