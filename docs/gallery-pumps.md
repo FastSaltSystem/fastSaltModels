@@ -38,7 +38,7 @@ Each pump has 16 zirconia spacers on a 1,024 mm bolt circle, 16 M24 studs with f
 
 ## Rebuild
 
-From the repository root with Blender 5.2, first generate the braced gallery, standalone pump and coolant gas return models. Then run
+From the repository root with Blender 5.2, run `python3 scripts/rebuild_plant.py install-gallery --run` to include the [independent pump row and salt loops](coolant-circulation.md) and build the required site inputs. To generate gas services and the review images, run
 
 ```sh
 blender -b --factory-startup --python-exit-code 1 -P scripts/build_gallery_pumps.py

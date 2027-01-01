@@ -16,7 +16,8 @@ from math import pi
 from sg_components import load, clone, group, instance, mat, block
 from sg_row import stations, pipe
 from sg_gallery_frame import links_and_panels, underframe
-from sg_gallery_services import headers, takeoffs, salt_tie, ease
+from sg_gallery_services import headers, takeoffs
+from coolant_headers import ROWS, salt_tie, ease
 
 parser=argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--build-only',action='store_true')
@@ -69,8 +70,8 @@ def view(title,key,groups,point,eye,width,h=1360,w=2080):
 def bounds(obj):
     return [(min(a), max(a)) for a in zip(*(obj.matrix_basis @ v.co for v in obj.data.vertices))]
 
-tags='A1 A2 B1 B2 C1 C2'.split()
-rows={tag:round((2.5-i)*6.4,2) for i,tag in enumerate(tags)}
+rows = ROWS
+tags = list(rows)
 cx,z0=-38.8692,-6.21
 west,east=cx-11.8,cx+11.8
 

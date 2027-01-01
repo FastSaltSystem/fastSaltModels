@@ -1,5 +1,5 @@
 """Install three sealed mixed-flow pumps. See docs/gallery-pumps.md."""
-import sys, json, bmesh
+import sys, json
 from math import sin, cos, pi, tan
 from mathutils.bvhtree import BVHTree
 
@@ -7,6 +7,9 @@ from pathlib import Path
 import bpy
 from mathutils import Vector, Matrix
 
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from coolant_pump_fit import features
 
 src=Path(__file__).resolve().parents[1]/'outputs'
 quick='--quick' in sys.argv
@@ -93,14 +96,19 @@ for o in stations.objects:
                 pt.co=(*(o.matrix_world.inverted()@w),1)
 bpy.context.view_layer.update()
 
-with bpy.data.libraries.load(str(src/'salt-pump/WISTR-mixed-flow-pump.blend')) as (f,t):
-    t.scenes=['02 | Complete drive and casing']
-unit=group('Mixed-flow cartridge | complete pump')
-for o in t.scenes[0].objects:
-    if o.type=='MESH':
-        assert o.parent is None
-        unit.objects.link(o)
-bpy.data.scenes.remove(t.scenes[0])
+# The original pump envelopes held the first material ID in these families
+# until this step. Preserve downstream IDs after the last service append.
+for family in ('rail', 'equipment', 'dark', 'cold'):
+    materials = bpy.data.materials
+    first = 2 if family == 'cold' else 1  # cold.001 is the vessel
+    for i in reversed(range(first, 1+sum(m.name.startswith(family+'.') for m in materials))):
+        materials[f'{family}.{i:03}'].name = f'{family}.{i+1:03}'
+    materials[family].name = f'{family}.{first:03}'
+
+# The circulation build owns the complete cartridges, frames and nozzle jackets.
+unit=col('Mixed-flow cartridge | complete pump')
+instances=[pumps.objects[f'P-{101+i} | Loop {k}'] for i,k in enumerate('ABC')]
+assert all(o.instance_collection == unit for o in instances)
 def port(name):
     halves=[o for o in unit.objects if o.name.startswith(name+' | tube')]
     assert len(halves)==2 and all(o['OD_mm_illustrative']==25 for o in halves)
@@ -108,68 +116,6 @@ def port(name):
 supply,blue=port('Gas supply')
 leak,purple=port('Leakage return')
 print('Ports',supply,leak,blue.name,purple.name,flush=True)
-# Leave extra space beside the side nozzle on the lower flange. Move
-# each washer and head together, only in this installed copy.
-shifted=[]
-for o in unit.objects:
-    if not o.name.startswith(('Washer','Hex head')):continue
-    x,y,z=[sum(b)/2 for b in bounds(o)]
-    if x>1.18 and abs(y)<.15 and z<-.73:
-        o.data=o.data.copy()
-        o.data.transform(Matrix.Rotation((1 if y>0 else -1)*pi/32,4,'Z'))
-        shifted.append(o.name)
-assert len(shifted)==4,shifted
-# Require the complete insulated thermal-break assembly, not the old envelope.
-features={'Zirconia spacer ':16,'M24 stud ':16,'Belleville ':64,'Radial guide ':4,
-          'Cooling fin ':96,'Pedestal rib':12,'Insulation infill':2}
-for prefix,count in features.items():
-    actual=sum(o.name.startswith(prefix) for o in unit.objects)
-    assert actual==count,(prefix,actual,'Rebuild the standalone pump before the gallery')
-instances=[]
-for i,k in enumerate('ABC'):
-    old=[o for o in pumps.objects if o.name.startswith('P-'+k) and
-         (' | ' not in o.name or any(n in o.name for n in
-          ('volute_envelope','bearing_pedestal','motor_envelope','motor_top')))]
-    assert len(old)==5
-    center=Vector([sum(pair)/2 for pair in bounds(next(o for o in old if 'volute' in o.name))])
-    for o in old:bpy.data.objects.remove(o,do_unlink=True)
-    ob=bpy.data.objects.new(f'P-{101+i} | Loop {k}',None)
-    ob.instance_type='COLLECTION'
-    ob.instance_collection=unit
-    ob.location=center
-    ob.empty_display_size=.1
-    pumps.objects.link(ob)
-    instances.append(ob)
-    # The old full-radius discharge jacket ran inside the flange and cover bolts.
-    # Taper ONLY the cladding envelope at the nozzle. Preserve all ring centers.
-    cold=next(o for o in loops[i].objects if o.name.startswith(k+' cold.'))
-    cold.data=cold.data.copy()
-    verts=cold.data.vertices
-    assert len(verts)%64==0
-    for end in range(len(verts),0,-64):
-        ring=verts[end-64:end]
-        # Sum in double precision so tapering preserves the discharge plane.
-        mid=Vector(tuple(sum(v.co[axis] for v in ring)/len(ring) for axis in range(3)))
-        distance=(cold.matrix_world@mid-(center+Vector((1.18,0,0)))).length
-        if end==len(verts):assert distance<1e-4
-        if distance>=.9:break
-        for v in ring:
-            v.co=mid+(v.co-mid).normalized()*(.7625+.325*max(0,distance-.26)/.64)
-    # Insert a short straight bare neck where the last sweep interval would
-    # otherwise interpolate the insulation across the projecting bolt heads.
-    bm=bmesh.new()
-    bm.from_mesh(cold.data)
-    bm.verts.ensure_lookup_table()
-    pairs=[(bm.verts[-64+k],bm.verts[-128+k]) for k in range(64)]
-    for a,b in pairs:
-        assert b.co.x-a.co.x>.28
-        edge,mid=bmesh.utils.edge_split(bm.edges.get((a,b)),a,.5)
-        mid.co=a.co+Vector((.28,0,0))
-    bm.to_mesh(cold.data)
-    bm.free()
-    cold.data.update()
-    cold['nozzle_jacket']='Taper to 1.525 m OD at pump'
-
 
 # Round tangent bends on the centerline. Retain the unsmoothed waypoints for
 # endpoint and tee verification, and the sweep path for the overview overlay.
