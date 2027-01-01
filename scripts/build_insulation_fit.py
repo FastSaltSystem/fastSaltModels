@@ -135,6 +135,21 @@ assert not hits
 def corners(bb):
     return [(min(a),max(a)) for a in zip(*bb)]
 
+# The isolated builder checks the moving parts against one another. Check
+# the three fixed outlet pieces against the installed collector and services.
+outlet = [o for o in vessel.objects if o.name.startswith('Exhaust | separate insulation.')]
+assert len(outlet)==3
+contacts = set()
+for part in outlet:
+    body = tree(part,part.matrix_world)
+    bb = bounds(part,part.matrix_world)
+    for ob,box in meshes:
+        if ob not in outlet and all(b>=u and a<=v for (a,b),(u,v) in zip(box,bb)):
+            if body.overlap(tree(ob,ob.matrix_world)):
+                contacts.add(ob.name)
+print('Outlet contacts',sorted(contacts),flush=True)
+assert contacts == {'Rim collector | annular intake.001'}
+
 obstacles={}
 for root in roots:
     parts=[o for o in root.children_recursive if o.type=='MESH']

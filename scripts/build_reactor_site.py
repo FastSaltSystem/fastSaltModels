@@ -12,6 +12,7 @@ from mathutils import Vector
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT/'scripts'), str(ROOT/'src')]
 from textual_graphics.blender_detail import add_detail_argument, save_model
+from cover_envelopes import hook_bounds
 from storage_installation import SITE, append_groups
 from vessel_interface import GROUPS as VESSEL, category as vessel_category, crossings, check_crossings
 from building_interface import ACCESS, EXHAUST, INLET, STRUCTURE
@@ -69,14 +70,14 @@ def radial(deg,r,z):
     return (r*cos(a),r*sin(a),z)
 
 
-# Keep the equipment and services from the clearance study. Both structures
-# are supplied by their standalone builds.
-src = load('support-clearances/WISTR-support-clearances.blend', '04   Building | gas connections')
+# Keep the equipment and services from the fin study. The structures and
+# insulation come from their own builds.
+src = load('double-fins/WISTR-double-fins.blend', '04   Building | gas connections')
 react, cut, anc, air, stair, rxshell = groups = [group(name) for name in SITE]
 # Reuse the current building, suppressing obsolete branches in this layout study.
 win.scene=src
 bpy.context.view_layer.update()
-excluded=(*ACCESS, 'equipment.steam_generator_', 'equipment.coolant_pump_', 'connections.loop_', 'connections.secondary_headers.',
+excluded=(*ACCESS, 'Insulation ', 'reactor.insulation_', 'equipment.steam_generator_', 'equipment.coolant_pump_', 'connections.loop_', 'connections.secondary_headers.',
      'connections.air.generator_', 'connections.air.hot_header.', 'connections.air.stack_connection.',
      'coolant.pid.routes.H-401','coolant.pid.routes.L-10','coolant.pid.routes.G-10','coolant.pid.AC-10',
      'connections.air.outside_air_intake_','site.fresh_air_intake_','building.shell.pilaster',
@@ -208,23 +209,27 @@ def mark(c,n,a,b,r,t=.5):
 mark(air,'Outside to well',point(19.7),point(17.65),1)
 mark(air,'Well to stack',exPath[3],exPath[4],1.101,.62)
 
-# Use the six current insulated covers, including their parented lifting gear.
-vessel = react
-old = [o for o in vessel.objects if o.name.startswith(('Cover 0','Insulation '))]
-assert len(old)==222
-for o in old:
-    vessel.objects.unlink(o)
+# Keep movable assemblies intact. Only the outlet jacket and its seats are
+# installed as fixed world-space meshes, as in the D-096 site.
 covers = inputs/'insulated-covers'
-names = [f'Insulation {i} | recessed underside' for i in range(1,7)]
-with D.libraries.load(str(covers/'WISTR-removable-covers.blend'),link=False) as (lib,new):
-    new.objects = [n for n in lib.objects if n in names or n.startswith('Cover 0')]
-for o in new.objects:
-    vessel.objects.link(o)
-roots = [o for o in new.objects if not o.parent]
-assert len(roots)==6, [o.name for o in roots]
-assert sum(o.type=='MESH' for o in new.objects)==318
+sectors = [f'Insulation | sector {i}' for i in range(1,7)]
+groups_in = append_groups(covers/'WISTR-removable-covers-full.blend',
+                          [*sectors,'Insulation | stationary outlet'])
+movable = [o for g in groups_in[:-1] for o in g.objects]
+roots = [o for o in movable if not o.parent]
+assert len(roots)==6 and len(movable)==372
+assert sum(o.type=='MESH' for o in movable)==318
+for o in movable:
+    react.objects.link(o)
+fixed = groups_in[-1]
+sc.collection.children.link(fixed)
 bpy.context.view_layer.update()
-
+assert len(fixed.objects)==4
+for o in fixed.objects:
+    if o.type=='MESH':
+        copy_world(react,o)
+D.batch_remove(ids=groups_in)
+bpy.context.view_layer.update()
 D.orphans_purge(do_recursive=True)
 # Reject stale footprints when attached equipment or services have moved.
 check_crossings(crossings(react.objects))
@@ -233,6 +238,10 @@ assert tuple(counts.values()) == (2886, 4, 28, 28, 238, 12), counts
 assert sum(m.type == 'BOOLEAN' for g in (cut, rxshell) for o in g.objects for m in o.modifiers) == 4
 # Carry the lift and insulation checks alongside the same geometry used by installation.
 fit = json.loads((covers/'fit.json').read_text())
+for name, box in hook_bounds(react.objects,'.002').items():
+    expected = fit['cap_hook_bounds_m'][name]
+    if any(math.dist(a,b)>1e-6 for a,b in zip(box,expected)):
+        raise ValueError(f'Cover recess no longer matches {name}')
 cover_fit = {key: fit[key] for key in ('layer_mm', 'top_m', 'fixed_top_m', 'sampled_lifts_m',
                                       'stroke_mm', 'service_depth_mm')}
 report = dict(cover_fit=cover_fit, collections=counts, covers=len(roots), objects=sum(counts.values()),
