@@ -10,7 +10,7 @@ import wistr_coolant_pid_draft as cfg
 import wistr_installation as layout
 import wistr_site as site
 import nitrogen_draft
-from coolant_symbols import bind, symbols, transfer_path
+from coolant_symbols import route, bind, symbols, transfer_path
 from textual_graphics.shared_coolant import HUB,coolant,ENGINEERING
 from textual_graphics.installation_utilities import cut,service_line,polar
 from textual_graphics.installation_piping import fillet_path,shell_mesh
@@ -81,14 +81,6 @@ def lower_transfer(b,data):
     bind(data,'equipment','J-401',[j.name]);data['tee']=tee
     return paths
 
-def route(b,data,tag,controls,od,insulation=.025,group='lines',rounded=True):
-    root=bpy.data.objects['coolant.pid.routes'];pts,radii=fillet_path(controls,.16) if rounded else ([Vector(q) for q in controls],[])
-    ob=b.tube(tag,root,pts,od/2+insulation,'pid_gas');ob['coolant_only_gas']=tag.startswith('G-') or tag=='H-401';ob['nominal_visual_od_m']=od;ob['visual_insulation_m']=insulation
-    ob['engineering_dimensions']='Unresolved; displayed dimensions are spatial reservations'
-    bind(data,group,tag,[ob.name],'spatial_reservation','Unresolved dimensions retained in P&ID')
-    data['routes'][tag]=dict(name=ob.name,points=[list(q) for q in pts],radius=od/2+insulation,controls=[list(q) for q in controls])
-    return ob
-
 def gas_geometry(b,data):
     g=cfg.GAS;b.assembly('coolant.pid.routes','Coolant gas piping');headerpts=[polar(g['header_radius'],a,g['header_z']) for a in range(45,301)]
     top=headerpts[0];base=(*top[:2],F+1.4);common=g['common_tee']
@@ -128,10 +120,8 @@ def gas_geometry(b,data):
     route(b,data,'G-402',[tanktop,(17.3,18.5,9.3),(14.1,20.,9.3),(14.1,20.,F+1.65),(14.1,21.5,F+1.65),(14.1,21.5,F+1.4),common],g['branch_od'],g['insulation'])
     tankpieces=[bpy.data.objects['equipment.coolant_storage.'+n] for n in ('roof','top_insulation','top_cladding')]
     cut(b,'tank_top_gas',tools,[(17.3,18.5,F+.9+15.98),(17.3,18.5,tanktop[2]+.2)],.065,tankpieces)
-    panel=g['panel'];root=b.assembly('coolant.pid.B-401','Coolant pressure-control station',panel)
-    b.box('station_envelope',root,(.9,.45,1.0),(0,.225,0),'pid_gas',.04)
-    for x in (-.32,.32):b.box('leg'+str(x),root,(.06,.06,.9),(x,.22,-.95),'rail')
-    bind(data,'boundaries','B-401',[root.name],'functional_envelope','Coolant-only makeup/return station; internal hardware unresolved')
+    panel=g['panel']
+    nitrogen_draft.preparation_station(b,data,panel,bind)
     bind(data,'boundaries','B-501',[ports[f'B-501.sg10{i}'] for i in (1,2,3)],'unresolved_interface','Three separate marked terminations; no common relief receiver selected')
     route(b,data,'G-400',[common,(13.7,24,F+1.4),(14.4,24,F+1.4),panel],g['header_od'],g['insulation'])
     cut(b,'gas_common_wall',tools,[polar(20.1,45,F+1.4),polar(21.7,45,F+1.4)],.09,[bpy.data.objects[n] for n in ('building.shell.retained_wall','draft.shared_wall_display.tank')])

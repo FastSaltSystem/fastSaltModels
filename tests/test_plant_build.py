@@ -12,7 +12,9 @@ import rebuild_plant as build
 class PlantBuildTests(unittest.TestCase):
     def test_current_and_historical_build_paths(self):
         names = build.plan("plant")
-        historical = {"absorber-gas", "air-path", "baffle", "catwalk", "collector", "compact-well",
+        historical = {"cover", "cassette", "reactor", "installation", "turbine", "tank-bay", "services",
+                      "compact-services", "coolant-layout", "site", "absorber-layout", "absorbers",
+                      "coolant-gas", "absorber-gas", "air-path", "baffle", "catwalk", "collector", "compact-well",
                       "fins", "fuel", "fuel-pairs", "passages", "pressure", "storage", "tanks", "well",
                       "covers", "clearances", "gallery", "routes", "air", "fans", "branches", "counterflow",
                       "casing", "inlet", "exhaust", "base", "seats", "panels",
@@ -250,6 +252,24 @@ class PlantBuildTests(unittest.TestCase):
         self.assertEqual(build.arguments("reactor-site", "full")[-2:], ["--detail", "full"])
         build.check_sources(names, ROOT)
 
+    def test_standalone_gas_services(self):
+        names = build.plan("gas-services")
+        self.assertEqual(names, ["gas-services"])
+        self.assertFalse(build.external_inputs(names))
+        build.check_sources(names, ROOT)
+        self.assertEqual([p.name for p in build.products("gas-services", "compact")],
+                         ["WISTR-gas-services.blend", "WISTR-gas-services-full.blend", "checks.json"])
+        self.assertEqual(build.plan("plant", "gas-services"),
+                         ["gas-services", "pumps", "insulation", "plant"])
+        self.assertEqual(build.STEPS["pumps"].needs, ("install-gallery", "gas-services"))
+        self.assertIn("gas-services/WISTR-gas-services-full.blend", build.external_inputs(["pumps"]))
+        for name in ("gas-services", "pumps"):
+            source = (ROOT / "scripts" / build.STEPS[name].script).read_text()
+            self.assertNotIn("site-coolant-pid/", source)
+            self.assertNotIn("WISTR-coolant-gas-return.blend", source)
+        self.assertNotIn("coolant-gas", build.plan("plant"))
+        self.assertIn("coolant-gas", build.plan("frame"))
+
     def test_standalone_circulation(self):
         names = build.plan("circulation")
         self.assertEqual(names, ["pump", "circulation"])
@@ -301,7 +321,7 @@ class PlantBuildTests(unittest.TestCase):
         self.assertEqual(names, ["upper", "lower", "module", "bank", "gallery-d096", "install-gallery", "pumps", "insulation", "plant"])
         self.assertEqual({Path(p).parent.name for p in build.external_inputs(names)},
                          {"sg-five", "sg-repeat", "coolant-storage-standalone", "turbine-d096", "reactor-site",
-                          "coolant-circulation", "site-coolant-pid"})
+                          "coolant-circulation", "gas-services"})
         with self.assertRaises(ValueError):
             build.plan("pump", "upper")
 

@@ -5,13 +5,25 @@ from mathutils import Vector
 from textual_graphics.installation_utilities import cut
 from textual_graphics.installation_clearance import segdist
 
+def preparation_station(b, data, panel, bind):
+    root=b.assembly('coolant.pid.B-401','Coolant pressure-control station',panel)
+    b.box('station_envelope',root,(.9,.45,1.0),(0,.225,0),'pid_gas',.04)
+    for x in (-.32,.32):b.box('leg'+str(x),root,(.06,.06,.9),(x,.22,-.95),'rail')
+    bind(data,'boundaries','B-401',[root.name],'functional_envelope','Coolant-only makeup/return station; internal hardware unresolved')
+
 def build(b,data,cfg,F,route,bind,remove_prefix):
+    # Replace the old single-room feed and its obsolete wall opening.
+    remove_prefix('site.fuel_pressure.nitrogen_to_offgas')
+    remove_prefix('draft.attached_openings.nitrogen_entry')
+    distribution(b, data, cfg, F, route, bind, rooms=True)
+
+
+def distribution(b, data, cfg, F, route, bind, *, rooms=False):
+    """Build shared geometry. Room openings belong to the installation."""
+
     n=cfg.NITROGEN;z=F+n['header_height'];root=b.assembly('site.nitrogen_distribution','Exterior nitrogen supply')
     b.material('nitrogen_supply','#326DA8',metallic=.4,roughness=.30)
     b.material('nitrogen_station','#6898B5',metallic=.3,roughness=.4)
-    # Replace the old single-room feed; remove its obsolete wall opening.
-    remove_prefix('site.fuel_pressure.nitrogen_to_offgas')
-    remove_prefix('draft.attached_openings.nitrogen_entry')
     def line(tag,controls,od,group='lines'):
         ob=route(b,data,tag,controls,od,0,group=group)
         ob.data.materials.clear();ob.data.materials.append(b.materials['nitrogen_supply'])
@@ -21,11 +33,12 @@ def build(b,data,cfg,F,route,bind,remove_prefix):
     header=[(x,y,z) for x,y in n['header']]
     line('H-601',header,n['header_od'],'equipment')
     line('N-600',[(-13.15,21.95,F+3),(-14.2,21.95,F+3),(-14.2,21.95,F+1.25),(-14.2,21.5,F+1.25),(-14.6,21.5,F+1.25),(-14.6,21.5,z),(-7.4,21.5,z),header[0]],n['header_od'])
-    bind(data,'boundaries','B-601',['equipment.nitrogen_supply'],'modeled','Existing bulk tank and vaporizer; outlet is gas phase')
-    bind(data,'boundaries','B-602',['site.offgas_gas_supply'],'functional_envelope','Gas Management and Treatment Building nitrogen distribution; supply kept distinct from treatment train')
-    fuel=b.assembly('site.nitrogen_fuel_station','Exterior nitrogen supply',(5.,30.3,F+1.6))
-    b.box('envelope',fuel,(.65,.45,.8),(0,-.225,0),'nitrogen_station',.03)
-    bind(data,'boundaries','B-603',[fuel.name],'functional_envelope','Fuel refining/recycling room distribution interface; users unresolved')
+    if rooms:
+        bind(data,'boundaries','B-601',['equipment.nitrogen_supply'],'modeled','Existing bulk tank and vaporizer; outlet is gas phase')
+        bind(data,'boundaries','B-602',['site.offgas_gas_supply'],'functional_envelope','Gas Management and Treatment Building nitrogen distribution; supply kept distinct from treatment train')
+        fuel=b.assembly('site.nitrogen_fuel_station','Exterior nitrogen supply',(5.,30.3,F+1.6))
+        b.box('envelope',fuel,(.65,.45,.8),(0,-.225,0),'nitrogen_station',.03)
+        bind(data,'boundaries','B-603',[fuel.name],'functional_envelope','Fuel refining/recycling room distribution interface; users unresolved')
     controls={
       'N-601':[(*n['branches'][0],z),(-5.5,31.65,F+1.6),(-5.5,30.4,F+1.6),(-5.5,22.2,F+1.6),(-4.5,22.2,F+1.25),(-3.9,22.2,F+1.25)],
       'N-602':[(*n['branches'][1],z),(5.,31.65,F+1.6),(5.,30.3,F+1.6)],
@@ -33,6 +46,8 @@ def build(b,data,cfg,F,route,bind,remove_prefix):
     data['nitrogen_valve_positions']={}
     for i,(x,y) in enumerate(n['branches'],1):
         tag=f'N-60{i}';line(tag,controls[tag],n['branch_od'])
+        if not rooms:
+            continue
         # Side-mounted box leaves the vertical pipe and its valve inspectable.
         box=b.box(f'station_{i}',root,(.48,.28,.65),(x+.24,y,F+1.6),'nitrogen_station',.03)
         box['functions']='Branch pressure regulation and backflow prevention: functional reservation only'
@@ -58,7 +73,7 @@ def build(b,data,cfg,F,route,bind,remove_prefix):
         feed_route='Skid riser, supported crossing to west wall, wall-supported run around front corner',branches=controls,scope='Spatial utility draft; flow, pressure, protection hardware, supports and penetration seals unresolved')
 
 
-def add_return(b,data,cfg,F,route,bind):
+def add_return(b,data,cfg,F,route,bind, *, rooms=True):
     """One isolated receiving interface, separate from the three nitrogen branches."""
     src=cfg.GAS['panel']
     start=(src[0],src[1]+.225,src[2]+.5)
@@ -81,6 +96,8 @@ def add_return(b,data,cfg,F,route,bind):
         b.box('stand_'+str(x),station,(.06,.06,end[2]-F-1),(x,0,(F-end[2]-1)/2),'rail')
     bind(data,'boundaries','B-404',[station.name],'functional_envelope',
          'Gas Management and Treatment Building. Coolant-only return. Internal treatment unresolved.')
+    if not rooms:
+        return
     tools=bpy.data.objects['draft.pid_openings']
     for label,wall,a,c in [
         ('prep','site.coolant_preparation.west_extension',(13.25,32.,z),(12.45,32.,z)),

@@ -2,6 +2,7 @@
 import bpy
 from mathutils import Vector
 from textual_graphics.installation_utilities import polar
+from textual_graphics.installation_piping import fillet_path
 
 
 def transfer_path(tap, inlet, floor):
@@ -19,6 +20,14 @@ def bind(data,group,tag,objects,representation='modeled',note=''):
         if 'line' in record:ob['pid_line']=record['line']
         if 'on' in record:ob['pid_on']=record['on']
     data['coverage'].append(dict(group=group,tag=tag,objects=objects,status=record.get('status','concept interface'),representation=representation,note=note))
+
+def route(b,data,tag,controls,od,insulation=.025,group='lines',rounded=True):
+    root=bpy.data.objects['coolant.pid.routes'];pts,radii=fillet_path(controls,.16) if rounded else ([Vector(q) for q in controls],[])
+    ob=b.tube(tag,root,pts,od/2+insulation,'pid_gas');ob['coolant_only_gas']=tag.startswith('G-') or tag=='H-401';ob['nominal_visual_od_m']=od;ob['visual_insulation_m']=insulation
+    ob['engineering_dimensions']='Unresolved; displayed dimensions are spatial reservations'
+    bind(data,group,tag,[ob.name],'spatial_reservation','Unresolved dimensions retained in P&ID')
+    data['routes'][tag]=dict(name=ob.name,points=[list(q) for q in pts],radius=od/2+insulation,controls=[list(q) for q in controls])
+    return ob
 
 def locate(route,fraction):
     pts=[Vector(q) for q in route['points']];lengths=[(c-a).length for a,c in zip(pts,pts[1:])];at=sum(lengths)*fraction

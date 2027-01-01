@@ -1,6 +1,6 @@
 """Install three sealed mixed-flow pumps. See docs/gallery-pumps.md."""
 import sys, json
-from math import sin, cos, pi, tan
+from math import sin, cos, pi
 from mathutils.bvhtree import BVHTree
 
 from pathlib import Path
@@ -10,6 +10,8 @@ from mathutils import Vector, Matrix
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from coolant_pump_fit import features
+import gas_interface as gas
+from storage_installation import append_groups
 
 src=Path(__file__).resolve().parents[1]/'outputs'
 quick='--quick' in sys.argv
@@ -60,40 +62,11 @@ win.scene=site
 bpy.context.view_layer.update()
 pumps=col('Circulation pumps | existing locations')
 loops=[col(f'Loop {k} | new connections') for k in 'ABC']
-stations=group('Pump service | nitrogen source and coolant receiver')
-lines=group('Pump service | supply and return')
-for s in (site,gallery):
-    for c in (stations,lines):s.collection.children.link(c)
-
-# Only the utility equipment needed for this run. Do not bring the old reactor,
-# smaller silo or old steam generators back into the gallery.
-prefixes=('equipment.nitrogen_supply.', 'coolant.pid.B-404.',
-          'coolant.pid.routes.N-600','coolant.pid.routes.H-601',
-          'coolant.pid.routes.G-403','coolant.pid.routes.N-603',
-          'coolant.pid.B-401.','site.nitrogen_distribution.')
-with bpy.data.libraries.load(str(src/'site-coolant-pid/WISTR-coolant-gas-return.blend')) as (f,t):
-    t.objects=[n for n in f.objects if n.startswith(prefixes) and
-               not n.startswith(('site.nitrogen_distribution.station_',))]
-for ob in t.objects:
-    if ob.type in {'MESH','CURVE'}:
-        stations.objects.link(ob)
-        ob.hide_render=ob.hide_viewport=False
-bpy.context.view_layer.update()
-for o in stations.objects:
-    if o.parent:
-        world=o.matrix_world.copy()
-        o.parent=None
-        o.matrix_world=world
-
-    # The larger TK-401 enclosure now occupies the former gas station site.
-    if o.name.startswith('coolant.pid.B-401.'):
-        o.location.y+=2.60
-    if o.name.startswith(('coolant.pid.routes.G-403','coolant.pid.routes.N-603')):
-        for pt in o.data.splines[0].points:
-            w=o.matrix_world@pt.co.xyz
-            if w.y<27.2 and w.x>14:
-                w.y+=2.60
-                pt.co=(*(o.matrix_world.inverted()@w),1)
+stations, headers = append_groups(src/gas.INPUT, [gas.STATIONS, gas.HEADERS])
+lines = group(gas.LINES)
+for scene in (site, gallery):
+    for collection in (stations, lines):
+        scene.collection.children.link(collection)
 bpy.context.view_layer.update()
 
 # The original pump envelopes held the first material ID in these families
@@ -117,48 +90,14 @@ supply,blue=port('Gas supply')
 leak,purple=port('Leakage return')
 print('Ports',supply,leak,blue.name,purple.name,flush=True)
 
-# Round tangent bends on the centerline. Retain the unsmoothed waypoints for
-# endpoint and tee verification, and the sweep path for the overview overlay.
-routes={}
+routes = {}
 def run(name,points,m,r=.0125,bend=.09,c=lines,ports=None):
-    p=list(map(Vector,points))
-    v=[p[0]]
-    for a,b,d in zip(p,p[1:],p[2:]):
-        u=(b-a).normalized()
-        w=(d-b).normalized()
-        angle=u.angle(w)
-        off=min(bend*tan(angle/2),.45*(b-a).length,.45*(d-b).length)
-        R=off/tan(angle/2)
-        n=u.cross(w).normalized().cross(u)
-        q=b-u*off
-        for j in range(11):
-            t=angle*j/10
-            v.append(q+R*(sin(t)*u+(1-cos(t))*n))
-    v.append(p[-1])
-    cr=bpy.data.curves.new(name,'CURVE')
-    cr.dimensions='3D'
-    cr.bevel_depth=r
-    cr.bevel_resolution=4
-    cr.use_fill_caps=True
-    sweeps=[v]
-    if ports:
-        inlet,outlet=ports
-        def between(a,x,b):
-            return abs((a-x).length+(b-x).length-(a-b).length)<1.e-5
-        i,= [i for i,(a,b) in enumerate(zip(v,v[1:]))
-             if between(a,inlet,b) and between(a,outlet,b)]
-        sweeps=[v[:i+1]+[inlet],[outlet]+v[i+1:]]
-    for sweep in sweeps:
-        poly=cr.splines.new('POLY')
-        poly.points.add(len(sweep)-1)
-        for pt,x in zip(poly.points,sweep):pt.co=(*x,1)
-    ob=bpy.data.objects.new(name,cr)
-    c.objects.link(ob)
-    cr.materials.append(m)
-    ob['service']='Nitrogen supply' if m==blue else 'Leakage return'
-    ob['OD_mm_illustrative']=round(2000*r)
-    if c==lines:routes[name]=dict(points=[list(x) for x in p],OD_mm=round(2000*r))
+    ob = gas.sweep(c, name, points, m, r, bend, ports)
+    ob['service'] = 'Nitrogen supply' if m == blue else 'Leakage return'
+    if c == lines:
+        routes[name] = dict(points=[list(v) for v in ob['waypoints_m']], OD_mm=ob['OD_mm_illustrative'])
     return ob
+
 
 # D-090 / Sheet 6. The supply tube ends at the unions, leaving a real gap
 # between its sweeps. Dimensions are illustration allowances in metres.
@@ -239,17 +178,15 @@ def regulator(index, pump, center):
                       reference=body['reference_status'],span_m=.310)
     return [origin+Vector((d,0,0)) for d in (-.155,.155)]
 
-# The clean branch taps N-600 at the west wall, ahead of H-601.
-# Return to a separate face on B-404, leaving the top G-403 port in place.
-sx,rx=-18.23,-18.46
-sz,rz=-.54,-.32
-sy,ry=23.4,23.65
-bottom=instances[-1].location.y
-run('Seal nitrogen | N-600 to row',[(-7.4,sy,-4.45),(-7.4,sy,sz),(-14.0,sy,sz),
-    (-14.0,10.0,sz),(sx,10.0,sz),(sx,bottom,sz)],blue,.025,.22)
-run('Seal leakage | row to B-404',[(rx,bottom+1.2,rz),(rx,10.23,rz),
-    (-14.23,10.23,rz),(-14.23,ry,rz),(-6.,ry,rz),(-6.,ry,-5.18),
-    (-6.,28.,-5.18),(.85,28.,-5.18),(.85,28.,-7.65),(1.375,28.,-7.65)],purple,.025,.20)
+sx, rx = gas.SUPPLY_X, gas.RETURN_X
+sz, rz = gas.SUPPLY_Z, gas.RETURN_Z
+ry = gas.RETURN_Y
+for name, material in ((gas.SUPPLY, blue), (gas.RETURN, purple)):
+    header = headers.objects[name]
+    header.data.materials[0] = material
+    lines.objects.link(header)
+    routes[name] = dict(points=[list(v) for v in header['waypoints_m']], OD_mm=header['OD_mm_illustrative'])
+bpy.data.collections.remove(headers)
 for i,ob in enumerate(instances):
     tag=ob.name.split()[0]
     x,y,z=ob.location
@@ -447,7 +384,7 @@ for i,ob in enumerate(instances):
         name=ob.name.split()[0]+' | '+service
         pts=routes[name]['points']
         assert (Vector(pts[idx])-ob.location-delta).length<1e-5
-        h=routes['Seal nitrogen | N-600 to row' if service=='supply' else 'Seal leakage | row to B-404']['points']
+        h=routes[gas.SUPPLY if service=='supply' else gas.RETURN]['points']
         a,b=map(Vector,h[-2:] if service=='supply' else h[:2])
         pt=Vector(pts[0 if service=='supply' else -1])
         assert abs((pt-a).length+(pt-b).length-(a-b).length)<1e-5

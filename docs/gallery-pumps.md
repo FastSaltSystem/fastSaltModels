@@ -6,7 +6,7 @@ The [insulation revision](insulation-fit.md) builds on this installation and pre
 
 The [braced gallery](sg-transverse-plenum.md) now uses three instances of the [mixed-flow pump](salt-pump.md) on the original frames. P-101, P-102 and P-103 retain the A, B and C suction and discharge centerlines. At each side discharge the jacket tapers to the nozzle, with 280 mm of exposed neck. The two adjacent lower bolt heads and washers move apart by 5.625 degrees per side in the installed copy.
 
-The blue supply takes clean nitrogen from the N-600 run downstream of the vaporizer. The purple line collects leakage above each graphite seal and terminates at the side of B-404 in the Gas Management and Treatment Building. G-403 still enters the top. The two new headers are separate from H-401, fuel off-gas and absorber services. The header OD of 50 mm and pump branch OD of 25 mm are illustrative. The older coolant utility reference supplies the nitrogen skid and station geometry. B-401 and the ends of N-603 and G-403 move 2.60 m north to clear the curved partition of the enlarged TK-401 bay.
+The blue supply takes clean nitrogen from the N-600 run downstream of the vaporizer. The purple line collects leakage above each graphite seal and terminates at the side of B-404 in the Gas Management and Treatment Building. G-403 still enters the top. The two new headers are separate from H-401, fuel off-gas and absorber services. The header OD of 50 mm and pump branch OD of 25 mm are illustrative. The [Gas Services subsystem](gas-services.md) supplies the nitrogen skid, stations and shared pump headers. The pump installation supplies the local branches and regulators. B-401 and the ends of N-603 and G-403 move 2.60 m north to clear the curved partition of the enlarged TK-401 bay.
 
 ## Mechanical nitrogen regulators
 
@@ -38,9 +38,10 @@ Each pump has 16 zirconia spacers on a 1,024 mm bolt circle, 16 M24 studs with f
 
 ## Rebuild
 
-From the repository root with Blender 5.2, run `python3 scripts/rebuild_plant.py install-gallery --run` to include the [independent pump row and salt loops](coolant-circulation.md) and build the required site inputs. To generate gas services and the review images, run
+From the repository root with Blender 5.2, run `python3 scripts/rebuild_plant.py install-gallery --run` to include the [independent pump row and salt loops](coolant-circulation.md) and build the required site inputs. Build the shared headers and then generate the installed branches and review images.
 
 ```sh
+python3 scripts/rebuild_plant.py gas-services --run
 blender -b --factory-startup --python-exit-code 1 -P scripts/build_gallery_pumps.py
 blender -b --factory-startup --python-exit-code 1 outputs/gallery-pumps/WISTR-gallery-pumps.blend -P scripts/check_gallery_pumps.py
 ```

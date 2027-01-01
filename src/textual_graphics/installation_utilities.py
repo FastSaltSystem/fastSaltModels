@@ -113,12 +113,13 @@ def build_transfer(b,layout):
         'scope':p['scope']+'; openings/sleeves shown, seals and thermal movement not detailed'}
 
 
-def build_nitrogen(b,layout):
-    p=layout.NITROGEN;root=b.assembly('equipment.nitrogen_supply','Nitrogen supply',polar(p['radius'],p['angle'],layout.FLOOR_Z),p['angle'])
+def nitrogen_skid(b, position, tank_diameter, liquid_diameter, angle=0):
+    """Bulk tank and vaporizer before the site-specific distribution network."""
+    root = b.assembly('equipment.nitrogen_supply', 'Nitrogen supply', position, angle)
     b.material('nitrogen','#8FADB9',metallic=.35,roughness=.36)
     b.material('nitrogen_tank','#DAE2E2',metallic=.22,roughness=.32)
     b.box('pad',root,(5.3,6.3,1.2),(-.55,-1.55,-.60),'concrete',.04)
-    r=p['tank_diameter']/2
+    r=tank_diameter/2
     b.cylinder('vacuum_jacket',root,r,5.0,(0,0,3.5),'nitrogen_tank',vertices=64)
     for label,z in [('bottom_head',1.0),('top_head',6.0)]:
         bpy.ops.mesh.primitive_uv_sphere_add(segments=48,ring_count=24,radius=1)
@@ -135,12 +136,19 @@ def build_nitrogen(b,layout):
     b.tube('vaporizer_upper_header',root,[(-.65,-3.95,3.0),(.65,-3.95,3.0),(.65,-3.05,3.0),(-.65,-3.05,3.0)],.04,'nitrogen')
     liquid=[(0,-r,.80),(0,-2.25,.80),(-.65,-2.25,.80),(-.65,-3.95,.80),(-.65,-3.95,.30)]
     ln=b.rounded_pipe('liquid_to_vaporizer',root,liquid,.04,'nitrogen',bend=.15)
-    ln['bare_od_m']=p['liquid_diameter'];ln['scope']='Vacuum-jacket envelope; provisionally 80 mm OD'
+    ln['bare_od_m']=liquid_diameter;ln['scope']='Vacuum-jacket envelope; provisionally 80 mm OD'
     b.box('regulator_panel',root,(.50,.20,.60),(-1.7,-3.5,1.25),'equipment',.03)
     b.box('regulator_stand',root,(.12,.12,1.0),(-1.7,-3.5,.5),'rail')
     b.rounded_pipe('relief_vent',root,[(.55,0,6.3),(.55,0,7.1),(.8,0,7.1)],.025,'nitrogen',bend=.1)
     b.rounded_pipe('fill_connection',root,[(r,0,.85),(1.65,0,.85),(1.65,0,.50)],.025,'nitrogen',bend=.1)
     for x in (-2.8,2.5):b.cylinder(f'bollard{x}',root,.065,1.0,(x,-4.7,.50),'crane',vertices=24)
+    return root
+
+
+def build_nitrogen(b,layout):
+    p = layout.NITROGEN
+    root = nitrogen_skid(b, polar(p['radius'],p['angle'],layout.FLOOR_Z),
+                         p['tank_diameter'], p['liquid_diameter'], p['angle'])
     bpy.context.view_layer.update()
     header_z=p['header_z'];local_z=header_z-layout.FLOOR_Z
     local=[(-.65,-3.05,3.0),(-1.7,-3.05,3.0),(-1.7,-3.05,1.25),(-1.7,-3.5,1.25),(-2.1,-3.5,1.25),(-2.1,-3.5,local_z),(-2.1,0,local_z),(p['header_radius']-p['radius'],0,local_z)]

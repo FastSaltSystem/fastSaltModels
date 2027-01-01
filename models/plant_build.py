@@ -1,5 +1,5 @@
 """Build dependencies for the D-096 plant. Paths are relative to outputs/.
-Each step owns its products. The vessel cooling system, sector caps, fuel maintenance system, absorber system, covers, vessel and well, building, reactor site, circulation, turbine, storage, module, bank, gallery and plant targets each have a viewing model.
+Each step owns its products. Gas services, the vessel cooling system, sector caps, fuel maintenance system, absorber system, covers, vessel and well, building, reactor site, circulation, turbine, storage, module, bank, gallery and plant targets each have a viewing model.
 """
 from dataclasses import dataclass
 
@@ -169,8 +169,12 @@ step("cross-bracing", "build_sg_cross_braced_plenum", "sg-cross-braced-plenum/WI
 step("frame", "build_sg_transverse_plenum", "sg-transverse-plenum/WISTR-transverse-plenum.blend",
      "cross-bracing")
 
+group = "Gas services"
+step("gas-services", "build_gas_services", "gas-services/WISTR-gas-services-full.blend",
+     args="--build-only", reports="checks.json")
+
 group = "Pump gas services"
-step("pumps", "build_gallery_pumps", "gallery-pumps/WISTR-gallery-pumps.blend", "install-gallery coolant-gas", "--build-only")
+step("pumps", "build_gallery_pumps", "gallery-pumps/WISTR-gallery-pumps.blend", "install-gallery gas-services", "--build-only", "checks.json")
 
 group = "Plant assembly"
 step("insulation", "build_insulation_fit", "insulation-fit/WISTR-insulation-fit.blend", "pumps reactor-site", "--build-only")
