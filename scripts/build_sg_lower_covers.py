@@ -1,22 +1,21 @@
 """D-095 preferred lower covers for the standalone five-section module, in metres. Run Blender from fastSaltModels."""
 from pathlib import Path
+import sys
 import json, math
 import bpy
 import numpy as np
 from mathutils import Vector, Matrix
 from mathutils.bvhtree import BVHTree
 
+build_only = '--build-only' in sys.argv
 root=Path(__file__).resolve().parents[1]
 out=root/'outputs'/'sg-lower-assembly'
 out.mkdir(parents=True,exist_ok=True)
-bpy.ops.wm.open_mainfile(filepath=str(root/'baselines/sg-tapped-2026-12-31/WISTR-tapped.blend'),load_ui=False)
+bpy.ops.wm.open_mainfile(filepath=str(root/'outputs/sg-tapped/WISTR-tapped.blend'),load_ui=False)
 win=bpy.context.window
 C=bpy.data.collections
-# Reuse just the header samples, without the old fittings.
-with bpy.data.libraries.load(str(root/'outputs/sg-salt-tees/WISTR-salt-tees.blend'),link=False) as (lib,added):
-    added.collections=['Supply | Header sample','Return | Header sample']
-supply,ret=added.collections
-assert all(added.collections)
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from sg_headers import header_samples
 def group(name):return C.new(name)
 def mat(name,rgb):
     m=bpy.data.materials.new(name)
@@ -53,6 +52,7 @@ dark=mat('Flange hardware','445567')
 wall=mat('Panel cut edges','b6cad1')
 blue=mat('Water line reference','4b92ac')
 purple=mat('Steam line reference','a86678')
+supply,ret=header_samples(group,mat)
 base=group('Study | Module with fixed rims')
 orig=C['A | Original five sections and lower services']
 for c in orig.children:
@@ -497,7 +497,7 @@ win.scene=shots[0][0]
 for sc in list(bpy.data.scenes):
     if sc not in [a for a,k in shots]:bpy.data.scenes.remove(sc)
 bpy.data.orphans_purge(do_recursive=True)
-for sc,key in shots:
+for sc,key in ([] if build_only else shots):
     win.scene=sc;sc.render.filepath=str(out/(key+'.png'))
     bpy.ops.render.render(write_still=True);sc.render.filepath='//'+key+'.png'
 win.scene=sc=shots[-1][0]
@@ -547,7 +547,8 @@ buttons.forEach((b,j)=>b.setAttribute('aria-pressed',j===current));history.repla
 onkeydown=e=>{if(e.key==='ArrowRight')show(current+1);if(e.key==='ArrowLeft')show(current-1)};
 let first=data.findIndex(a=>a[0]===location.hash.slice(1));show(first<0?0:first);
 </script></html>"""
-(out/'index.html').write_text(html)
+if not build_only:
+    (out/'index.html').write_text(html)
 
 # Render from the saved review scene without changing its stored camera or still settings.
 bpy.ops.wm.open_mainfile(filepath=str(out/'WISTR-lower-assembly.blend'),load_ui=False)
@@ -560,14 +561,15 @@ for i,(dx,dz,k,h) in {1:(.73,-.025,0,0),60:(.025,-.025,0,0),80:(.0125,-.0125,0,0
     if i==112:assert abs(b.location.x-.11)<1e-6
     if i==144:assert abs(b.location.x)<1e-6
 print('Verified assembly frames',flush=True)
-s.render.resolution_x=1280;s.render.resolution_y=824
-s.render.image_settings.media_type='VIDEO'
-s.render.image_settings.file_format='FFMPEG'
-s.render.ffmpeg.format='MPEG4';s.render.ffmpeg.codec='H264'
-s.render.ffmpeg.constant_rate_factor='HIGH'
-s.render.filepath=str(out/'lower-cover-')
-s.display.render_aa='FXAA'
-bpy.ops.render.render(animation=True)
-f=next(out.glob('lower-cover-0001-0180.mp4'))
-assert f.stat().st_size>20000
-f.replace(out/'assembly.mp4')
+if not build_only:
+    s.render.resolution_x=1280;s.render.resolution_y=824
+    s.render.image_settings.media_type='VIDEO'
+    s.render.image_settings.file_format='FFMPEG'
+    s.render.ffmpeg.format='MPEG4';s.render.ffmpeg.codec='H264'
+    s.render.ffmpeg.constant_rate_factor='HIGH'
+    s.render.filepath=str(out/'lower-cover-')
+    s.display.render_aa='FXAA'
+    bpy.ops.render.render(animation=True)
+    f=next(out.glob('lower-cover-0001-0180.mp4'))
+    assert f.stat().st_size>20000
+    f.replace(out/'assembly.mp4')

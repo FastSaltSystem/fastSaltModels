@@ -14,6 +14,7 @@ sys.path[:0]=[str(ROOT/p) for p in ('src','models','scripts')]
 import wistr_installation as base
 import wistr_tank_bay_draft as cfg
 from textual_graphics.static_scene import SceneBuilder
+from textual_graphics.blender_detail import build_input
 from textual_graphics.installation_utilities import build_coolant_tank,build_transfer,service_line,cut,polar
 from textual_graphics.installation_maintenance import build_maintenance,check_maintenance,item_bounds
 from textual_graphics.installation_clearance import bounds,gapbox,segdist,segment_box
@@ -295,7 +296,7 @@ def show_view(b,cams,key):
 
 def main():
     parser=argparse.ArgumentParser();parser.add_argument('--build-only',action='store_true');parser.add_argument('--resume',action='store_true')
-    parser.add_argument('--source',type=Path,default=ROOT/cfg.SOURCE)
+    parser.add_argument('--source',type=Path,default=build_input(ROOT/cfg.SOURCE))
     parser.add_argument('--output',type=Path,default=ROOT/cfg.OUTPUT)
     args=parser.parse_args(sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else [])
     args.output.mkdir(parents=True,exist_ok=True)

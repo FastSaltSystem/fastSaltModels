@@ -74,14 +74,6 @@ def tree(o):
     if o not in cache:
         cache[o]=BVHTree.FromPolygons([o.matrix_basis@v.co for v in o.data.vertices],[p.vertices[:] for p in o.data.polygons])
     return cache[o]
-def endplate(c,name,s,poly,y,depth,m):
-    n=len(poly)
-    v=[(s*x,j,z) for j in (y,y+depth) for x,z in poly]
-    f=[tuple(range(n)),tuple(reversed(range(n,2*n)))]+[(i,i+n,(i+1)%n+n,(i+1)%n) for i in range(n)]
-    if s*depth<0:f=[q[::-1] for q in f]
-    return geom(c,name,v,f,m)
-def slab(c,n,s,x,X,y,Y,z,Z,m,b=0):
-    return block(c,n,*sorted((s*x,s*X)),y,Y,z,Z,m,b)
 def clipped(c,o,lo,hi,vertical=False):
     import bmesh
     a=clone(c,o)
@@ -96,48 +88,14 @@ def clipped(c,o,lo,hi,vertical=False):
     return a
 
 P=.4428
-post=.0965
-low,high=-.595,-.525
-width=.048
-frame=group('Support | braced transverse frame')
-beam=mat('Outrigger steel','177284')
-web=mat('Profiled gusset','DB6B32')
-seat=mat('Tube sheet bearing','F8B836')
-fix=mat('Foot hardware','455668')
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from sg_components import transverse_frame
+frame,fix,width,high=transverse_frame()
 posts=col('Repeat | support and straps')
 envelope=col('Longitudinal | repeating envelopes')
 connections=col('Repeat | lower and upper connections')
 floor=col('Cut | floor and seats')
 webs=col('Cut | spaced webs behind section')
-# One section. Local X is transverse, local Y runs along the bank.
-for side,s,d,r in [('Feed',-1,.2144,.1969),('Steam',1,.2846,.2262)]:
-    rail=.815+r+.05
-    end=rail-.024
-    def part(n,x,X,z,Z,m,w=width,b=.001):
-        return slab(frame,side+' | '+n,s,x,X,-w/2,w/2,z,Z,m,b)
-    part('Outrigger',post,end,low,high,beam)
-    part('Foot on side plate',rail-.113,end,-.605,low,beam,.095)
-    # The two scallops clear the shells. The outer corner steps under the side seat.
-    radius=r+.006
-    poly=[(post,high),(post,-d)]
-    for cx,stop in [(.335,0),(.815,math.asin(.146/radius))]:
-        for i in range(65):
-            t=pi-(pi-stop)*i/64
-            poly.append((cx+radius*cos(t),-d-radius*sin(t)))
-    poly.extend([(end,-d-.146),(end,high)])
-    endplate(frame,side+' | Contoured gusset',s,poly[::-1],-.008,.016,web)
-    # The individual sheet edges bear on the cap of the narrow upstand.
-    part('Post pad',post,.335-radius,-d,-d+.012,beam,.078,.0004)
-    part('Post edge lug',post,.335-r,-d+.012,-d+.044,seat,.078,.0006)
-    part('Bearing cap',.335+radius,.815-radius,-d,-d+.025,beam,.078)
-    part('Inner edge lug',.335+r,.574,-d+.025,-d+.057,seat,.075)
-    part('Outer edge lug',.576,.815-r,-d+.025,-d+.057,seat,.075)
-    part('Side rail lug',.815+r,.815+r+.065,-d+.09,-d+.119,seat,.078)
-    for n,N,R,z,Z in [('Washer',32,.026,-.605,-.600),('Nut',6,.020,-.600,-.577),('Stud',24,.011,-.577,-.568)]:
-        v=[(s*(rail+.072)+R*cos(2*pi*i/N),R*sin(2*pi*i/N),h) for h in (z,Z) for i in range(N)]
-        f=[tuple(reversed(range(N))),tuple(range(N,2*N))]+[(i,(i+1)%N,(i+1)%N+N,i+N) for i in range(N)]
-        geom(frame,side+' | Side anchor '+n,v,f,fix)
-
 # Check actual shell surfaces, and the existing projecting post hardware.
 shells=[o for o in connections.objects if 'chamber' in o.name and bounds(o)[2][1]<0]
 hardware=[o for o in posts.objects if o.name.startswith(('Perimeter fillet','Anchor','Hex nut','Washer'))]

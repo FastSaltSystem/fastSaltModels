@@ -145,17 +145,14 @@ for name,L,H in [('Lower | under-sheet air chamber',-E,E),('Lower | cut supply c
             m=o.active_material
             endplate(g,'Salt skirt return',s,[(1.13,-.03735),(1.245,-.077),(1.24793,-.06849),(1.13,-.02783)],L,H-L,m)
         g.objects.unlink(o)
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from sg_components import bracket, crown_support
 for s,tag,rail,level in [(-1,'Cold',1.0619,-.1244),(1,'Hot',1.0912,-.1946)]:
     def add(g,n,x,X,y,Y,z,Z,m,b=.0008):
         return slab(g,tag+' | '+n,s,x,X,y,Y,z,Z,m,b)
     add(fixed,'Salt sill',1.10,1.13,-E,E,-.060,.041,beam,0)
     add(fixed,'Sheet bearing',1.10,1.13,-E,E,.041,bottom,bronze,0)
-    # A flared bracket clears both the existing outer lug and the air slots.
-    x=rail+.018
-    add(side,'Rail shoe',x,rail+.040,-.053,.053,level,level+.014,beam)
-    profile=[(x,level+.014),(rail+.040,level+.014),(1.13,-.075),(1.10,-.075)]
-    endplate(side,tag+' | Cheek',s,profile,-.012,.024,rib)
-    add(side,'Sill cap',1.10,1.13,-.050,.050,-.075,-.060,beam)
+    bracket(side,s,tag,rail,level,beam,rib)
     # One saddle station ahead of each drop. All are on constant-radius runs.
     for j in range(10):
         y=(5*j-23.5)*P
@@ -175,16 +172,7 @@ for s,tag,rail,level in [(-1,'Cold',1.0619,-.1244),(1,'Hot',1.0912,-.1946)]:
         rim=[(1.6+R*sin(k*pi/32),2.11-R*cos(k*pi/32)) for k in range(-4,5)]
         endplate(saddles,tag+' | '+mark+'Saddle',s,[(1.45,z-.067),(1.75,z-.067),*rim[::-1]],y-.073,.146,bronze)
 
-# Two thin risers at opposite longitudinal edges of each box post flank the U-bends.
-block(crown,'Post cap extension',-.086,.086,-.220,.220,12.297,12.339,beam,.001)
-for s in (-1,1):
-    def interval(a,b):return sorted([s*a,s*b])
-    block(crown,'Blade',-.069,.069,*interval(.211,.219),12.339,13.455,beam,.0006)
-    block(crown,'Crossarm',-.452,.452,*interval(.193,.219),13.455,13.528,beam,.001)
-    for k in (-1,1):
-        endplate(crown,'Crown gusset',k,[(.069,13.235),(.334,13.455),(.069,13.455)],interval(.198,.215)[0],.017,rib)
-        slab(crown,'Top seat',k,.096,.446,*interval(.193,.219),13.528,13.55,bronze,.0006)
-
+crown_support(crown,beam,bronze,rib)
 # Avoid touching the side lugs and the U-turns. Check the repeating tube envelopes
 # from actual vertices rather than relying on the simplified gallery solids.
 import numpy as np

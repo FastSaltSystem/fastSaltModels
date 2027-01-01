@@ -1,16 +1,27 @@
 """Install the D-096 module in the insulated gallery. Run from fastSaltModels."""
 from pathlib import Path
+import argparse
+import math
 import json
 import sys
 import bpy
 from mathutils import Matrix, Vector
 
 root = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(root / 'src'))
+from textual_graphics.blender_detail import add_detail_argument, model_path, save_model
+
+parser = argparse.ArgumentParser(description=__doc__)
+modes = parser.add_mutually_exclusive_group()
+modes.add_argument('--quick', action='store_true', help='Render previews without saving a model')
+modes.add_argument('--build-only', action='store_true', help='Save geometry and checks without rendering')
+add_detail_argument(parser)
+args = parser.parse_args(sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else [])
 out = root / 'outputs/sg-gallery-d096'
 out.mkdir(exist_ok=True, parents=True)
-quick = '--quick' in sys.argv
+quick = args.quick
 source = root / 'outputs/insulation-fit/WISTR-insulation-fit.blend'
-module = root / 'baselines/sg-secondary-access-2026-12-31/WISTR-secondary-access.blend'
+module = root / 'outputs/sg-secondary-access/WISTR-secondary-access.blend'
 dest = out / 'WISTR-gallery-D096.blend'
 bpy.ops.wm.open_mainfile(filepath=str(source), load_ui=False)
 D = bpy.data
@@ -217,6 +228,47 @@ structures = [item for k in ('Frame | all six banks', 'Secondary | twenty branch
               'G | Ties and tabs','Jackets | end returns and top seals','K | Removable side panel envelopes')
               for item in members(C[k])]
 plugs = lower.children['Access | Eight removable plugs']
+
+# Check the repeated tool approach here, where the installed frame is known.
+def check_frame(plugs):
+    """Screen the tool approach separately from the plug withdrawal stroke."""
+    frame = list(members(C['Frame | posts and girders']))
+    radius, bottom, top = .080, -3.19, -1.4
+    # The standalone check covers the remaining distance from -1.4 m to the port.
+    angles = [math.tau * i / 96 for i in range(96)]
+    faces = [(i, (i+1)%96, (i+1)%96+96, i+96) for i in range(96)]
+    faces.extend([tuple(reversed(range(96))), tuple(range(96,192))])
+    gaps, hits = [], []
+    for station in repeats.objects:
+        for plug in plugs.objects:
+            box = mesh_box(plug, station.matrix_basis @ plug.matrix_basis)
+            x, y = (sum(span)/2 for span in box[:2])
+            probe = None
+            for obj, transform, ((a,b),(c,d),(lo,hi)) in frame:
+                if hi < bottom or lo > top:
+                    continue
+                gap = math.hypot(max(0, x-b, a-x), max(0, y-d, c-y)) - radius
+                gaps.append((gap, obj.name))
+                if gap > 0:
+                    continue
+                if probe is None:
+                    points = [(x+radius*math.cos(t), y+radius*math.sin(t), z)
+                              for z in (bottom, top) for t in angles]
+                    probe = BVHTree.FromPolygons(points, faces)
+                if probe.overlap(tree(obj, transform)):
+                    hits.append((station.name, plug.name, obj.name))
+    count = len(repeats.objects)*len(plugs.objects)
+    assert count == 80 and gaps
+    gap, nearest = min(gaps)
+    if hits:
+        print("WARNING: inspection tool approach intersects installed frame", hits, flush=True)
+    return dict(stations=count, minimum_projected_gap_mm=round(1000*gap, 1),
+                nearest=nearest, approach_diameter_mm=160, mesh_intersections=hits,
+                lower_limit_z_mm=-3190, upper_limit_z_mm=-1400, floor_clearance_mm=300,
+                floor_shoes_excluded=True, scope="One repeated bank, nominal mesh surfaces")
+
+
+(out/'frame-checks.json').write_text(json.dumps(check_frame(plugs), indent=2)+'\n')
 travel = []
 for m in repeats.objects:
     for step in range(7):
@@ -365,10 +417,19 @@ if not quick:
             sp.region_3d.view_camera_zoom = 2
             sp.region_3d.view_perspective = 'CAMERA'
     bpy.data.orphans_purge(do_recursive=True)
+    # Keep the installed D-096 identifiers stable when the module comes from a
+    # clean build. Blender otherwise numbers copies after discarded study parts.
+    for obj in upper.all_objects:
+        if obj.name.startswith('Crossover '):
+            obj.name = obj.name.split('.')[0]+'.001'
+        elif obj.name.startswith(('Upper half shell', 'L-101AG | fixed side header')):
+            obj.data.name = obj.data.name.split(' cut')[0]+' cut.002'
     bpy.context.preferences.filepaths.save_version = 0
-    bpy.ops.wm.save_as_mainfile(filepath=str(dest),compress=True)
+    export = save_model(dest, args.detail)
+    (out / (model_path(dest, args.detail).stem + '.json')).write_text(
+        json.dumps(export, indent=2) + '\n')
 
-for sc, key in shots:
+for sc, key in ([] if args.build_only else shots):
     win.scene = sc
     sc.render.filepath = str(out/(key+'.png'))
     bpy.ops.render.render(write_still=True)
@@ -397,7 +458,7 @@ captions = [
 html="""<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Steam generator gallery | D-096</title>
 <style>body{max-width:1230px;margin:auto;padding:20px 3%;color:#193448;font:16px/1.5 system-ui}a{color:#086260}h1{font-size:1.65rem;margin:0 auto 0 0}h2{font-size:1.2rem;margin:10px 0 0}p{margin:4px 0 10px}header,nav{display:flex;align-items:center;gap:16px;flex-wrap:wrap}nav{gap:5px;margin:15px 0 10px}button{border:0;border-radius:4px;padding:8px 12px;background:#e7eef1;color:inherit;font:inherit;cursor:pointer}button[aria-pressed=true]{background:#096361;color:white}img{width:100%;height:55vh;object-fit:contain;background:#f1f7fb}footer{border-top:1px solid #b4cad3;padding:10px 0;font-size:.95em}strong{color:#075e60}</style>
-<header><h1>Steam generator gallery · D-096</h1><a href="WISTR-gallery-D096.blend">Blender model</a><a href="checks.json">Fit checks</a></header>
+<header><h1>Steam generator gallery · D-096</h1><a href="WISTR-gallery-D096.blend">Blender model</a><a href="checks.json">Fit checks</a> · <a href="frame-checks.json">Tool approach</a></header>
 <nav></nav><a id="full"><img src="gallery.png" alt="Six steam generators"></a><h2></h2><p id="caption"></p>
 <footer><strong>Geometry review.</strong> Scenes 10 and 11 retain the complete installation. Scenes 30 to 37 isolate the parts shown here. Use the arrow keys to switch views or click an image to enlarge it.</footer>
 <script>const slides="""+json.dumps([[k,*c] for (_,k),c in zip(shots,captions)])+""";
@@ -406,4 +467,6 @@ const el=s=>document.querySelector(s);let active=0;
 const buttons=names.map((n,i)=>{let b=document.createElement('button');b.textContent=(i+1)+' '+n;b.onclick=()=>show(i);el('nav').append(b);return b});
 function show(i){active=(i+slides.length)%slides.length;let [k,t,c]=slides[active];el('img').src=el('#full').href=k+'.png';el('img').alt=t;el('h2').textContent=t;el('#caption').textContent=c;buttons.forEach((b,j)=>b.setAttribute('aria-pressed',j===active));history.replaceState(null,'','#'+k)}
 onkeydown=e=>{if(e.key==='ArrowLeft')show(active-1);if(e.key==='ArrowRight')show(active+1)};show(Math.max(0,slides.findIndex(a=>a[0]===location.hash.slice(1))))</script></html>"""
-(out/'index.html').write_text(html)
+html = html.replace('WISTR-gallery-D096.blend', model_path(dest, args.detail).name)
+if not args.build_only:
+    (out/'index.html').write_text(html)

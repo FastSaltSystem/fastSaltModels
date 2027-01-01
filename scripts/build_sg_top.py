@@ -1,6 +1,7 @@
 """Eight-row top manifold alternative. Build the spread-leg C/S sample first."""
 import bpy
 import bmesh
+import sys
 from pathlib import Path
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
@@ -655,7 +656,8 @@ view('24   Compare | vertical travel','travel',travel_groups+[caption_group],
      (0,0,MID+63),(.46,-1,0),1510,950,1980)
 for sc,key in shots:
     win.scene=sc
-    bpy.ops.render.render(write_still=True)
+    if '--build-only' not in sys.argv:
+        bpy.ops.render.render(write_still=True)
     sc.render.filepath='//'+key+'.png'
 win.scene=shots[17][0]
 for area in bpy.context.screen.areas:
@@ -731,4 +733,5 @@ if(innerWidth<=770)a.parentElement.scrollLeft=a.offsetLeft-15;else a.parentEleme
 addEventListener('hashchange',show);addEventListener('keydown',e=>{if(['ArrowRight','ArrowLeft'].includes(e.key)){
 e.preventDefault();location.hash=views[(i+views.length+(e.key==='ArrowRight'?1:-1))%views.length].hash}});show();
 </script></html>"""
-(out/'index.html').write_text(html.replace('__VIEWS__',links))
+if '--build-only' not in sys.argv:
+    (out/'index.html').write_text(html.replace('__VIEWS__',links))

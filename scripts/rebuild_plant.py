@@ -1,0 +1,168 @@
+"""Plan or run a subsystem build. Run with system Python 3.11+, not Blender."""
+import argparse
+import hashlib
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tomllib
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "models"))
+from plant_build import STEPS
+
+
+def plan(target, start=None):
+    """Order all prerequisites once. With --from, rebuild only affected descendants."""
+    result, visiting = [], set()
+
+    def visit(name):
+        if name in visiting:
+            raise ValueError(f"Dependency cycle at {name}")
+        if name in result:
+            return
+        visiting.add(name)
+        for dep in STEPS[name].needs:
+            visit(dep)
+        visiting.remove(name)
+        result.append(name)
+
+    visit(target)
+    if start is None:
+        return result
+    if start not in result:
+        raise ValueError(f"{target} does not depend on {start}")
+    affected = {start}
+    for name in result:
+        if affected.intersection(STEPS[name].needs):
+            affected.add(name)
+    return [n for n in result if n in affected]
+
+
+def external_inputs(names):
+    """The exact boundary when reusing local upstream builds."""
+    return sorted({f for name in names for dep in STEPS[name].needs if dep not in names
+                   for f in STEPS[dep].products})
+
+
+def check_sources(names, root):
+    hub = root.parent / "fastSalt"
+    files = []
+    scripts = {STEPS[name].script for name in names}
+    for stages, helpers in (
+        ({"routes", "air"}, {"gallery_annex.py", "sg_dimensions.py"}),
+        ({"tube-layout"}, {"sg_detail_review.py", "sg_dimensions.py"}),
+        ({"five", "counterflow", "base", "seats", "lower", "tees"},
+         {"sg_components.py", "sg_dimensions.py"}),
+        ({"lower", "tees"}, {"sg_headers.py"}),
+    ):
+        if stages.intersection(names):
+            scripts.update(helpers)
+    for filename in sorted(scripts):
+        script = root / "scripts" / filename
+        if not script.is_file():
+            raise FileNotFoundError(script)
+        compile(script.read_bytes(), str(script), "exec")
+    if "reactor" in names:
+        files.extend(root / "references" / f for f in (
+            "wistr-reactor-1.svg", "fourbar-retract.svg", "sectors-with-regions.jpg"))
+    if {"installation", "turbine", "tank-bay", "services", "compact-services",
+        "coolant-layout", "site"}.intersection(names):
+        files.extend([root / "references/reactor-building-v1.svg", root / "models/turbine-layout.json",
+                      hub / "design/engineering/fast_salt_engineering/coolant.py"])
+        basis = hub / "design/engineering/coolant-system.toml"
+        for item in tomllib.loads(basis.read_text())["sources"].values():
+            source = hub / item["path"]
+            if hashlib.sha256(source.read_bytes()).hexdigest() != item["sha256"]:
+                raise ValueError(f"Shared coolant source hash mismatch for {source}")
+    for stages, sources in (
+        ({"coolant-layout"}, ["design/pids/coolant-system/coolant-gallery.toml"]),
+        ({"absorbers", "absorber-gas"}, ["design/pids/absorber-system/absorber-system.toml"]),
+        ({"fuel"}, ["design/pids/fuel-maintenance/pid.toml"]),
+        ({"insulation", "insulated-covers"}, ["design/engineering/insulation.toml"]),
+        ({"coolant-storage"}, ["design/engineering/coolant-storage.toml",
+                               "calculations/reactor/coolant-inventory-results.json"]),
+    ):
+        if stages.intersection(names):
+            files.extend(hub / path for path in sources)
+    files.extend(root / "outputs" / f for f in external_inputs(names))
+    missing = [str(f) for f in files if not f.is_file()]
+    if missing:
+        raise ValueError("Missing inputs\n" + "\n".join(missing))
+
+
+def products(name, detail):
+    for f in STEPS[name].products:
+        if name == "plant" and detail == "full" and f.endswith(".blend"):
+            f = f.removesuffix(".blend") + "-full.blend"
+        yield ROOT / "outputs" / f
+
+
+def arguments(name, detail):
+    args = list(STEPS[name].args)
+    if name == "plant":
+        args.extend(["--detail", detail])
+    return args
+
+
+def run(names, blender, detail):
+    (ROOT / "outputs").mkdir(exist_ok=True)
+    for i, name in enumerate(names, 1):
+        step = STEPS[name]
+        print(f"[{i}/{len(names)}] {step.subsystem} / {name}", flush=True)
+        args = arguments(name, detail)
+        files = list(products(name, detail))
+        before = {p: p.stat().st_mtime_ns if p.exists() else None for p in files}
+        subprocess.run([blender, "--background", "--factory-startup", "--disable-autoexec",
+                        "--python-exit-code", "1", "-P", str(ROOT / "scripts" / step.script),
+                        "--", *args], cwd=ROOT, check=True,
+                       env={**os.environ, "FAST_SALT_HUB": str(ROOT.parent / "fastSalt")})
+        for p in files:
+            if not p.is_file() or not p.stat().st_size or p.stat().st_mtime_ns == before[p]:
+                raise ValueError(f"Stage {name} did not regenerate {p}")
+    print("Built", next(products(names[-1], detail)))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("target", nargs="?", default="plant", help="Stage name, default plant")
+    parser.add_argument("--from", dest="start", help="Reuse prerequisites and rebuild from this stage")
+    parser.add_argument("--detail", choices=["full", "compact"], default="compact", help="Final plant only")
+    parser.add_argument("--blender", default=shutil.which("blender") or "/Applications/Blender.app/Contents/MacOS/Blender")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--run", action="store_true", help="Regenerate outputs in the current checkout")
+    mode.add_argument("--check", action="store_true", help="Check scripts and declared inputs without building")
+    mode.add_argument("--list", action="store_true", help="List stages by subsystem")
+    args = parser.parse_args()
+    if args.list:
+        group = None
+        for name, step in STEPS.items():
+            if group != step.subsystem:
+                group = step.subsystem
+                print(group)
+            print(f"  {name:20} {step.script}")
+        return
+    if args.target not in STEPS:
+        parser.error("Unknown stage. Use --list to see subsystem targets.")
+    try:
+        names = plan(args.target, args.start)
+        if not args.run:
+            for i, name in enumerate(names, 1):
+                step = STEPS[name]
+                print(f"{i:2}  {name:20} {step.script} {' '.join(arguments(name, args.detail))}")
+            for path in external_inputs(names):
+                print("Reuse", path)
+            print(f"{len(names)} stages. Target", next(products(args.target, args.detail)))
+        if args.run or args.check:
+            check_sources(names, ROOT)
+            if args.check:
+                print("Declared inputs present. No Blender builds run.")
+            else:
+                run(names, args.blender, args.detail)
+    except (ValueError, OSError, subprocess.CalledProcessError) as exc:
+        parser.exit(1, f"{exc}\n")
+
+
+if __name__ == "__main__":
+    main()

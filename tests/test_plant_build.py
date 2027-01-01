@@ -1,0 +1,65 @@
+"""Run with python3 -m unittest discover -s tests -p test_plant_build.py."""
+from pathlib import Path
+import sys
+import unittest
+from unittest.mock import patch
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+import rebuild_plant as build
+
+
+class PlantBuildTests(unittest.TestCase):
+    def test_plant_includes_every_step_once_in_dependency_order(self):
+        names = build.plan("plant")
+        self.assertCountEqual(names, list(build.STEPS))
+        self.assertFalse(build.external_inputs(names))
+        outputs = set()
+        for i, name in enumerate(names):
+            step = build.STEPS[name]
+            self.assertTrue(set(step.needs).issubset(names[:i]))
+            self.assertTrue((ROOT / "scripts" / step.script).is_file())
+            self.assertNotIn("baselines/", (ROOT / "scripts" / step.script).read_text())
+            for product in step.products:
+                self.assertNotIn(product, outputs)
+                self.assertFalse(Path(product).is_absolute())
+                self.assertNotIn("..", Path(product).parts)
+                outputs.add(product)
+
+    def test_separate_subsystems(self):
+        self.assertEqual(build.plan("pump"), ["pump"])
+        self.assertEqual(build.plan("reactor"), ["cover", "cassette", "reactor"])
+        self.assertEqual(build.plan("bundles"), ["tube-layout", "tube-bends", "top-headers", "bundles"])
+        self.assertEqual(build.plan("plant", "pump"), ["pump", "pumps", "insulation", "plant"])
+
+    def test_standalone_module(self):
+        names = build.plan("module")
+        self.assertEqual(names, build.plan("bundles") + ["five", "upper", "lower", "module"])
+        self.assertEqual(build.external_inputs(names), [])
+        build.check_sources(names, ROOT)
+        for name in names:
+            self.assertIn("--build-only", build.STEPS[name].args)
+            source = (ROOT / "scripts" / build.STEPS[name].script).read_text()
+            for path in ("sg-wool-panels/", "sg-salt-tees/", "sg-cross-braced-plenum/"):
+                self.assertNotIn(path, source)
+
+    def test_rebuild_boundary(self):
+        names = build.plan("plant", "upper")
+        self.assertEqual(names, ["upper", "lower", "module", "plant"])
+        self.assertEqual({Path(p).parent.name for p in build.external_inputs(names)},
+                         {"sg-five", "insulation-fit"})
+        with self.assertRaises(ValueError):
+            build.plan("pump", "upper")
+
+    def test_distinct_full_and_compact(self):
+        self.assertEqual(next(build.products("plant", "full")).name, "WISTR-gallery-D096-full.blend")
+        self.assertEqual(next(build.products("plant", "compact")).name, "WISTR-gallery-D096.blend")
+        self.assertEqual(build.arguments("plant", "full")[-2:], ["--detail", "full"])
+        for name in ("installation", "turbine"):
+            self.assertTrue(next(build.products(name, "compact")).name.endswith("-full.blend"))
+
+    def test_reject_cycle(self):
+        step = build.STEPS["plant"]
+        with patch.dict(build.STEPS, {"insulation": step}):
+            with self.assertRaisesRegex(ValueError, "cycle"):
+                build.plan("plant")

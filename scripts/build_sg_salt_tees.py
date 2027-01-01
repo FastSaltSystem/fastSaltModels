@@ -81,66 +81,9 @@ nav=group('Temporary | booleans')
 work=bpy.data.scenes.new('Construction')
 win.scene=work
 work.collection.children.link(nav)
-def orient(ob):
-    bm=bmesh.new();bm.from_mesh(ob.data)
-    bmesh.ops.recalc_face_normals(bm,faces=list(bm.faces))
-    if bm.calc_volume(signed=True)<0:bmesh.ops.reverse_faces(bm,faces=bm.faces[:])
-    assert all(e.is_manifold for e in bm.edges),ob.name
-    bm.to_mesh(ob.data);bm.free();ob.data.update()
-    return ob
-N=96
-angles=[2*pi*j/N for j in range(N)]
-def loft(g,name,loops,m,solid=False,smooth=True):
-    verts=[tuple(q) for row in loops for q in row]
-    faces=[]
-    for j in range(len(loops)-int(solid)):
-        a=j*N;b=(j+1)%len(loops)*N
-        for k in range(N):
-            l=(k+1)%N
-            faces.append((a+k,a+l,b+l,b+k))
-    if solid:faces.extend([tuple(range(N-1,-1,-1)),tuple(range(len(verts)-N,len(verts)))])
-    o=orient(geom(g,name,verts,faces,m))
-    if smooth and not solid:
-        o.data.materials.append(bore);o.data.materials.append(rim)
-        h=len(loops)//2
-        for f in o.data.polygons:
-            j=f.index//N
-            f.use_smooth=j not in (h-1,2*h-1)
-            f.material_index=2 if not f.use_smooth else int(j>=h)
-    return o
-def circle(center,T,U,r):
-    return [center+r*(T*cos(t)+U*sin(t)) for t in angles]
-def cut(o,C,D,T,U,r,length):
-    bit=loft(nav,'Cutting tool',[circle(C+D*i,T,U,r) for i in (0,length)],rim,True)
-    nav.objects.link(o)
-    mod=o.modifiers.new('Bore','BOOLEAN')
-    mod.operation='DIFFERENCE';mod.solver='EXACT';mod.object=bit
-    win.view_layer.update()
-    data=bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get()))
-    o.modifiers.clear();o.data=data
-    nav.objects.unlink(o)
-    bpy.data.objects.remove(bit,do_unlink=True)
-    orient(o)
-def verify_fitting(o,openings=2):
-    bm=bmesh.new()
-    bm.from_mesh(o.data)
-    issues=[(len(e.link_faces),tuple(e.verts[0].co),tuple(e.verts[1].co)) for e in bm.edges if not (e.is_manifold and e.is_contiguous)]
-    if issues:print('Edges',len(issues),issues[:4],flush=True)
-    assert not issues,o.name
-    assert all(f.calc_area()>0 for f in bm.faces),o.name
-    seen=set()
-    todo=[next(iter(bm.verts))]
-    while todo:
-        v=todo.pop()
-        if v in seen:continue
-        seen.add(v)
-        todo.extend(e.other_vert(v) for e in v.link_edges)
-    assert len(seen)==len(bm.verts) and bm.calc_volume(signed=True)>0,o.name
-    assert len(bm.verts)-len(bm.edges)+len(bm.faces)==4-2*openings,o.name
-    volume=bm.calc_volume()
-    bm.free()
-    return volume
-
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from sg_headers import header_tools, sizes
+orient,loft,circle,cut,verify_fitting,N,angles,line=header_tools(nav,rim,bore)
 def combine(obj,tool,op,openings):
     nav.objects.link(obj)
     mod=obj.modifiers.new('Service port','BOOLEAN')
@@ -281,29 +224,7 @@ print('Tee and closure built',flush=True)
 
 # Repeat the stepped header schedule at the new module stations. Cope the
 # risers to the header OD and open the lower wall at every connection.
-sizes=[.500,.450,.400,.325,.225]
 end=11.65
-def line(g,label,lo,hi,ys,m):
-    knots=[(lo,sizes[0])]
-    for j in range(1,(len(ys)+1)//2):
-        mid=(ys[2*j-1]+ys[2*j])/2
-        knots.extend([(mid-.20,sizes[j-1]),(mid+.20,sizes[j])])
-    knots.append((hi,sizes[(len(ys)-1)//2]))
-    def span(y,a):
-        return circle(Vector((axis,y,H)),Z,X,a)
-    obj=loft(g,label,[span(y,a+.025) for y,a in knots]+[span(y,a) for y,a in knots[::-1]],m)
-    for j,y in enumerate(ys):
-        radius=sizes[j//2]+.025
-        cut(obj,Vector((axis,y,H)), -Z, X,Y,r,radius+.05)
-        def coping(a):
-            return [Vector((axis+a*cos(q),y+a*sin(q),H-sqrt(radius**2-(a*cos(q))**2)))
-                    for q in angles]
-        loft(g,'Riser %02d'%(j+1),[circle(Vector((axis,y,join)),X,Y,R),coping(R),coping(r),
-            circle(Vector((axis,y,join)),X,Y,r)],m)
-        loft(g,'Riser band',[circle(Vector((axis,y,join+l)),X,Y,u)
-             for l,u in [(-.022,.184),(.022,.184),(.022,R),(-.022,R)]],steel)
-    verify_fitting(obj,2+len(ys))
-    return obj
 
 drops=group('V1 | Twenty lower connection tees')
 covers=group('V2 | Twenty removable plugs')
@@ -311,7 +232,7 @@ pipes=group('V3 | Stepped salt lines and risers')
 lines=[]
 for s,name,fit,m in [(1,'Hot',fixed,hot),(-1,'Cold',other,cold)]:
     branch=group(name+' | Ten branches')
-    line_obj=line(branch,name+' | Open stepped header',-end,end,stations,m)
+    line_obj=line(branch,name+' | Open stepped header',-end,end,stations,m,steel)
     lines.append(line_obj)
     # Blind end beyond station 10. The large end is open for the external tie-in.
     blank(branch,name+" | Header end",[(end,.250),(end+.025,.250)],
@@ -326,7 +247,7 @@ short.children.link(module)
 seated=group('V5 | Seated pair')
 for s,name,fit,m in [(1,'Supply',fixed,hot),(-1,'Return',other,cold)]:
     run=group(name+' | Header sample')
-    line(run,name+' | Header cut',-1.15,1.15,[0],m)
+    line(run,name+' | Header cut',-1.15,1.15,[0],m,steel)
     place(short,name+' | One bay',run,s,0)
     place(short,name+' | Tee',fit,s,0)
     place(seated,name+' | Cover',installed,s,0)

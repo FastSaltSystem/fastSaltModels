@@ -30,9 +30,13 @@ The builder checks continuity of all six gas lines between the blind end and the
 
 The eight additional plugs at each of ten positions were checked against the installed frame and branches at 30 mm increments through 180 mm of downward travel. No intersections were found in these checks. This covers cold geometry only. Tool reach, working space, cover lifting paths, pressure integrity and hot clearances remain separate questions.
 
+**Open inspection access issue.** The [tool approach report](../outputs/sg-gallery-d096/frame-checks.json) checks a straight 160 mm diameter cylinder from 300 mm above the plenum floor to the start of the local module check. Eight of 80 approaches in the repeated bank intersect the current transverse diagonals, four at the outer end of module 01 and four at the outer end of module 10. The smallest projected gap is −5 mm. The earlier 35 mm clearance used the previous bracing. The plug stroke remains clear. This check excludes the floor shoes below the starting plane and does not evaluate angled tool paths.
+
 ## Rebuild
 
-Build the [insulation fit model](insulation-fit.md) first. The module comes from the retained D-096 baseline. From the repository root run
+The [Compact export](blender-detail.md) is the default. Append `-- --detail full` to generate `WISTR-gallery-D096-full.blend` separately. Both builds use full-detail inputs for the same fit checks.
+
+Build the [insulation fit model](insulation-fit.md) first. Generate the [D-096 module](sg-secondary-access.md#rebuild) locally. The [subsystem runner](plant-rebuild.md) can build the module and gallery together. From the repository root run
 
 ```sh
 blender --background --factory-startup --disable-autoexec --python-exit-code 1 -P scripts/build_sg_gallery_d096.py

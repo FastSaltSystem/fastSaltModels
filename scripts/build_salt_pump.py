@@ -582,7 +582,8 @@ for sc,key,title in shots:
     win.scene=sc
     if '--quick' in sys.argv:sc.render.resolution_percentage=38
     sc.render.filepath=str(out/(key+'.png'))
-    bpy.ops.render.render(write_still=True)
+    if '--build-only' not in sys.argv:
+        bpy.ops.render.render(write_still=True)
     sc.render.filepath='//'+key+'.png'
 win.scene=shots[9][0]
 for area in bpy.context.screen.areas:
@@ -621,7 +622,8 @@ captions = [
 assert len(shots)==len(captions)
 cards=''.join(f'<figure id="{key}"><a href="{key}.png"><img src="{key}.png" alt="{title}"></a><figcaption><b>{i:02} &nbsp; {title}</b>{cap}</figcaption></figure>'
               for i,((_,key,title),cap) in sorted(enumerate(zip(shots,captions),1),key=lambda p:(p[0]<10,p[0])))
-(out/'index.html').write_text("""<!doctype html><html lang="en"><meta charset="utf-8">
+if '--build-only' not in sys.argv:
+    (out/'index.html').write_text("""<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>WISTR | Mixed-flow salt pump</title>
 <style>body{margin:3% auto;padding:0 3%;max-width:1240px;background:#f7f9fa;color:#173542;font:16px/1.45 system-ui}

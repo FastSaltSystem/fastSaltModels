@@ -1,13 +1,15 @@
 """Double access ports on each welded secondary manifold. Run from fastSaltModels in Blender 5.2."""
 from pathlib import Path
+import sys
 import json, math, bpy, bmesh
 from mathutils import Vector, Matrix
 from mathutils.bvhtree import BVHTree
 from math import cos,sin,pi,sqrt
+build_only = '--build-only' in sys.argv
 root=Path(__file__).resolve().parents[1]
 out=root/'outputs/sg-secondary-access'
 out.mkdir(exist_ok=True)
-bpy.ops.wm.open_mainfile(filepath=str(root/'baselines/sg-lower-covers-2026-12-31/WISTR-lower-assembly.blend'),load_ui=False)
+bpy.ops.wm.open_mainfile(filepath=str(root/'outputs/sg-lower-assembly/WISTR-lower-assembly.blend'),load_ui=False)
 win=bpy.context.window
 C=bpy.data.collections
 base=C['Study | Module with fixed rims']
@@ -169,32 +171,6 @@ for new,collar,x,y,face,ri,shell,d in hardware:
     print('SWEEP',new.name,problems,flush=True)
     assert not problems,problems
     report['checks'].append(dict(part=new.name,plug_radius_mm=round(1000*radius,1),face_z_mm=round(1000*face,1),withdrawal_mm=180,approach_diameter_mm=160,intersections=problems))
-# Optionally append only the frame to check repeated projections.
-framefile=root/'outputs/sg-cross-braced-plenum/WISTR-cross-braced-plenum.blend'
-if framefile.exists():
-    with bpy.data.libraries.load(str(framefile),link=False) as (lib,added):
-        added.collections=['Frame | posts and girders']
-    frame=added.collections[0]
-    print('FRAME',[(c.name,len(c.objects))for c in frame.children],flush=True)
-    boxes=[(o.name,bounds(o,t)) for o,t in members(frame)]
-    print('FRAME HEADS',[(name,bb) for name,bb in boxes if name.endswith(' | head')][:3],flush=True)
-    gaps=[];prior=[]
-    for j in range(10):
-        for new,collar,x,y,face,ri,shell,d in hardware:
-            yc=y+(j-4.5)*2.36
-            gap,who=min((math.hypot(max(0,x-b,a-x),max(0,yc-f,e-yc))-.080,name) for name,((a,b),(e,f),(_,top)) in boxes if top>=-3.19)
-            gaps.append((gap,who,j,new.name))
-            trial=yc+math.copysign(.0492,y)
-            prior.append(min(math.hypot(max(0,x-b,a-x),max(0,trial-f,e-trial))-.080 for name,((a,b),(e,f),(_,top)) in boxes if top>=-3.19))
-    print('GAP',min(gaps),flush=True)
-    report['frame']=dict(stations=len(gaps),minimum_approach_gap_mm=round(1000*min(gaps)[0],1),nearest=min(gaps)[1])
-    assert min(gaps)[0]>0
-    report['frame']['original_trial_gap_mm']=round(min(prior)*1000,1)
-    assert len(gaps)==80 and min(prior)<0
-    report['frame']['lower_limit_z_mm']=-3190
-    report['frame']['floor_clearance_mm']=300
-    # At the end post the floor shoes also occupy part of the approach below this limit.
-    report['frame']['floor_shoes_excluded']=True
 # Isolated midplane view cut through the steam inspection bores and their tube field.
 section=group('Review | Steam inner longitudinal cut')
 cutface=material('Section | cut surface','f5b875')
@@ -268,7 +244,7 @@ for area in bpy.context.screen.areas:
 bpy.context.preferences.filepaths.save_version=0
 path=out/'WISTR-secondary-access.blend'
 bpy.ops.wm.save_as_mainfile(filepath=str(path),compress=True)
-for sc,key in shots:
+for sc,key in ([] if build_only else shots):
     win.scene=sc
     sc.render.filepath=str(out/(key+'.png'))
     bpy.ops.render.render(write_still=True)
@@ -278,7 +254,8 @@ C=bpy.data.collections
 assert len(bpy.data.scenes)==6 and not bpy.data.libraries and bpy.context.scene.name.startswith('01 |')
 assert len(C['Access | Eight removable plugs'].objects)==8 and len(C['Access | Eight hollow saddles'].objects)==8
 assert len(C['12 | Four inspection plugs'].objects)==4
-assert all((out/(k+'.png')).stat().st_size>15000 for _,k in shots)
+if not build_only:
+    assert all((out/(k+'.png')).stat().st_size>15000 for _,k in shots)
 print('VERIFIED',path)
 captions=[
 ('Four welded manifolds','Gold plugs mark the eight added access ports. Turquoise plugs remain in the four existing pipe tees. Blue is feedwater and orange is steam.'),
@@ -286,8 +263,8 @@ captions=[
 ('Three openings in one manifold','All three plugs on the inner steam manifold are shown 180 mm below their seats. The center tee still carries the steam branch.'),
 ('Longitudinal cutaway','The two short openings flank the existing tee. The upper block is the drilled tube sheet. Tubes and the neighboring manifolds are hidden.'),
 ('Through the inspection bore','Cut through a 73 mm steam access opening. A tool would need to turn inside the curved cavity to approach individual tube ends.'),
-('Lower assembly','The installed standalone module retains the removable salt covers, pipe stubs and frame. The six-generator gallery has not been changed.')]
-frame_note=('A 160 mm diameter approach clears the repeated frame by at least 35 mm above a plane 300 mm off the floor. The end braces limit the clearance.' if 'frame' in report else 'Frame file absent. Only the standalone module was checked.')
+('Lower assembly','The standalone module includes the removable salt covers, pipe stubs and local support frame.')]
+frame_note='See the gallery tool approach report for the installed frame. The local check stops 1.4 m below the tube sheet.'
 html="""<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Welded manifolds · Inspection access</title>
 <style>body{max-width:1230px;margin:auto;padding:20px 3%;color:#193448;font:16px/1.5 system-ui}a{color:#086260}h1{font-size:1.65rem;margin:0 auto 0 0}h2{font-size:1.2rem;margin:10px 0 0}p{margin:4px 0 10px}header,nav{display:flex;align-items:center;gap:16px;flex-wrap:wrap}nav{gap:5px;margin:15px 0 10px}button{border:0;border-radius:4px;padding:8px 12px;background:#e7eef1;color:inherit;font:inherit;cursor:pointer}button[aria-pressed=true]{background:#096361;color:white}img{width:100%;height:55vh;object-fit:contain;background:#f1f7fb}footer{border-top:1px solid #b4cad3;padding:10px 0;font-size:.95em}strong{color:#075e60}</style>
@@ -300,4 +277,5 @@ const el=s=>document.querySelector(s);let active=0;
 const buttons=names.map((n,i)=>{let b=document.createElement('button');b.textContent=(i+1)+' '+n;b.onclick=()=>show(i);el('nav').append(b);return b});
 function show(i){active=(i+slides.length)%slides.length;let [k,t,c]=slides[active];el('img').src=el('#full').href=k+'.png';el('img').alt=t;el('h2').textContent=t;el('#caption').textContent=c;buttons.forEach((b,j)=>b.setAttribute('aria-pressed',j===active));history.replaceState(null,'','#'+k)}
 onkeydown=e=>{if(e.key==='ArrowLeft')show(active-1);if(e.key==='ArrowRight')show(active+1)};show(Math.max(0,slides.findIndex(a=>a[0]===location.hash.slice(1))))</script></html>"""
-(out/'index.html').write_text(html)
+if not build_only:
+    (out/'index.html').write_text(html)

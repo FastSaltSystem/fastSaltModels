@@ -16,6 +16,7 @@ sys.path.insert(0,str(ROOT/'models'))
 sys.path.insert(0,str(ROOT/'scripts'))
 import wistr_installation as layout
 from textual_graphics.static_scene import SceneBuilder
+from textual_graphics.blender_detail import add_detail_argument, save_model
 from textual_graphics.installation_reactor import reactor_placement, import_reactor, route_coolant, check_integration
 from textual_graphics.installation_services import secondary_headers, check_services, steel_frame, half_pipe_collector
 from textual_graphics.installation_air import air_networks, check_air_networks
@@ -358,6 +359,7 @@ def main():
     parser.add_argument('--build-only',action='store_true',help='Save the scene and report without rendering')
     parser.add_argument('--output',type=Path,default=ROOT/'outputs/wistr',help='Output directory')
     parser.add_argument('--views',nargs='+',choices=['cutaway','plan','equipment','catwalk','fuel-services','stairs'],default=['cutaway','plan','equipment'])
+    add_detail_argument(parser)
     args=parser.parse_args(sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else [])
     output=args.output;output.mkdir(parents=True,exist_ok=True)
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -416,13 +418,12 @@ def main():
                 area.spaces.active.overlay.show_relationship_lines=False
                 area.spaces.active.overlay.show_overlays=False
     summary=report(b,output,integration,services)
-    bpy.ops.wm.save_as_mainfile(filepath=str(output/'wistr-installation.blend'))
     for view in ([] if args.build_only else args.views):
         select_view(b,cameras,view)
         scene.render.filepath=str(output/f'wistr-{view}{"-draft" if args.draft else ""}.png')
         bpy.ops.render.render(write_still=True)
     select_view(b,cameras,'stairs' if 'stairs' in args.views else ('catwalk' if 'catwalk' in args.views else ('fuel-services' if 'fuel-services' in args.views else ('equipment' if 'equipment' in args.views else 'cutaway'))))
-    bpy.ops.wm.save_as_mainfile(filepath=str(output/'wistr-installation.blend'))
+    save_model(output/'wistr-installation.blend', args.detail, intermediate=True)
     print('WISTR_OK '+json.dumps({'counts':summary['assembly_counts'],'meshes':summary['mesh_objects']}))
 
 

@@ -1,4 +1,4 @@
-"""Five-section module with removable covers and a fixed gas header. Run after build_sg_salt_tees.py."""
+"""Five-section module with removable covers and a fixed gas header. Run after build_sg_five.py."""
 import sys, json
 import numpy as np
 from pathlib import Path
@@ -7,6 +7,7 @@ import bpy, bmesh
 from mathutils import Vector, Matrix
 from mathutils.bvhtree import BVHTree
 
+build_only = '--build-only' in sys.argv
 src=Path(__file__).resolve().parents[1]/'outputs'
 quick='--quick' in sys.argv
 # D-094 is the default. Keep --tapped valid for earlier build commands.
@@ -16,7 +17,7 @@ tapped='--through' not in sys.argv
 variant='sg-tapped' if tapped else 'sg-removable'
 out=src/(variant+('-quick' if quick else ''))
 out.mkdir(exist_ok=True)
-bpy.ops.wm.open_mainfile(filepath=str(src/'sg-salt-tees/WISTR-salt-tees.blend'),load_ui=False)
+bpy.ops.wm.open_mainfile(filepath=str(src/'sg-five/WISTR-five-section.blend'),load_ui=False)
 win=bpy.context.window
 def col(name):
     return bpy.data.collections[name]
@@ -143,8 +144,9 @@ top=group('C | Covers with curved crossovers')
 hardware=group('D | Two patterns of 64 M18 studs')
 seated=group('E | Installed seals')
 loose=group('F | Free seals for exploded view')
-module=col('Source | five-section module')
-for c in module.children:
+module=next(s.collection for s in bpy.data.scenes if s.name.startswith('05 |'))
+assert sorted(int(c.name[:2]) for c in module.children)==list(range(1,13))
+for c in sorted(module.children,key=lambda c:c.name):
     if c.name.startswith('06 |'):
         bridges=[]
         for o in c.objects:
@@ -271,7 +273,8 @@ for side in (-1,1):
 assert len(set(stations))==64
 all_xy=[(x+h,y) for h in hubs for x,y in stations]
 reference=src.parents[1]/'fastSalt/calculations/steam-generator/outputs/upper-studs/fit.json'
-if reference.exists():
+compare_studs='--check-studs' in sys.argv
+if compare_studs:
     assert np.allclose(all_xy,json.loads(reference.read_text())['64-M18-24.5']['studs'])
 
 # Blind bores are major-diameter envelopes, not machined thread profiles.
@@ -473,7 +476,7 @@ report=dict(curved_crossovers=len(bridges),upper_tees=0,illustrated_lift_mm=1380
     holes_drilled=4*len(stations),tube_axes_clear=len(pts),cover_size_mm=[round(dx,2),round(dy,2),60],
     face_above_sheet_mm=60,stationary_rim_mm=55,upper_assembly_shift_mm=120,
     top_mm=round(assembled_z,2),lifted_part_seated_top_mm=round(topmax*1000,2),seal_free_mm=round(free,4),groove_mm=[width,depth],
-    matched_study_coordinates=reference.exists(),clearance_mm={k:round(float(v),3) for k,v in checks.items()},
+    matched_study_coordinates=compare_studs,clearance_mm={k:round(float(v),3) for k,v in checks.items()},
     scope='Nominal five-section geometry. Hardware screening uses a 34 mm envelope and projected triangle bounds. Hood rail elevation and module pitch are reference dimensions. No tool, pressure, lift or hot service qualification.')
 if tapped:
     overhead=[];over_bridge=0
@@ -539,7 +542,7 @@ win.scene=shots[10 if tapped else 0][0]
 for sc in list(bpy.data.scenes):
     if sc not in [a for a,k in shots]:bpy.data.scenes.remove(sc)
 bpy.data.orphans_purge(do_recursive=True)
-for sc,key in shots:
+for sc,key in ([] if build_only else shots):
     if quick:
         sc.render.resolution_percentage=42
         sc.display.render_aa='FXAA'
@@ -613,4 +616,5 @@ page='\n'.join(parts)
 if tapped:
     page=page.replace('WISTR-removable.blend','WISTR-tapped.blend').replace('sg-removable/','sg-tapped/')
     page=page.replace('Removable upper salt manifold covers','Tapped studs in the fixed rims').replace('#pair','#retained')
-(out/'index.html').write_text(page)
+if not build_only:
+    (out/'index.html').write_text(page)

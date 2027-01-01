@@ -489,7 +489,8 @@ if DIRECT:
          [rows['C'],cross_section,banks['C']],(238,0,950),(.15,-1,.08),3380,1670,1840)
 for sc,key in shots:
     win.scene=sc
-    bpy.ops.render.render(write_still=True)
+    if '--build-only' not in sys.argv:
+        bpy.ops.render.render(write_still=True)
     sc.render.filepath='//'+key+'.png'
 win.scene=shots[-2 if DIRECT else 2][0]
 for area in bpy.context.screen.areas:
@@ -570,4 +571,5 @@ const idx=views.findIndex(b=>b.dataset.key===location.hash.slice(1));show(idx<0?
 if DIRECT:
     page=page.replace('C and S salt tubes','C and S with straight lower legs').replace('idx<0?2:idx','idx<0?14:idx').replace('src="both.png"','src="lowercompare.png"').replace('href="both.png"','href="lowercompare.png"')
     page=page.replace('<footer>','<footer>Nominal gap at the round crossings is 0.6 mm. The earlier oval crossing has 5.1 mm. ')
-(out/'index.html').write_text(page.replace('__NAV__',''.join(nav)).replace('__TABLE__',table))
+if '--build-only' not in sys.argv:
+    (out/'index.html').write_text(page.replace('__NAV__',''.join(nav)).replace('__TABLE__',table))

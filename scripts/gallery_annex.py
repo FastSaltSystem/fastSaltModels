@@ -1,16 +1,12 @@
 """Geometry for the 364-row generator annex. All dimensions in metres."""
 import bpy
 
-ROWS = 364
-LENGTH = (ROWS+1)*.0492
+from sg_dimensions import ROWS, LENGTH, LEG, SHORTEN, HEIGHT
 EXTEND = LENGTH-13.4808
 WEST = -36-EXTEND
 DECK = 2.10
 PUMP_RISE = 1.10
-LEG = 7.0
-SHORTEN = 8.085-LEG
 TOP_SHIFT = DECK-SHORTEN
-HEIGHT = 10.3864-SHORTEN
 STACK = 45.
 EAST = -20.7192
 PIT = DECK-.40-2.30

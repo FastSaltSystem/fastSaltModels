@@ -314,8 +314,10 @@ for view in ('assembly','frame','cutaway'):
     b.collection('Cutaway blocks').hide_render=view!='cutaway'
     b.collection('Calcium silicate blocks').hide_render=view!='assembly'
     b.collection('Exterior skins').hide_render=view!='assembly'
-    print('Rendering',view,flush=True)
-    scene.camera=cameras[view];scene.render.filepath=str(out/f'tgrid-cover-{view}.png');bpy.ops.render.render(write_still=True)
+    scene.camera=cameras[view];scene.render.filepath=str(out/f'tgrid-cover-{view}.png')
+    if '--build-only' not in sys.argv:
+        print('Rendering',view,flush=True)
+        bpy.ops.render.render(write_still=True)
 # Open the real stepped block cutaway, with its explanatory labels visible.
 for name,col in b.collections.items():
     col.hide_viewport=name in ('Calcium silicate blocks','Exterior skins','Remote lifting tools') or (name.startswith('Labels.') and name!='Labels.cutaway')
