@@ -26,6 +26,14 @@ The [Python build map](../models/plant_build.py) groups the current construction
 | Coolant pumps | `pump`, `pumps` | Standalone pump geometry is independent. Installation uses the frame and gas services. |
 | Plant assembly | `insulation`, `plant` | Combines the installed equipment, revised covers and preferred modules. |
 
+## Coolant storage and the tank-bay stage
+
+The historical `tank-bay` target builds the first enclosure for coolant salt storage tank TK-401 beside coolant preparation. It also checks the maintenance laydown area. Later stages reshape the enclosure and `coolant-storage` installs the current TK-401. The absorber reservoirs are inside the reactor hot plenum. The absorber tanks are in the core.
+
+The turbine site opens in a presentation cutaway. The tank-bay builder switches this off in its working copy before evaluating the site, so clearance checks and laydown copies use whole parts. Its site builder creates cylindrical meshes directly, avoiding a scene update for each ladder rung, rail post and fitting. The fully generated tank bay must produce both the Blender file and `tank-bay-report.json`. The runner prints elapsed time for each completed stage.
+
+To repeat just this check after generating the turbine site, run `python3 scripts/rebuild_plant.py tank-bay --from tank-bay --run`. Run the primitive comparison with `blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P tests/test_site_builder.py` from the model repository with fastSalt alongside.
+
 ## Standalone five-section module
 
 Run from `fastSaltModels` with Python 3.11+ and Blender 5.2. This build works with an empty `outputs/` and no sibling repository.
@@ -102,13 +110,23 @@ This example rebuilds both sets of covers, the D-096 module, its bank and the in
 
 On 1 January 2027 Blender 5.2.2 built all ten gallery stages with empty outputs and no sibling hub. The six banks matched D-096 at 33,170 mesh placements each. The largest coordinate difference across the 39 gallery collections was 0.00763 mm. All 54 checked connection faces agreed within 0.003 mm. The eight straight tool approach conflicts per bank remain unchanged.
 
-A separate installation run reused existing site, turbine, pump, gas and cover inputs. Compact and Full matched the previous 37 scene names, 9,238 objects, mesh placement checks and both installation reports. Repeated parts share mesh data, reducing the unique mesh count from 7,524 to 7,469. The reference file keeps the earlier fingerprints alongside the two new records. This was a partial plant rebuild.
+### Clean plant build
 
-A separate clean run with fastSalt `8e8295b` completed `cover`, `cassette`, `reactor`, `installation` and `turbine`. The `tank-bay` stage opened the full-detail site. The run was stopped during mesh evaluation after about nine minutes in that stage. No tank-bay output was produced. End-to-end reproduction remains open. Start with `python3 scripts/rebuild_plant.py tank-bay --run` in an isolated checkout when investigating this step.
+Blender 5.2.2 completed all 58 stages starting with empty outputs in an isolated checkout of fastSaltModels `b2bb421` with the fixes described here and fastSalt `d1444f2`. The run resumed at the affected stages as fixes were made. All intermediate files came from this build. Earlier installations were used only for comparison. A single uninterrupted repeat remains untested.
 
-The `pump` target built from source. Separate runs of `collector`, `counterflow`, `base`, `seats` and `tees` used copied prerequisites and reproduced their earlier fit or check reports. These checks cover the edited builders individually.
+Compact and Full both reproduced the earlier independent gallery installation's 37 scenes, 9,238 objects, 7,469 meshes and 60 modules in each installed view. Both installation reports matched, including the existing eight straight tool approach conflicts per bank. The object and mesh hashes changed. A comparison by object name confirmed scene membership, parents, instances, materials and face connectivity. Thirty automatic cylinder mesh names changed and the two nitrogen tank heads used different mesh ordering. The largest measured world-space vertex difference was 0.00303 mm. The reference file retains the earlier records and adds `clean-build-compact` and `clean-build-full`.
 
-The 46 model tests passed across seven suites. Run `test_plant_build.py` with system Python. The assembly and shared coolant tests also need the generated reactor manifest and the latter uses ReportLab. Run the adapter, detail, coolant scene and playback suites inside Blender. The coolant scene needs the reactor manifest and the optional playback case uses a [saved motion result](pms-adapter.md).
+The tank-bay investigation found 2,455 active study cutaways on the freshly generated site. On the same full site the direct mesh builder took about 140 seconds with the presentation cutaway active and 23 seconds with it off. The latter matched the historical tank-bay report except for the source path and file hash. The stage checked 101 route and obstacle pairs. Timings are local measurements.
+
+The current reactor source already supplies the final absorber tank height. The historical review stage checks both supported inputs, crops only the old envelope and preserves the original local origin for the next builder. It checks that rebasing the current envelope leaves every vertex in place. The fuel builder accepts P&ID revisions C and D, which share the same tag and circuit definitions.
+
+The pump installation builder sums the pipe ring coordinates in double precision before tapering. Rounding previously produced a 0.0019 mm overlap at each discharge face. The three pipe ends now coincide with their nozzle planes and the original interference check passes. To verify the geometry-only pump stage without requiring separate preview images, run
+
+```sh
+blender -b --factory-startup --disable-autoexec outputs/gallery-pumps/WISTR-gallery-pumps.blend --python-exit-code 1 -P scripts/check_gallery_pumps.py -- --build-only
+```
+
+The 50 model tests passed across eight suites. The optional motion test ran separately with saved motion data. Run `test_plant_build.py` with system Python. The assembly and shared coolant tests also need the generated reactor manifest and the latter uses ReportLab. Run the adapter, detail, coolant scene and playback suites inside Blender. The coolant scene needs the reactor manifest and the optional playback case uses a [saved motion result](pms-adapter.md).
 
 Use the [geometry check](../scripts/check_plant_geometry.py) after a rebuild.
 
@@ -119,7 +137,8 @@ python3 -m unittest discover -s tests -p test_plant_build.py
 
 The [small reference file](../models/plant-d096-geometry.json) records the original D-096 Full geometry and the accepted Compact trial. It compares mesh coordinates and vertex indices, object names, transforms, parents, instances, material assignments, collection membership and counts. Changes in names, ordering within meshes or floating-point rounding can trigger review. It does not compare rendered pixels or qualify engineering performance. Use `--print-only` for a candidate record and review differences before updating any reference.
 
-1. **Verify the middle stages.** Run the complete sequence in a fresh checkout with no prebuilt scenes. Compare the final files and geometry reports. The individual tests above do not establish end-to-end reproducibility.
-2. **Separate the remaining site inputs.** The gallery now builds independently. The storage and turbine inputs still carry earlier gallery studies. Isolate those site interfaces before retiring the older layout builders.
-3. **Separate the vessel, services and building.** Have the absorber, fuel maintenance, vessel cooling, structural and insulation builders consume named attachment points from the [existing assembly API](../src/textual_graphics/assembly_model.py). Move building-specific routes and cuts to installation. Preserve the existing calculation and P&ID identifiers.
-4. **Keep presentation work optional.** Some intermediate builders still read earlier HTML pages or generate stills. Move that work after geometry and checks. Retire obsolete construction steps only after their replacements reproduce the required geometry.
+### Next steps
+
+1. **Separate the remaining site inputs.** The gallery now builds independently. The storage and turbine inputs still carry earlier gallery studies. Isolate those site interfaces before retiring the older layout builders.
+2. **Separate the vessel, services and building.** Have the absorber, fuel maintenance, vessel cooling, structural and insulation builders consume named attachment points from the [existing assembly API](../src/textual_graphics/assembly_model.py). Move building-specific routes and cuts to installation. Preserve the existing calculation and P&ID identifiers.
+3. **Keep presentation work optional.** Some intermediate builders still read earlier HTML pages or generate stills. Move that work after geometry and checks. Retire obsolete construction steps only after their replacements reproduce the required geometry.

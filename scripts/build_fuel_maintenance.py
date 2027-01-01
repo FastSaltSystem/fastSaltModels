@@ -20,7 +20,8 @@ OUT = ROOT / "outputs/fuel-maintenance-pid"
 OUT.mkdir(exist_ok=True)
 PID = ROOT.parent / "fastSalt/design/pids/fuel-maintenance"
 spec = tomllib.loads((PID / "pid.toml").read_text())
-assert spec["revision"] == "C-working"
+# Revision D adds cooling notes. The circuit and tag definitions are unchanged.
+assert spec["revision"] in {"C-working", "D-working"}, spec["revision"]
 bpy.ops.wm.open_mainfile(filepath=str(SOURCE))
 site = bpy.data.scenes["04   Complete installation"]
 bpy.context.window.scene = site

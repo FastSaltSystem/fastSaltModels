@@ -40,7 +40,7 @@ step("turbine", "build_site", "site-45-bends/fast-salt-site-full.blend",
      "installation", "--build-only --with-piping --output outputs/site-45-bends --detail full",
      "site-report.json turbine-piping.json")
 step("tank-bay", "build_tank_bay_draft", "site-tank-bay-draft/fast-salt-tank-bay.blend",
-     "turbine", "--build-only")
+     "turbine", "--build-only", "tank-bay-report.json")
 step("services", "build_attached_services_draft", "site-attached-services/fast-salt-attached-services.blend",
      "tank-bay", "--build-only")
 step("compact-services", "build_compact_services_draft", "site-compact-services/fast-salt-compact-services.blend",
