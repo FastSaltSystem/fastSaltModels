@@ -146,6 +146,40 @@ class PlantBuildTests(unittest.TestCase):
         self.assertEqual(category("H-700N.001"), "Distribution")
         self.assertIsNone(category("H-401"))
 
+    def test_independent_fuel_maintenance(self):
+        from fuel_interface import category, GROUPS, INPUT
+        names = build.plan("fuel-maintenance")
+        self.assertEqual(names, ["fuel-maintenance"])
+        self.assertEqual(build.external_inputs(names), [])
+        self.assertEqual(build.STEPS[names[0]].products[0], INPUT)
+        self.assertEqual([p.name for p in build.products(names[0], "compact")],
+                         ["WISTR-fuel-maintenance.blend", "WISTR-fuel-maintenance-full.blend", "checks.json"])
+        self.assertEqual(build.plan("plant", names[0]),
+                         ["fuel-maintenance", "reactor-site", "install-gallery", "pumps", "insulation", "plant"])
+        self.assertEqual(len(GROUPS), 7)
+        for i in range(1,7):
+            for suffix, key in (("outer", "Storage"), ("air.bore.013", "Air"), ("FA.socket", "Pairs"),
+                                ("gas_rack", "Gas")):
+                self.assertEqual(category(f"TK-FM-{i:02}.{suffix}"), key)
+        for name in ("reactor.sector_plug_1.body", "Tray.base", "TK-401", "equipment.absorber_module_1"):
+            self.assertIsNone(category(name))
+
+    def test_fuel_schedule(self):
+        import tomllib
+        from fuel_interface import circuits
+        pid = ROOT.parent / "fastSalt/design/pids/fuel-maintenance/pid.toml"
+        if not pid.exists():
+            self.skipTest("Fuel P&ID requires the sibling fastSalt checkout")
+        spec = tomllib.loads(pid.read_text())
+        rows = circuits(spec)
+        self.assertEqual(len(rows), 18)
+        for tag in ("storage", "transfer_line", "high_point_sensor"):
+            self.assertEqual(len({row[tag] for row in rows}), 18)
+        self.assertEqual([row["pressure_unit"] for row in rows[::3]], [3,1,1,2,2,3])
+        spec["pressure_units"][0]["sectors"] = [2,2]
+        with self.assertRaises(AssertionError):
+            circuits(spec)
+
     def test_independent_reactor_site(self):
         names = build.plan("reactor-site")
         self.assertEqual(build.external_inputs(names), [])

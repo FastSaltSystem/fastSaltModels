@@ -31,89 +31,26 @@ ident = spec["identification"]
 sharing = spec["sharing"]
 assert len(spec["pairs"]) == 3 and spec["sector_count"] == 6
 assert sorted(sharing["sector_to_3d_tank"]) == list(range(1, 7))
-colors = dict(steel="849cad", edge="38526a", inside="e2edf2", fuel="d97c24",
-              core="207cb9", storage="1c9b91", offgas="9456ae", sensor="f4be31",
-              pressure="366db4", surge="1b978b", returnline="b35430", ink="173652",
-              face="e1e9ed", light="f4fbff")
-materials = {}
-for key, value in colors.items():
-    m = bpy.data.materials.new("FM " + key)
-    m.diffuse_color = tuple((x / 255)**2.2 for x in bytes.fromhex(value)) + (1,)
-    m.metallic, m.roughness = .14, .36
-    m.use_nodes = True
-    shader = m.node_tree.nodes.get("Principled BSDF")
-    shader.inputs["Base Color"].default_value = m.diffuse_color
-    shader.inputs["Metallic"].default_value = .18
-    shader.inputs["Roughness"].default_value = .4
-    materials[key] = m
-
-parts, tags, schedule, audits, nodes = {}, {}, [], [], {}
-T = Matrix.Identity(4)
-
-
-def group(name):
-    global collection
-    collection = bpy.data.collections.new("FM | " + name)
-    site.collection.children.link(collection)
-
-
-def register(ob, tag, **meta):
-    if tag:
-        assert tag not in tags, tag
-        tags[tag] = ob.name
-        ob["pid_tag"] = tag
-    for key, val in meta.items():
-        ob[key] = val
-    return ob
-
-
-def add(name, data, xyz, mat, tag=None, rot=None):
-    obj = bpy.data.objects.new("FM." + name, data)
-    collection.objects.link(obj)
-    obj.matrix_world = T @ Matrix.Translation(Vector(xyz)) @ (rot or Matrix.Identity(4))
-    data.materials.append(materials[mat])
-    parts[obj.name] = obj
-    return register(obj, tag)
-
-
-def solid(name, xyz, dims, mat, tag=None, axis=None):
-    bm = bmesh.new()
-    if axis is None:
-        bmesh.ops.create_cube(bm, size=1)
-        bmesh.ops.scale(bm, vec=Vector(dims), verts=bm.verts[:])
-        rot = None
-    else:
-        r, h = dims
-        bmesh.ops.create_cone(bm, cap_ends=True, segments=32, radius1=r, radius2=r, depth=h)
-        rot = Vector(axis).to_track_quat("Z", "Y").to_matrix().to_4x4()
-    mesh = bpy.data.meshes.new(name)
-    bm.to_mesh(mesh)
-    bm.free()
-    ob = add(name, mesh, xyz, mat, tag, rot)
-    bevel = ob.modifiers.new("Edge", "BEVEL")
-    bevel.width = min(.014, min(dims)*.13)
-    bevel.segments = 2
-    return ob
-
-
-def drum(name, xyz, r, h, mat, tag=None, axis=(0, 0, 1)):
-    return solid(name, xyz, (r, h), mat, tag, axis)
-
-
-def line(name, pts, mat, radius=.016, tag=None, bend=.043):
-    points = fillet_path(pts, bend)[0] if bend else list(map(Vector, pts))
-    c = bpy.data.curves.new(name, "CURVE")
-    c.dimensions = "3D"
-    c.bevel_depth, c.bevel_resolution, c.use_fill_caps = radius, 3, True
-    sp = c.splines.new("POLY")
-    sp.points.add(len(points)-1)
-    for v, p in zip(sp.points, points):
-        v.co = (*p, 1)
-    ob = add(name, c, (0, 0, 0), mat, tag)
-    nodes[name] = [T @ points[0], T @ points[-1]]
-    return ob
-
-
+sys.path.insert(0,str(ROOT/"scripts"))
+from fuel_equipment import make_equipment
+from fuel_interface import circuits
+assignments = circuits(spec)
+result = make_equipment(site,spec)
+audits = result.audits
+build_distributor = result.build_distributor
+build_server = result.build_server
+drum = result.drum
+group = result.group
+line = result.line
+local_curve = result.local_curve
+materials = result.materials
+nodes = result.nodes
+plate = result.plate
+register = result.register
+schedule = result.schedule
+solid = result.solid
+state = result.state
+tags = result.tags
 def hide_old(name):
     obj = objects[name]
     obj.hide_render = obj.hide_viewport = True
@@ -132,11 +69,6 @@ def match(p, q, name):
     err = (p-q).length
     assert err < .0001, (name, err, p, q)
     audits.append(dict(joint=name, error_m=err))
-
-
-def local_curve(name):
-    obj = objects[name]
-    return [T.inverted() @ obj.matrix_world @ p.co.xyz for p in obj.data.splines[0].points]
 
 
 def high_point(obj, row, j):
@@ -158,13 +90,6 @@ def high_point(obj, row, j):
     return pts
 
 
-def plate(name, body, pos, size):
-    font = bpy.data.curves.new(name, "FONT")
-    font.body, font.size = body, size
-    font.align_x = font.align_y = "CENTER"
-    return add(name, font, pos, "light", rot=Matrix.Rotation(math.pi/2, 4, "X"))
-
-
 def instrument(tag, pos, color):
     x, y, z = pos
     drum(tag+".stem", (x, y, z-.093), .026, .16, "steel")
@@ -177,28 +102,11 @@ def instrument(tag, pos, color):
 for unit in spec["pressure_units"]:
     u, server = unit["unit"], unit["server_3d"]
     group(f"P{u} shared gas unit")
-    T = objects[server].matrix_world.copy()
+    state.T = objects[server].matrix_world.copy()
     assert list(objects[server]["tank_pair"]) == unit["tanks_3d"]
     for old in ("buffer_tank", "control_box", "front_panel"):
         hide_old(server+"."+old)
-    for kind, height, sensor in (("surge", .72, "surge_sensor"), ("pressure", 1.93, "pressure_sensor")):
-        tag = unit[kind+"_tank"]
-        drum(tag, (0, 0, height), .403, 1.13, kind, tag)
-        for k in (-1, 1):
-            drum(tag+f".band{k}", (0, 0, height+.45*k), .414, .04, "steel")
-        solid(tag+".badge", (0, -.4, height), (.57, .04, .18), "edge")
-        plate(tag+".text", tag, (0, -.422, height), .094)
-        pt = unit[sensor]
-        drum(pt, (0, -.44, height+.26), .087, .14, "sensor", pt, (0, 1, 0))
-        drum(pt+".face", (0, -.514, height+.26), .063, .012, "face", axis=(0, 1, 0))
-    drum(server+".mount", (0,0,.12), .36,.09,"edge")
-    drum(server+".spacer", (0,0,1.33), .30,.11,"edge")
-    k = unit["compressor"]
-    drum(k, (-.11, 0, 2.65), .16,.54, "steel", k, (0,1,0))
-    solid(unit["controller"], (.18,0,2.7), (.29,.55,.38), "edge", unit["controller"])
-    solid(k+".display", (.18,-.281,2.73), (.22,.025,.14), "surge")
-    line(k+".P", [(-.13,0,2.49),(-.13,0,2.7)], "pressure",.032)
-    line(k+".S", [(.38,0,.65),(.49,0,.65),(.49,0,2.92),(-.11,0,2.92),(-.11,0,2.8)], "surge",.032)
+    build_server(unit,server)
     feed = "site.fuel_pressure.server_"+str(u)
     objects[feed+"_supply"]["destination"] = unit["surge_tank"]
     ret = objects[feed+"_return"]
@@ -206,7 +114,7 @@ for unit in spec["pressure_units"]:
     # Terminate the return at the external tee, clear of the surge shell.
     pts = local_curve(ret.name)
     tee = pts[-1]+(pts[-2]-pts[-1]).normalized()*.26
-    ret.data.splines[0].points[-1].co = (*(ret.matrix_world.inverted() @ T @ tee), 1.)
+    ret.data.splines[0].points[-1].co = (*(ret.matrix_world.inverted() @ state.T @ tee), 1.)
     assert tee.xy.length > .60
     drum(feed+".tee",tee,.049,.115,"offgas")
     objects[server]["scope"] = "Shared P&ID unit. Illustrative equipment only."
@@ -233,7 +141,7 @@ for unit in spec["pressure_units"]:
         pp = [p+Vector((-.085,.10,-.06)) for p in pts]
         line(name+".offgas", [takeoff,(tee.x,pp[0].y,.85),(tee.x,pp[0].y,pp[0].z),
                               *pp[1:], pts[-1]+Vector((0,.10,-.06))], "offgas", .015, bend=0)
-        match(nodes[name+".offgas"][0],T@takeoff,name+".offgas tee")
+        match(nodes[name+".offgas"][0],state.T@takeoff,name+".offgas tee")
 
 
 
@@ -253,12 +161,12 @@ def gas_rack(tk, f, u):
     # Common headers on each tank. The bank has two selectors per compartment.
     name = f"site.fuel_pressure.server_{u}_tank_{f}"
     for i, (mat,y,z) in enumerate((("pressure",-.28,.52),("surge",0,.61),("offgas",.28,.7))):
-        inlet = (T.inverted() @ nodes[name+".offgas"][-1] if i==2
+        inlet = (state.T.inverted() @ nodes[name+".offgas"][-1] if i==2
                  else local_curve(name+("_supply" if i==0 else "_return"))[-1])
         x = -1.85-i*.074
         h = tk+"."+mat
         line(h,[inlet,(x,inlet.y,inlet.z),(x,y,inlet.z),(x,y,z),(1.47,y,z)],mat,.021)
-        match(nodes[h][0],T@inlet,h)
+        match(nodes[h][0],state.T@inlet,h)
     for post in (-.66,.66,1.45):
         for y in (-.535,.535):
             solid(tk+f".post{post}.{y}",(post,y,.402),(.04,.04,.66),"edge")
@@ -279,7 +187,7 @@ def circuit(row,j,x,entry,gas):
     depth = -.28-.14*j
     line(tag+".drop",[entry,(entry.x,entry.y,depth),(fx,entry.y,depth),
                        (fx,entry.y,-5.29)],"fuel",.025)
-    match(nodes[tag+".drop"][0], T@entry, tag+".nozzle")
+    match(nodes[tag+".drop"][0], state.T@entry, tag+".nozzle")
     drum(tag+".end",(fx,entry.y,-5.26),.045,.075,"returnline")
     for key, y, color in (("core_valve",-.407,"core"),("storage_valve",.407,"storage")):
         v = row[key]
@@ -302,7 +210,7 @@ def circuit(row,j,x,entry,gas):
             depth_gas = -.15 - .042*j
             line(v+".gas",[gas,(gas.x,gas.y,depth_gas),(gas.x,lane,depth_gas),
                             (x,lane,depth_gas),(x,lane,.175),(x,y,.175),(x,y,.27)],color,.0125)
-            match(nodes[v+".gas"][0],T@gas,v+".gas")
+            match(nodes[v+".gas"][0],state.T@gas,v+".gas")
         else:
             line(v+".gas",[(x,y,.27),(x,y,-.24)],color,.0125, "G-FM-S"+tag[-2:])
     return fx,entry.y
@@ -322,7 +230,7 @@ for sector,f in enumerate(sharing["sector_to_3d_tank"],1):
         face.use_smooth = False
     lid.data.materials.clear()
     lid.data.materials.append(materials["steel"])
-    T = lid.matrix_world.copy()
+    state.T = lid.matrix_world.copy()
     assert all(abs(a-b)<.001 for a,b in zip(objects[tank+".closed_tank"].dimensions,(3.5,1.25,5.4)))
     register(objects[tank],tk,sector=sector,pressure_unit=u)
     hide_old(tank+".closed_tank")
@@ -330,11 +238,9 @@ for sector,f in enumerate(sharing["sector_to_3d_tank"],1):
     gas_rack(tk,f,u)
     for j,pair in enumerate(spec["pairs"]):
         idx = (sector-1)*3+j+1
-        row = dict(sector=sector,pressure_unit=u,tank_3d=f"F{f}",pair=pair["label"],
-                   storage=tk+pair["compartment"])
-        row.update({key:template.format(index=idx) for key,template in ident.items() if key!="storage_tank"})
+        row = assignments[idx-1]
         nozzles = {}
-        T = Matrix.Identity(4)
+        state.T = Matrix.Identity(4)
         for kind in ("bottom_50mm","top_25mm"):
             member = f"pair_{j+1}_{kind}"
             obj = objects[f"connections.fuel_services.sector_{sector}."+member]
@@ -357,7 +263,7 @@ for sector,f in enumerate(sharing["sector_to_3d_tank"],1):
             match(points[-1],upper,tag+".roof")
             match(points[0],core.matrix_world@Vector(core["termination"]),tag+".plug")
             nozzles[color] = lid.matrix_world.inverted() @ lower
-        T = lid.matrix_world.copy()
+        state.T = lid.matrix_world.copy()
         fx,fy = circuit(row,j,(j-1)*1.16,nozzles["fuel"],nozzles["core"])
         schedule.append(row)
         pair_name = f"site.salt_distribution.tank_{f}_pair."
@@ -366,39 +272,18 @@ for sector,f in enumerate(sharing["sector_to_3d_tank"],1):
             end = Vector((fx,fy,-4.92))
             line(tk+".FR",[start,(-1.64,start.y,start.z),(-1.64,start.y,end.z),end],"returnline",.024)
             objects[pair_name+"return"]["takeoff"] = row["transfer_line"]
-            match(nodes[tk+".FR"][0],T@start,tk+".FR floor")
-            match(nodes[tk+".FR"][1],T@end,tk+".FR tee")
+            match(nodes[tk+".FR"][0],state.T@start,tk+".FR floor")
+            match(nodes[tk+".FR"][1],state.T@end,tk+".FR tee")
         if j==2:
             start = local_curve(pair_name+"supply")[-1]
             line(tk+".FA",[start,(-1.65,start.y,start.z),(-1.65,-.43,start.z),
                             (fx,-.43,start.z),(fx,-.43,-4.95),(fx,fy,-4.95)],"fuel",.024)
-            match(nodes[tk+".FA"][0],T@start,tk+".FA floor")
-            match(nodes[tk+".FA"][1],T@Vector((fx,fy,-4.95)),tk+".FA tee")
+            match(nodes[tk+".FA"][0],state.T@start,tk+".FA floor")
+            match(nodes[tk+".FA"][1],state.T@Vector((fx,fy,-4.95)),tk+".FA tee")
             objects[pair_name+"supply"]["destination"] = row["storage"]
 
-# Show a representative pair inside the distributor reservation. Sharing is TBD.
-group("Metering functions | sharing open")
-T = Matrix.Translation((0,9.1,-8.45))
 hide_old("site.salt_distribution.fuel_valve_box")
-solid("distributor.floor",(0,0,-.535),(1.6,3,.07),"edge")
-for side in (-1,1):
-    solid(f"distributor.side{side}",(.77*side,0,0),(.06,3,1.08),"steel")
-    solid(f"distributor.end{side}",(0,1.47*side,0),(1.48,.06,1.08),"steel")
-for key,side,color,service in (("add_pump",-1,"fuel","supply"),("remove_pump",1,"returnline","return")):
-    tag = spec["equipment"][key]
-    pump = drum(tag,(.35*side,0,0),.157,.63,color,tag,(0,1,0))
-    pump["scope"] = "Representative metering function only. Sharing TBD."
-    for end in (-1,1):
-        drum(tag+str(end),(.35*side,.31*end,0),.19,.061,"edge",axis=(0,1,0))
-    p = local_curve("site.salt_distribution.refiner_to_distributor."+service)[-1]
-    line(tag+".external",[p,(p.x,1.26,p.z),(.35*side,1.26,p.z),(.35*side,1.26,0),
-                          (.35*side,.33,0)],color,.024)
-    line(tag+".boundary",[(.35*side,-.33,0),(.35*side,-.9,0),(.35*side,-.9,-.49)],color,.024)
-    solid(tag+".legend",(.35*side,0,.18),(.545,.246,.035),"ink")
-    font = bpy.data.curves.new(tag+".caption","FONT")
-    font.body, font.size, font.align_x, font.align_y = tag,.099,"CENTER","CENTER"
-    add(tag+".caption",font,(.35*side,0,.201),"light")
-T = Matrix.Identity(4)
+build_distributor()
 bpy.context.view_layer.update()
 assert len(schedule)==18 and len(audits)==156, len(audits)
 for prefix, expected in (("TK-FM-",24),("US-FM-",18),("LT-FM-",18),("PT-FM-",24),

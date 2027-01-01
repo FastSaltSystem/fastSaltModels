@@ -30,8 +30,8 @@ def fillet_path(points,desired):
     return result,radii
 
 
-def shell_mesh(b,name,root,points,outer,inner,material):
-    verts=[];faces=[];sides=48;normal=None;n=len(points)
+def shell_vertices(points,outer,inner,sides=48):
+    verts=[];normal=None;n=len(points)
     for i,p in enumerate(points):
         tangent=(points[min(n-1,i+1)]-points[max(0,i-1)]).normalized()
         if normal is None:
@@ -41,6 +41,12 @@ def shell_mesh(b,name,root,points,outer,inner,material):
         binormal=tangent.cross(normal).normalized()
         for radius in (outer,inner):
             verts.extend(p+radius*(normal*math.cos(j*2*math.pi/sides)+binormal*math.sin(j*2*math.pi/sides)) for j in range(sides))
+    return verts
+
+
+def shell_mesh(b,name,root,points,outer,inner,material):
+    faces=[];sides=48;n=len(points)
+    verts=shell_vertices(points,outer,inner,sides)
     for i in range(n-1):
         for layer in (0,1):
             for j in range(sides):

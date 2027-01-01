@@ -56,38 +56,12 @@ def finish(name,color):
     bs.inputs['Base Color'].default_value=m.diffuse_color
     bs.inputs['Metallic'].default_value=.23
     return m
-ochre=finish("Fuel pressure units | brass",(.94,.31,.042))
-rim=finish("Fuel pressure units | bright trim",(1,.57,.09))
-units={}
-results={}
-for i,theta in enumerate((165,285,45),1):
-    foot=building.objects[f'equipment.fuel_pressure_server_{i}.foot']
-    group=[o for o in geom() if o['group'].startswith(f'FM | P{i} ')]+[foot]
-    units[i]=group
-    base=ctr(foot)
-    base.z=min(p.z for p in pts(foot))
-    new=radius*rvec(theta)+deck*Z
-    # Orient the existing gauge faces toward the inner aisle.
-    first=building.objects[f'FM.V-FM-0{2*i}']
-    d=ctr(building.objects[first.name+'.badge'])-ctr(first)
-    R=Matrix.Rotation(math.radians(theta+180)-math.atan2(d.y,d.x),4,'Z')
-    transform=Matrix.Translation(new)@R@Matrix.Translation(-base)
-    ref=(ctr(first)+ctr(building.objects[f'FM.V-FM-0{2*i-1}']))*.5
-    compare=[]
-    for sector in targets[i]:
-        row=layout['tanks'][sector-1]
-        angle=(row['start_deg']+row['end_deg'])/2
-        center=rvec(angle)*((layout['tank_inner_m']+layout['tank_outer_m'])/2)+Z*layout['top_m']
-        compare.append(dict(tank=row['tank'],floor_m=(ref-center).length,catwalk_m=(transform@ref-center).length))
-    results[i]=dict(degrees=theta,distances=compare)
-    for o in group:
-        o.matrix_world=transform@o.matrix_world
-        o['fuel_pressure_unit']=i
-        if o.name.startswith('FM.V-FM-') and (o.name.count('.')==1 or '.band' in o.name):
-            o.data.materials.clear()
-            o.data.materials.append(rim if '.band' in o.name else ochre)
-    print(i,base,new,len(group),compare,flush=True)
-bpy.context.view_layer.update()
+sys.path.insert(0,str(ROOT/"scripts"))
+sys.path.insert(0,str(ROOT/"src"))
+from fuel_mounts import place_units
+result = place_units(building,layout,targets,geom)
+results = result.results
+units = result.units
 placed=sum(units.values(),[])
 others=[o for o in geom() if o not in placed]
 contacts=[(a.name,b.name) for a in placed for b in others if overlaps(a,b)]
