@@ -14,7 +14,7 @@ The `reactor-site` target assembles the building without a steam generator study
 
 ## Assembly boundary
 
-The [builder](../scripts/build_reactor_site.py) uses six component stages. The [fuel maintenance system](fuel-maintenance.md) supplies six tanks, the pressure assemblies and their installed services. It imports the [absorber system](absorber-system.md) with its six internal tanks and twelve reservoirs. The [vessel and well](vessel-well.md) supply ten collections of fixed structure. The site adds the remaining equipment and services from `fins` and checks their footprints against the standalone inputs. The [standalone building](reactor-building.md) supplies the floor, shell, access, catwalk, stair, north service rooms, stacks and wall openings. The site discards earlier copies of the structure and access geometry from the fin study. The site builder imports the six [covers and fixed exhaust jacket](insulation-fit.md#standalone-covers) from `insulated-covers`, checks all 24 cap hook envelopes and records the lift data in the site report. The installed insulation check reads that report and tests the installed covers.
+The [builder](../scripts/build_reactor_site.py) uses seven component stages. The [sector caps and plugs](sector-caps.md) supply six seated assemblies including the 24 lifting hooks. Each fuel tank sector owns a separate tubing support frame supplied in the same file. The [fuel maintenance system](fuel-maintenance.md) supplies six tanks, the pressure assemblies and their installed services. It imports the [absorber system](absorber-system.md) with its six internal tanks and twelve reservoirs. The [vessel and well](vessel-well.md) supply ten collections of fixed structure. The site adds the remaining equipment and services from `fins` and checks their footprints against the standalone inputs. The [standalone building](reactor-building.md) supplies the floor, shell, access, catwalk, stair, north service rooms, stacks and wall openings. The site discards earlier copies of the structure and access geometry from the fin study. The site builder imports the six [covers and fixed exhaust jacket](insulation-fit.md#standalone-covers) from `insulated-covers`, checks all 24 cap hook envelopes and records the lift data in the site report. The installed insulation check reads that report and tests the installed covers.
 
 The site routes the reactor air ducts through the building openings. [Installation](../scripts/install_sg_gallery.py) combines the Full site with the current storage, turbine, circulation and gallery models. The pump gas stage adds four service openings to the building and process room. The historical `banks` target still uses the earlier `counterflow` site.
 
@@ -29,7 +29,7 @@ python3 scripts/rebuild_plant.py reactor-site --check
 python3 scripts/rebuild_plant.py reactor-site --run
 ```
 
-The complete site plan has 33 stages. The upstream equipment and service builders still use earlier installation, turbine and tank-bay stages. With current inputs, use the first command below for just the site or the second to include the four affected plant stages.
+The complete site plan has 34 stages. The upstream equipment and service builders still use earlier installation, turbine and tank-bay stages. With current inputs, use the first command below for just the site or the second to include the four affected plant stages.
 
 ```sh
 python3 scripts/rebuild_plant.py reactor-site --from reactor-site --run

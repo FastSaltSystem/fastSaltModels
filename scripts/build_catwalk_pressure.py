@@ -89,7 +89,7 @@ def review(name,objects):
     return s
 deck_items=[o for o in geom() if o in placed or o['group'] in
     ('Reactor catwalk','Absorber modules','Absorber service piping','Vessel','Concrete well',
-     'Cap pieces','Spider','Cooling air baffle','Absorber plugs','Sector tube plugs','Gas jackets',
+     'Cap pieces','Spider','Cooling air baffle','Absorber plugs','Sector tube plugs','Fuel sector tubing supports','Gas jackets',
      'Absorber maintenance') or o.get('sector')]
 deck_items=[o for o in deck_items if 'catwalk_stair' not in o.name]
 main=review('01   Catwalk | pressure modules',deck_items)

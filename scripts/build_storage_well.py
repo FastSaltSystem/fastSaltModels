@@ -86,7 +86,7 @@ def fit_duct(n,verts):
             x2=x+(6.18-4.8536 if x<5.6 else 6.77-6.2536)
         v.co+=u*(x2-x)+t*(y2-y)
 
-wanted=set("""Structure|Building columns|Steam generators|Coolant pumps|Coolant PID reservations|Coolant gas vessels|Reactor catwalk|Maintenance laydown|Absorber modules|Absorber service piping|Gas jackets|Absorber maintenance|Vessel supports|Vessel|Cap pieces|Spider|Sector tube plugs|Absorber plugs|Side connections|Air collectors|Air ducts|Pipe insulation|Pressure pipe metal|Utility piping|Hot air insulation|Hot air duct metal|Air distribution|Internal fresh-air duct|Access|Fuel pressure servers|Fuel pressure gas piping|Salt storage distribution|Coolant gas piping""".split('|'))
+wanted=set("""Structure|Building columns|Steam generators|Coolant pumps|Coolant PID reservations|Coolant gas vessels|Reactor catwalk|Maintenance laydown|Absorber modules|Absorber service piping|Gas jackets|Absorber maintenance|Vessel supports|Vessel|Cap pieces|Spider|Sector tube plugs|Fuel sector tubing supports|Absorber plugs|Side connections|Air collectors|Air ducts|Pipe insulation|Pressure pipe metal|Utility piping|Hot air insulation|Hot air duct metal|Air distribution|Internal fresh-air duct|Access|Fuel pressure servers|Fuel pressure gas piping|Salt storage distribution|Coolant gas piping""".split('|'))
 for o in src.objects:
     n=o.name
     if o.type not in ('MESH','CURVE','FONT') or o.hide_render or not o.visible_get() or o.get('fm_superseded'):
@@ -245,7 +245,7 @@ print('Checked former tank air openings and retained fresh-air ports', flush=Tru
 duct=by('Air collectors','Air ducts')
 floors=by('Cooling air baffle','Concrete well')
 nearby=[o for o in parts.values() if o not in floors+duct and o['group']!='Structure']
-clashes=check(floors,nearby+duct)+check(duct,nearby)+check(tanks,[o for o in nearby if o not in tanks and o['group'] not in ('Vessel','Sector tube plugs')])
+clashes=check(floors,nearby+duct)+check(duct,nearby)+check(tanks,[o for o in nearby if o not in tanks and o['group'] not in ('Vessel','Sector tube plugs','Fuel sector tubing supports')])
 for x,y in clashes:
     print('Contact',x,y)
 for ob in floors:
@@ -279,7 +279,7 @@ def excerpt(ob):
     copy.name='Section | '+ob.name
     main.collection.objects.link(copy)
     return copy
-shell=by('Vessel','Vessel supports','Cap pieces','Sector tube plugs','Spider','Absorber plugs')
+shell=by('Vessel','Vessel supports','Cap pieces','Sector tube plugs','Fuel sector tubing supports','Spider','Absorber plugs')
 walls=[wall,baffle,lid]
 front=[excerpt(o) for o in walls]
 cut(front,-88,5.8,-4.5,(11.65,18,12))

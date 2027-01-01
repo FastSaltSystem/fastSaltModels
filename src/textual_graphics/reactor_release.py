@@ -129,7 +129,7 @@ def check_release_bar(b,layout,d):
     def tree(obj):
         return BVHTree.FromPolygons([obj.matrix_world @ v.co for v in obj.data.vertices],[tuple(p.vertices) for p in obj.data.polygons])
     spider=[o for o in b.assemblies['reactor.spider'].children if o.type=='MESH']
-    tubes=[o for r in b.assemblies.values() if r.get('category') in ('Core tubing','Absorber tubing','Sector tube plugs') for o in r.children if o.type=='MESH']
+    tubes=[o for r in b.assemblies.values() if r.get('category') in ('Core tubing','Absorber tubing','Sector tube plugs','Fuel sector tubing supports') for o in r.children if o.type=='MESH']
     guides=[o for o in fixed.children if o.get('role')=='release_guide']
     fixed_parts=[o for o in fixed.children if o.type=='MESH' and o.get('role')!='maintenance_catch']
     scene.update_tag();bpy.context.view_layer.update()

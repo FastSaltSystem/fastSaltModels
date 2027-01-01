@@ -227,6 +227,33 @@ def cut_passage(b,target,cutter):
     closed_mesh(target)
 
 
+def build_sector_tubing_support(b,layout,d,number):
+    """Attach the frame directly to the removable fuel tank, beside the tube plug."""
+    from .reactor_handling import rectangular_beam
+    core=bpy.data.objects[f'reactor.sector_{number}.core']
+    root=b.assembly(f'reactor.sector_support_{number}','Fuel sector tubing supports')
+    root.parent=core
+    root['sector_number']=number
+    root['owner']=core.name
+    # The upright follows the existing core-hook relief and reflector edge opening.
+    cx,cy=layout.SECTOR_PLUG['centre'];seat=d['top_z']+.15
+    x,y=1.648,.135;z=d['top_reflector_z']-.03;high=d['hot_plenum_z']+1.07
+    anchor=b.box('core_side_attachment',root,(.055,.160,.040),(x+.025,.105,z),'plug_steel');anchor['role']='plug_support'
+    post=b.box('support_frame_1',root,(.028,.025,high-z),(x,y,(high+z)/2),'plug_steel');post['role']='plug_support'
+    points=[(x,y,high),(x,.075,high),(cx+.12,.075,high),(cx+.12,cy,high)]
+    for index,(a,c) in enumerate(zip(points,points[1:]),2):
+        obj=rectangular_beam(b,f'support_frame_{index}',root,a,c,.04 if index==3 else .025,.060,'plug_steel');obj['role']='plug_support'
+    obj=b.beam('support_frame_5',root,points[-1],(cx+.12,cy,seat-layout.SECTOR_PLUG['body_height']+.010),.0125,'plug_steel');obj['role']='plug_support'
+    # Older studies select these parts by D-096 mesh and object names.
+    # Preserve those IDs while the assembly and transform follow the sector.
+    for obj in root.children:
+        obj['owner']=core.name
+        obj.name=obj.name.replace(root.name,f'reactor.sector_plug_{number}',1)
+        if obj.data.name.startswith(root.name+'.'):
+            obj.data.name=obj.data.name.replace(root.name,f'reactor.sector_plug_{number}',1)
+    return root
+
+
 def build_core_tubing(b,layout,d):
     t=layout.CORE_TUBES;p=layout.PRESENTATION
     b.material('core_tube_25','#5388B6',metallic=.5,roughness=.3)
