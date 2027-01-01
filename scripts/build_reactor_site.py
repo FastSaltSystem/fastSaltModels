@@ -9,15 +9,16 @@ import bpy
 from mathutils import Vector
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(ROOT/'scripts'), str(ROOT/'src')]
+sys.path[:0] = [str(ROOT/'scripts'), str(ROOT/'src'), str(ROOT/'models')]
 from textual_graphics.blender_detail import add_detail_argument, save_model
 from cover_envelopes import hook_bounds
 import absorber_interface as absorber
 import fuel_interface as fuel
 import sector_interface as sectors
 from storage_installation import SITE, append_groups
-from vessel_interface import GROUPS as VESSEL, category as vessel_category, crossings, check_crossings
-from building_interface import ACCESS, STRUCTURE
+from vessel_interface import GROUPS as VESSEL, crossings, check_crossings
+from building_interface import STRUCTURE
+from site_services import build_services
 import cooling_interface as cooling
 from plant_geometry import group, fitted_view
 
@@ -33,56 +34,24 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 win = bpy.context.window
 
 
-def load(source, name):
-    with D.libraries.load(str(inputs/source), link=False) as (lib, add):
-        add.scenes = [name]
-    win.scene = add.scenes[0]
-    bpy.context.view_layer.update()
-    return win.scene
-
-
 def copy_world(c, o):
     obj = o.copy()
-    # Preserve the IDs previously allocated when the early site carried
-    # another copy of the same installation alongside the vessel study.
-    if o.name.startswith(('connections.', 'coolant.', 'equipment.', 'site.', 'reactor.')):
-        # The two removed sets each occupied thirteen consecutive band IDs.
-        if '.jacket_band' in o.name:
-            prefix, _, number = o.name.partition('.jacket_band')
-            obj.name = f'{prefix}.jacket_band.{int(number.lstrip(".") or 0)+26:03}'
-        else:
-            obj.name = obj.name.rsplit('.', 1)[0] + '.002'
     obj.parent = None
     obj.matrix_world = o.matrix_world
     obj.hide_render = obj.hide_viewport = False
     c.objects.link(obj)
 
 
-# Keep the equipment and services from the fin study. The structures and
-# insulation come from their own builds.
-src = load('double-fins/WISTR-double-fins.blend', '04   Building | gas connections')
-react, cut, anc, air, stair, rxshell = groups = [group(name) for name in SITE]
-# Reuse the current building, suppressing obsolete branches in this layout study.
-win.scene=src
-bpy.context.view_layer.update()
-excluded=(*ACCESS, 'connections.air.reactor.', 'Insulation ', 'reactor.insulation_', 'equipment.steam_generator_', 'equipment.coolant_pump_', 'connections.loop_', 'connections.secondary_headers.',
-     'connections.air.generator_', 'connections.air.hot_header.', 'connections.air.stack_connection.',
-     'coolant.pid.routes.H-401','coolant.pid.routes.L-10','coolant.pid.routes.G-10','coolant.pid.AC-10',
-     'connections.air.outside_air_intake_','site.fresh_air_intake_','building.shell.pilaster',
-     'building.structure.','site.fresh_air.')
-for o in list(src.objects):
-    if o.type!='MESH':continue
-    n=o.name
-    if vessel_category(n) or cooling.category(n) or absorber.category(n) or fuel.category(n) or sectors.category(n) or sectors.support_sector(n):continue
-    if n.startswith(excluded) or (n.startswith('coolant.pid.symbols.') and '-10' in n):continue
-    copy_world(react,o)
 sc = D.scenes.new('Site work')
-win.scene = sc
+react, cut, anc, air, stair, rxshell = groups = [group(name) for name in SITE]
 for c in groups:
     sc.collection.children.link(c)
-for old_scene in list(D.scenes):
-    if old_scene != sc:
-        D.scenes.remove(old_scene)
+
+# Use the empty startup scene for temporary curve guides and symbol parents.
+source = win.scene
+build_services(react, ROOT.parent/'fastSalt/design/pids/coolant-system/coolant-gallery.toml')
+win.scene = sc
+D.scenes.remove(source)
 D.orphans_purge(do_recursive=True)
 bpy.context.view_layer.update()
 
@@ -188,8 +157,7 @@ for o in fixed.objects:
 D.batch_remove(ids=groups_in)
 bpy.context.view_layer.update()
 D.orphans_purge(do_recursive=True)
-# The historical context study contributes the grating openings, never a second
-# copy of the modules. Keep the internal tanks and tubing in the installed view.
+# Keep the internal tanks and tubing in the installed view.
 finishes = {m.name: m for m in D.materials}
 absorber_groups = append_groups(inputs/absorber.INPUT, list(absorber.GROUPS.values()))
 for collection in absorber_groups:

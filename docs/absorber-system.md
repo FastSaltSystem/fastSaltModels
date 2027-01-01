@@ -22,7 +22,7 @@ blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P scripts/
 
 The [builder](../scripts/build_absorber_system.py) uses the [reactor dimensions](../models/wistr_reactor.py), [installation datum and module envelopes](../models/absorber_layout.py) and catwalk layout. It generates temporary spider geometry for the fastener interfaces. The saved model contains only the absorber equipment in the installed pose. The [vessel and well](vessel-well.md) own the spider and vessel supports. The building owns the catwalk and grating.
 
-The [site](reactor-site.md) imports the nine Full equipment collections once. The close-up shares the original objects. The older maintenance and gas studies still supply context for other equipment through the fin study. The site skips their absorber copies. To refresh just this assembly and its five downstream stages, use `python3 scripts/rebuild_plant.py plant --from absorber-system --run`. If interfaces with other equipment change, refresh their source stages as well.
+The [site](reactor-site.md) imports the nine Full equipment collections once. The close-up shares the original objects. To refresh just this assembly and its five downstream stages, use `python3 scripts/rebuild_plant.py plant --from absorber-system --run`. If interfaces with other equipment change, refresh their source stages as well.
 
 ## Verification
 

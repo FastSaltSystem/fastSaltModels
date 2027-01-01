@@ -10,6 +10,7 @@ import wistr_coolant_pid_draft as cfg
 import wistr_installation as layout
 import wistr_site as site
 import nitrogen_draft
+from coolant_symbols import bind, symbols, transfer_path
 from textual_graphics.shared_coolant import HUB,coolant,ENGINEERING
 from textual_graphics.installation_utilities import cut,service_line,polar
 from textual_graphics.installation_piping import fillet_path,shell_mesh
@@ -27,16 +28,6 @@ def model():
     raw=tomllib.loads((HUB/cfg.PID).read_text());return cfg.site_placeholders(coolant.merge_pid(raw,ENGINEERING))
 
 def points(ob):return [ob.matrix_world@Vector(q.co[:3]) for q in ob.data.splines[0].points]
-
-def bind(data,group,tag,objects,representation='modeled',note=''):
-    record=data['model'][group][tag]
-    for name in objects:
-        ob=bpy.data.objects[name];ob['pid_tag']=tag;ob['pid_group']=group;ob['pid_status']=record.get('status','concept interface')
-        ob['pid_representation']=representation
-        if 'from' in record:ob['pid_from']=record['from'];ob['pid_to']=record['to']
-        if 'line' in record:ob['pid_line']=record['line']
-        if 'on' in record:ob['pid_on']=record['on']
-    data['coverage'].append(dict(group=group,tag=tag,objects=objects,status=record.get('status','concept interface'),representation=representation,note=note))
 
 def trim_air(b):
     p=site.FRESH_AIR;recesses=[]
@@ -70,7 +61,7 @@ def lower_transfer(b,data):
     # The retained under-vessel clearance fixes the inner line at 0.40 m.
     # Runs outside the pump and from preparation fall to the lower common tee.
     paths={
-       'L-401':('reactor_to_pump',[tap,(tap.x,tap.y,F+.40),polar(16.4,45,F+.40),polar(21.4,45,F+.40),(17.6,13.1,F+.40),(20.5,13.1,F+.40),inlet]),
+       'L-401':('reactor_to_pump',transfer_path(tap,inlet,F)),
        'L-402':('pump_to_storage',[outlet,(18.5,outlet.y,F+.28),tee]),
        'L-403':('preparation_to_tee',[(18.5,26.225,F+.70),(18.5,25.7,F+.65),(18.5,23.4,F+.40),tee]),
        'L-404':('tank_bottom_nozzle',[tee,(18.5,18.5,F+.9)])}
@@ -146,48 +137,6 @@ def gas_geometry(b,data):
     cut(b,'gas_common_wall',tools,[polar(20.1,45,F+1.4),polar(21.7,45,F+1.4)],.09,[bpy.data.objects[n] for n in ('building.shell.retained_wall','draft.shared_wall_display.tank')])
     cut(b,'gas_preparation_wall',tools,[(13.7,21.6,F+1.4),(13.7,23.5,F+1.4)],.065,[bpy.data.objects['site.coolant_silo_curve.wall_rear']])
     data['gas_ports']=ports
-
-def locate(route,fraction):
-    pts=[Vector(q) for q in route['points']];lengths=[(c-a).length for a,c in zip(pts,pts[1:])];at=sum(lengths)*fraction
-    for a,c,length in zip(pts,pts[1:],lengths):
-        if at<=length:return a.lerp(c,at/length),(c-a).normalized()
-        at-=length
-    return pts[-1],(pts[-1]-pts[-2]).normalized()
-
-def collar(b,name,root,position,tangent,inner,outer,width,mat):
-    ob=b.annulus(name,root,inner,outer,-width/2,width/2,mat,steps=32)
-    ob.location=position;ob.rotation_mode='QUATERNION';ob.rotation_quaternion=Vector((0,0,1)).rotation_difference(tangent)
-    return ob
-
-def symbols(b,data):
-    root=b.assembly('coolant.pid.symbols','Coolant PID reservations');allmodel=data['model']
-    for tag,record in allmodel['valves'].items():
-        line=record['line'];q,t=locate(data['routes'][line],.28 if line.startswith('G-10') else .70 if line=='G-402' else .50)
-        if tag in data.get('nitrogen_valve_positions',{}):q=Vector(data['nitrogen_valve_positions'][tag]);t=Vector((0,0,-1))
-        radius=data['routes'][line]['radius'];normal=Vector((0,0,1)) if abs(t.z)<.8 else Vector((1,0,0))
-        mat='pid_proposed' if record['status']=='proposed' else 'pid_gas';base=collar(b,tag,root,q,t,radius+.003,radius+.055,.12,mat)
-        b.beam(tag+'.stem',root,q+normal*(radius+.03),q+normal*(radius+.25),.025,mat)
-        b.box(tag+'.actuator_reservation',root,(.25,.20,.16),q+normal*(radius+.30),mat,.02)
-        bind(data,'valves',tag,[base.name],'spatial_reservation','Generic valve location; type, actuator, bore and fail position unresolved')
-    for tag,record in allmodel['relief_devices'].items():
-        q,t=locate(data['routes'][record['line']],.65);r=data['routes'][record['line']]['radius'];ob=collar(b,tag,root,q,t,r,r+.055,.10,'pid_unresolved')
-        bind(data,'relief_devices',tag,[ob.name],'spatial_reservation',cfg.RELIEF['scope'])
-    for tag,record in allmodel['instruments'].items():
-        on=record['on'];normal=Vector((0,0,1));rad=0
-        if on in data['routes']:
-            route=data['routes'][on]
-            if tag.endswith('S') and on.startswith('L-20'):route=data['cold_suction'][on]
-            fraction=.26 if tag.startswith('TT') else .40 if tag.startswith('FT') else .74
-            q,t=locate(route,fraction);rad=route['radius'];normal=Vector((0,0,1)) if abs(t.z)<.8 else Vector((1,0,0))
-        elif on.startswith('AC-'):
-            q=Vector(data['gas_ports'][on]['top']);q.z-=.25 if tag.startswith('PT') else .75;normal=Vector((1,0,0));rad=.30
-        elif on=='TK-401':
-            q=Vector((18.5,18.5,F+(.9+16 if tag.startswith('PT') else 13 if tag.startswith('LT') else 7)));normal=Vector((1,0,0));rad=4.451
-        else:raise ValueError((tag,'unknown physical association',on))
-        mat='pid_proposed' if record['status']=='proposed' else 'pid_gas';base=q+normal*(rad+.04);head=base+normal*.23
-        b.beam(tag+'.mount_reservation',root,base,head,.018,mat)
-        ob=b.box(tag,root,(.19,.16,.19),head,mat,.025)
-        bind(data,'instruments',tag,[ob.name],'measurement_location','Technology unresolved; no specific sensor, impulse piping or wiring implied')
 
 def existing(b,data):
     mapping={'R-101':'reactor.vessel','TK-401':'equipment.coolant_storage','P-401':'equipment.coolant_transfer_pump'}
@@ -360,10 +309,10 @@ def main():
         for name,color in [('pid_gas','#397D83'),('pid_proposed','#BA8834'),('pid_unresolved','#AA567B')]:b.material(name,color,metallic=.35,roughness=.36)
         data['air']=trim_air(b);lower_transfer(b,data);existing(b,data);gas_geometry(b,data);nitrogen_draft.build(b,data,cfg,F,route,bind,remove_prefix)
         nitrogen_draft.add_return(b,data,cfg,F,route,bind)
-        symbols(b,data)
+        symbols(b,data,F,cfg.RELIEF['scope'])
         bpy.context.view_layer.update();bpy.ops.wm.save_as_mainfile(filepath=str(out/'geometry-checkpoint.blend'));(out/'geometry-checkpoint.json').write_text(json.dumps(data,default=list))
     assert fingerprint()==data['original_main_signature'],'Main circulation geometry changed'
-    data['source_hashes']={str(p.relative_to(ROOT)) if p.is_relative_to(ROOT) else str(p.relative_to(HUB)):hashlib.sha256(p.read_bytes()).hexdigest() for p in (source,Path(__file__),ROOT/'models/wistr_coolant_pid_draft.py',ROOT/'scripts/nitrogen_draft.py',HUB/cfg.PID,HUB/'design/engineering/coolant-system.toml')}
+    data['source_hashes']={str(p.relative_to(ROOT)) if p.is_relative_to(ROOT) else str(p.relative_to(HUB)):hashlib.sha256(p.read_bytes()).hexdigest() for p in (source,Path(__file__),ROOT/'models/wistr_coolant_pid_draft.py',ROOT/'scripts/nitrogen_draft.py',ROOT/'scripts/coolant_symbols.py',HUB/cfg.PID,HUB/'design/engineering/coolant-system.toml')}
     assert data['model']==model(),'P&ID changed since checkpoint; rebuild geometry'
     data['nitrogen_checks']=nitrogen_draft.check(data,F)
     data['topology_checks']=topology_check(data);data['route_pair_checks']=route_pair_check(data)

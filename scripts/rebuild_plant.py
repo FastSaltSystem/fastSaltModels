@@ -57,6 +57,8 @@ def check_sources(names, root):
         ({"gallery-d096", "circulation", "install-gallery"}, {"coolant_headers.py", "plant_geometry.py"}),
         ({"circulation", "pumps", "install-gallery"}, {"coolant_pump_fit.py", "plant_geometry.py"}),
         ({"circulation", "install-gallery"}, {"coolant_interface.py", "coolant_routes.py"}),
+        ({"reactor-site"}, {"site_services.py", "fuel_gas.py"}),
+        ({"reactor-site", "coolant-layout"}, {"coolant_symbols.py"}),
         ({"install-gallery", "banks", "reactor-site"}, {"storage_installation.py"}),
         ({"reactor-site", "reactor-building"}, {"plant_geometry.py", "building_interface.py"}),
         ({"vessel-well", "reactor-site"}, {"plant_geometry.py", "vessel_interface.py", "well_geometry.py", "contoured_baffle.py"}),
@@ -101,6 +103,11 @@ def check_sources(names, root):
             "blender_adapter.py", "blender_detail.py", "air_insulation.py", "perforated.py",
             "installation_clearance.py", "installation_piping.py",
             "installation_catwalk.py", "installation_maintenance.py", "installation_stairs.py"))
+    if "reactor-site" in names:
+        files.append(root / "models/reactor_building_layout.py")
+        files.extend(root / "src/textual_graphics" / f for f in (
+            "static_scene.py", "blender_adapter.py", "installation_utilities.py",
+            "installation_piping.py", "installation_clearance.py"))
     if {"vessel-cooling", "reactor-site"}.intersection(names):
         files.append(root / "models/vessel-crossings.json")
     if {"installation", "absorber-system", "sector-caps"}.intersection(names):
@@ -169,7 +176,7 @@ def check_sources(names, root):
             if hashlib.sha256(source.read_bytes()).hexdigest() != item["sha256"]:
                 raise ValueError(f"Shared coolant source hash mismatch for {source}")
     for stages, sources in (
-        ({"coolant-layout"}, ["design/pids/coolant-system/coolant-gallery.toml"]),
+        ({"coolant-layout", "reactor-site"}, ["design/pids/coolant-system/coolant-gallery.toml"]),
         ({"absorbers", "absorber-gas", "absorber-system"}, ["design/pids/absorber-system/absorber-system.toml"]),
         ({"fuel", "fuel-maintenance"}, ["design/pids/fuel-maintenance/pid.toml"]),
         ({"insulation", "insulated-covers"}, ["design/engineering/insulation.toml"]),

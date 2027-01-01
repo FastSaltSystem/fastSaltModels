@@ -24,12 +24,60 @@ def finish(name,color):
 
 
 
+PANEL_COLOR = (.095, .16, .22)
+
+
+def channel_path(j):
+    start=V(((2.42,2.72)[j],19.74,(-.96,-1.06)[j]))
+    target=(5.90,5.78)[j]*rvec((111,108.2)[j])+start.z*Z
+    return start,target
+
+
+def channel_layout():
+    """Shared catwalk channel in site coordinates, independent of pipe ownership."""
+    panels = []
+    start=V((2.57,19.74,0))
+    end=sum((channel_path(j)[1] for j in range(2)),V())/2
+    end.z=0
+    axis=(end-start).normalized()
+    side=Z.cross(axis)
+    length=(end-start).length
+    def tray(name,distance,offset,z,dims):
+        panels.append(('Tray.'+name, start+axis*distance+side*offset+z*Z, axis, dims))
+    extent=length-1.97
+    assert all(0 < p.xy.length < 20.35 for p in (start,end))
+    tray('base',extent/2+.34,0,-1.20,(extent,.63,.024))
+    for sign in [-1,1]:
+        tray('side'+str(sign),extent/2+.34,sign*.304,-1.03,(extent,.022,.32))
+    for k in range(9):
+        tray('rib'+str(k), .50+k*(extent-.32)/8,0,-1.24,(.079,.655,.056))
+    return extent, panels
+
+
+def piece_mesh(n, at, axis, dims):
+    bm=bmesh.new()
+    if len(dims)==2:
+        r,h=dims
+        bmesh.ops.create_cone(bm,cap_ends=True,segments=24,radius1=r,radius2=r,depth=h)
+        bm.transform(axis.to_track_quat('Z','Y').to_matrix().to_4x4())
+    else:
+        bmesh.ops.create_cube(bm,size=1.)
+        for v in bm.verts:
+            x,y,z=v.co
+            v.co=axis*(x*dims[0])+Z.cross(axis)*(y*dims[1])+Z*(z*dims[2])
+    bm.transform(Matrix.Translation(at))
+    d=bpy.data.meshes.new(n)
+    bm.to_mesh(d)
+    bm.free()
+    return d
+
+
 def build_gas(building,targets,original,*,elevated=True,platedrop=None,slot=None):
     main=building
     radial=rvec
     colors={k:finish('FM gas | '+k,c) for k,c in {
         'pressure':(.025,.27,.98),'surge':(.009,.67,.5),'offgas':(.66,.07,.76),'supply':(.97,.54,.024),
-        'panel':(.095,.16,.22),'trim':(.46,.61,.72)}.items()}
+        'panel':PANEL_COLOR,'trim':(.46,.61,.72)}.items()}
     new=[]
     pipes=[]
     groups={}
@@ -46,21 +94,7 @@ def build_gas(building,targets,original,*,elevated=True,platedrop=None,slot=None
         return o
 
     def piece(n,key,at,axis,dims,u,t=0):
-        bm=bmesh.new()
-        if len(dims)==2:
-            r,h=dims
-            bmesh.ops.create_cone(bm,cap_ends=True,segments=24,radius1=r,radius2=r,depth=h)
-            bm.transform(axis.to_track_quat('Z','Y').to_matrix().to_4x4())
-        else:
-            bmesh.ops.create_cube(bm,size=1.)
-            for v in bm.verts:
-                x,y,z=v.co
-                v.co=axis*(x*dims[0])+Z.cross(axis)*(y*dims[1])+Z*(z*dims[2])
-        bm.transform(Matrix.Translation(at))
-        d=bpy.data.meshes.new(n)
-        bm.to_mesh(d)
-        bm.free()
-        return put(n,d,key,u,t)
+        return put(n, piece_mesh(n, at, axis, dims), key, u, t)
 
     def line(n,key,controls,u,t=0,r=.016,bend=.075):
         # Round the corners of the display centreline, keeping terminal points exact.
@@ -150,11 +184,6 @@ def build_gas(building,targets,original,*,elevated=True,platedrop=None,slot=None
     # source, each capped curve has two cap loops followed by ten-sided rings.
     def distance(points):
         return sum((a-b).length for a,b in zip(points,points[1:]))
-    def channel_path(j):
-        start=V(((2.42,2.72)[j],19.74,(-.96,-1.06)[j]))
-        target=at((5.90,5.78)[j],(111,108.2)[j],start.z)
-        return start,target
-
     # Keep the wall passage and both building-side terminals. Start the
     # straight floor run inside the perimeter duct or rise just inside the wall.
     compare={}

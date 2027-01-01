@@ -19,7 +19,7 @@ The [cooling builder](../scripts/build_vessel_cooling.py) creates 49 parts in te
 
 The building supplies the stack and wall openings. Fuel maintenance supplies the tanks and their internal air tubes. The [cover assembly](insulation-fit.md#standalone-covers) supplies the fixed insulation over the outlet. Use the assembled site to inspect those interfaces together. Steam generator air cooling is separate.
 
-The [crossing records](../models/vessel-crossings.json) describe the tank contour, 24 attachment pads, 66 inner openings and 24 outer slots. The [air interface](../scripts/cooling_interface.py) identifies the three service penetrations in the exhaust sleeve. The site checks these against installed equipment. The earlier `fins` study remains an input for other site equipment.
+The [crossing records](../models/vessel-crossings.json) describe the tank contour, 24 attachment pads, 66 inner openings and 24 outer slots. The [air interface](../scripts/cooling_interface.py) identifies the three service penetrations in the exhaust sleeve. The site checks these against installed equipment. The current site gets all fin geometry from this assembly. The earlier `fins` target remains available for historical comparisons.
 
 ## Rebuild
 

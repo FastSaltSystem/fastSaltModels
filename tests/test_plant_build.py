@@ -12,7 +12,9 @@ import rebuild_plant as build
 class PlantBuildTests(unittest.TestCase):
     def test_current_and_historical_build_paths(self):
         names = build.plan("plant")
-        historical = {"covers", "clearances", "gallery", "routes", "air", "fans", "branches", "counterflow",
+        historical = {"absorber-gas", "air-path", "baffle", "catwalk", "collector", "compact-well",
+                      "fins", "fuel", "fuel-pairs", "passages", "pressure", "storage", "tanks", "well",
+                      "covers", "clearances", "gallery", "routes", "air", "fans", "branches", "counterflow",
                       "casing", "inlet", "exhaust", "base", "seats", "panels",
                       "ten", "tees", "upper-tees", "banks", "plenum", "bracing", "cross-bracing", "frame"}
         self.assertEqual(set(build.STEPS) - set(names), historical)
@@ -229,9 +231,13 @@ class PlantBuildTests(unittest.TestCase):
     def test_independent_reactor_site(self):
         names = build.plan("reactor-site")
         self.assertEqual(build.external_inputs(names), [])
-        self.assertTrue({"site", "fins", "insulated-covers"}.issubset(names))
-        self.assertFalse(set(names) & {"gallery", "routes", "air", "fans", "branches", "counterflow",
-                                       "gallery-d096", "circulation", "turbine-d096", "bank", "module"})
+        self.assertEqual(names, ["reactor-building", "vessel-well", "vessel-cooling", "insulated-covers",
+                                 "absorber-system", "fuel-maintenance", "sector-caps", "reactor-site"])
+        self.assertNotIn("fins", build.plan("plant"))
+        self.assertIn("fins", build.plan("covers"))
+        for script in (build.STEPS["reactor-site"].script, "site_services.py"):
+            source = (ROOT / "scripts" / script).read_text()
+            self.assertNotIn("double-fins", source)
         self.assertEqual(build.plan("plant", "reactor-site"),
                          ["reactor-site", "install-gallery", "pumps", "insulation", "plant"])
         self.assertEqual([p.name for p in build.products("reactor-site", "compact")],
