@@ -75,7 +75,8 @@ def header_tools(nav, rim, bore):
         bm.free()
         return volume
 
-    def line(g,label,lo,hi,ys,m,steel):
+    def line(g,label,lo,hi,ys,m,steel,*,seat=None):
+        bottom = join if seat is None else seat
         knots=[(lo,sizes[0])]
         for j in range(1,(len(ys)+1)//2):
             mid=(ys[2*j-1]+ys[2*j])/2
@@ -90,8 +91,10 @@ def header_tools(nav, rim, bore):
             def coping(a):
                 return [Vector((axis+a*cos(q),y+a*sin(q),H-sqrt(radius**2-(a*cos(q))**2)))
                         for q in angles]
-            loft(g,'Riser %02d'%(j+1),[circle(Vector((axis,y,join)),X,Y,R),coping(R),coping(r),
-                circle(Vector((axis,y,join)),X,Y,r)],m)
+            loft(g,'Riser %02d'%(j+1),[circle(Vector((axis,y,bottom)),X,Y,R),coping(R),coping(r),
+                circle(Vector((axis,y,bottom)),X,Y,r)],m)
+            if seat is not None:
+                continue  # Flanged drops have no legacy band.
             loft(g,'Riser band',[circle(Vector((axis,y,join+l)),X,Y,u)
                  for l,u in [(-.022,.184),(.022,.184),(.022,R),(-.022,R)]],steel)
         verify_fitting(obj,2+len(ys))

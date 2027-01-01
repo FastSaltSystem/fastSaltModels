@@ -1,5 +1,5 @@
 """Build dependencies for the D-096 plant. Paths are relative to outputs/.
-Each step owns its products. The module and plant targets each have a viewing model.
+Each step owns its products. The module, bank and plant targets each have a viewing model.
 """
 from dataclasses import dataclass
 
@@ -119,6 +119,9 @@ step("lower", "build_sg_lower_covers", "sg-lower-assembly/WISTR-lower-assembly.b
 step("module", "build_sg_secondary_access", "sg-secondary-access/WISTR-secondary-access.blend",
      "lower", "--build-only", "checks.json")
 
+step("bank", "build_sg_bank", "sg-bank-d096/WISTR-bank-D096-full.blend",
+     "module", "--build-only", "checks.json")
+
 group = "Installed banks and support frames"
 step("coolant-storage", "build_coolant_storage", "coolant-storage/WISTR-coolant-storage.blend", "panels counterflow")
 step("banks", "build_sg_modular_gallery", "sg-modular-gallery/WISTR-modular-gallery.blend",
@@ -138,4 +141,4 @@ step("pumps", "build_gallery_pumps", "gallery-pumps/WISTR-gallery-pumps.blend", 
 group = "Plant assembly"
 step("insulation", "build_insulation_fit", "insulation-fit/WISTR-insulation-fit.blend", "pumps insulated-covers")
 step("plant", "build_sg_gallery_d096", "sg-gallery-d096/WISTR-gallery-D096.blend",
-     "insulation module", "--build-only", "checks.json frame-checks.json")
+     "insulation bank", "--build-only", "checks.json frame-checks.json")

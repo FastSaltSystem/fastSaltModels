@@ -43,9 +43,33 @@ class PlantBuildTests(unittest.TestCase):
             for path in ("sg-wool-panels/", "sg-salt-tees/", "sg-cross-braced-plenum/"):
                 self.assertNotIn(path, source)
 
+    def test_standalone_bank(self):
+        names = build.plan("bank")
+        self.assertEqual(names, build.plan("module") + ["bank"])
+        self.assertEqual(build.external_inputs(names), [])
+        build.check_sources(names, ROOT)
+        self.assertEqual(build.plan("plant", "bank"), ["bank", "plant"])
+        self.assertEqual(build.plan("bank", "module"), ["module", "bank"])
+        script = (ROOT / "scripts" / build.STEPS["bank"].script).read_text()
+        self.assertIn("sg-secondary-access/WISTR-secondary-access.blend", script)
+        self.assertIn("--build-only", build.STEPS["bank"].args)
+        for path in ("sg-five/", "sg-ten/", "sg-salt-tees/", "insulation-fit/",
+                     "sg-modular-gallery/", "sg-gallery-d096/", "fastSalt/"):
+            self.assertNotIn(path, script)
+
+    def test_bank_exports_and_plant_input(self):
+        full = [p.name for p in build.products("bank", "full")]
+        self.assertEqual(full, ["WISTR-bank-D096-full.blend", "checks.json"])
+        self.assertEqual([p.name for p in build.products("bank", "compact")],
+                         ["WISTR-bank-D096.blend", *full])
+        self.assertEqual(build.arguments("bank", "full")[-2:], ["--detail", "full"])
+        required = build.external_inputs(["plant"])
+        self.assertIn("sg-bank-d096/WISTR-bank-D096-full.blend", required)
+        self.assertNotIn("sg-bank-d096/WISTR-bank-D096.blend", required)
+
     def test_rebuild_boundary(self):
         names = build.plan("plant", "upper")
-        self.assertEqual(names, ["upper", "lower", "module", "plant"])
+        self.assertEqual(names, ["upper", "lower", "module", "bank", "plant"])
         self.assertEqual({Path(p).parent.name for p in build.external_inputs(names)},
                          {"sg-five", "insulation-fit"})
         with self.assertRaises(ValueError):

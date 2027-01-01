@@ -82,48 +82,23 @@ box=next(o for o in post.objects if o.name.startswith('Box'))
 hx,hy=[max(abs(i) for i in p) for p in bounds(box)[:2]]
 pitch=basis['pitch_m']
 row=6.4
-step=2.36
-end=5*step
-stations=[(i-4.5)*step for i in range(10)]
-joints=[(i-5)*step for i in range(11)]
-planes=[joints[i] for i in (2,5,8)]
-levels=[3.80,7.85,11.25]
+sys.path.insert(0, str(root/'scripts'))
+from sg_row import build_row, fastener, part, step, end, stations, joints, planes, levels
 extent=2*pitch+hy
 frame_gap=step/2-extent
-steel=mat('Lengthwise rails','21465b')
 spine=mat('Center supports','587688')
-lug=mat('Tab and bolster','e6a239')
-endcap=mat('Splice face','e4aa4b')
-bolt=mat('Bolt caps','d0e0e5')
 cross=mat('Row strut','177d84')
 brace=mat('Diagonal brace','e05924')
-slate=mat('Clevis plate','304855')
 panel=mat('Insulation cassette','b8cbd4')
 panel2=mat('Panel joint','7e99a6')
 X,Y,Z=Vector((1,0,0)),Vector((0,1,0)),Vector((0,0,1))
 
-def part(g,label,p,size,m,b=.002):
-    a=Vector(p)-Vector(size)/2;v=a+Vector(size)
-    return block(g,label,a.x,v.x,a.y,v.y,a.z,v.z,m,b)
 def link(g,label,a,b,w,h,m):
     d=Vector(b)-Vector(a)
     obj=part(g,label,(0,0,0),(d.length,w,h),m,.004)
     obj.rotation_euler=d.to_track_quat('X','Z').to_euler()
     obj.location=(Vector(a)+Vector(b))/2
     return obj
-def fastener(g,name,p,axis,r=.017,depth=.013):
-    # Simplified hex heads for the layout study.
-    obj=bolt_cache.get((r,depth))
-    if obj is None:
-        n=6
-        vertices=[(r*cos(2*pi*j/n),r*sin(2*pi*j/n),z) for z in (0,depth) for j in range(n)]
-        faces=[tuple(reversed(range(n))),tuple(range(n,2*n))]+[(k,(k+1)%n,(k+1)%n+n,k+n) for k in range(n)]
-        obj=geom(g,name,vertices,faces,bolt)
-        bolt_cache[r,depth]=obj
-    else:obj=clone(g,obj,name=name)
-    obj.location=p;obj.rotation_euler=Vector(axis).to_track_quat('Z','Y').to_euler()
-    return obj
-bolt_cache={}
 def assemble(name,numbers):
     c=group(name)
     for i in numbers:c.children.link(source[i])
@@ -138,43 +113,10 @@ for o in source[7].objects:
 for o in post.objects:
     if o.instance_collection and "braced transverse frame" in o.instance_collection.name:skeleton.objects.link(o)
 for j in range(-2,3):instance(foot,'Rectangular support',skeleton,(0,j*pitch,0))
-single=group('A | Ten complete modules')
-bare=group('B | Central supports and bases')
-each=group('C | Within-module post links')
-rails=group('D | Longitudinal ties')
-nodes=group('E | Post tabs at module seams')
-studs=group('F | Removable splice plates')
-# Link adjacent central posts in the clear gap midway between strap levels.
-for j in range(-2,2):
-    for z in levels:
-        part(each,'Interpost link',(0,(j+.5)*pitch,z),(.138,pitch-2*hy,.145),lug,.001)
-for i,y in enumerate(stations,1):
-    instance(single,'Module %02d'%i,module,(0,y,0))
-    instance(bare,'Frame %02d'%i,foot,(0,y,0))
-    instance(nodes,'Module %02d internal ties'%i,each,(0,y,0))
-    for s in [-1,1]:
-        for z in levels:
-            part(rails,'Rail %02d'%i,(s*.610,y,z),(.110,step-.006,.158),steel,.004)
-# Two cheeks at an internal seam. They sit on the exposed end faces of
-# adjacent posts. Edge stations carry only the inboard half.
-for i,y in enumerate(joints):
-    for z in levels:
-        for hand in [-1,1]:
-            if not 0<=i+(hand-1)//2<10:continue
-            part(nodes,'Tab root %02d'%i,(0,y+hand*(frame_gap-.013),z),(.173,.026,.265),lug)
-            part(nodes,'Crosshead %02d'%i,(0,y+hand*(frame_gap-.026+.004)/2,z),
-                 (1.062,frame_gap-.026-.004,.166),lug)
-            for s in [-1,1]:
-                part(nodes,'End shoe',(s*.543,y+hand*(frame_gap-.026+.004)/2,z),
-                     (.024,frame_gap-.026-.004,.218),slate)
-        if 0<i<10:
-            for s in [-1,1]:
-                part(studs,'Rail splice %02d'%i,(s*.676,y,z),(.022,.36,.154),endcap)
-                for dy in [-.134,-.058,.058,.134]:
-                    for dz in [-.043,.043]:
-                        fastener(studs,'Splice bolt',(s*.687,y+dy,z+dz),s*X,.014)
-ties=group('G | Ties and tabs')
-for g in [nodes,rails,studs]:ties.children.link(g)
+frame = build_row(module, hy, foot)
+single, bare, ties = frame.modules, frame.bare, frame.ties
+nodes, rails, studs = frame.nodes, frame.rails, frame.studs
+steel, endcap, slate = frame.steel, frame.endcap, frame.slate
 # Template for a single transverse braced frame, from row X=0 to X=6.4.
 # Bolt plates sandwich the splice. All diagonals start outside the jacket.
 portal=group('H | Transverse link and removable zigzag')

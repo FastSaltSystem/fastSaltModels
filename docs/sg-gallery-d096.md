@@ -36,7 +36,7 @@ The eight additional plugs at each of ten positions were checked against the ins
 
 The [Compact export](blender-detail.md) is the default. Append `-- --detail full` to generate `WISTR-gallery-D096-full.blend` separately. Both builds use full-detail inputs for the same fit checks.
 
-Build the [insulation fit model](insulation-fit.md) first. Generate the [D-096 module](sg-secondary-access.md#rebuild) locally. The [subsystem runner](plant-rebuild.md) can build the module and gallery together. From the repository root run
+Build the [insulation fit model](insulation-fit.md) first. Build the [standalone D-096 bank](sg-bank-d096.md) locally with `python3 scripts/rebuild_plant.py bank --run`. The [subsystem runner](plant-rebuild.md) can build the module, bank and gallery together. From the repository root run
 
 ```sh
 blender --background --factory-startup --disable-autoexec --python-exit-code 1 -P scripts/build_sg_gallery_d096.py

@@ -1,5 +1,7 @@
 # Ten-module steam generator and cross-row bracing
 
+For the preferred assembly use [the standalone D-096 generator](sg-bank-d096.md) and the `bank` target. This earlier `ten` study retains the cross-row frames and panel layouts used during gallery construction.
+
 [Blender model](../outputs/sg-ten/WISTR-ten-module.blend) · [Ten views](../outputs/sg-ten/index.html) · [Geometry checks](../outputs/sg-ten/checks.json)
 
 Start with scene 10. The front half of the joint is exposed so you can follow the gold tabs from the center posts to the dark side rails and the teal struts across the aisle. Scene 03 enlarges one splice. Scene 01 shows one complete bank, 02 its posts, 04 two generators, 05 their frames, 06 the section through the center joint and 07 the side panels. Scene 08 repeats the frames across six rows. Scene 09 looks up at the inspection plugs.
