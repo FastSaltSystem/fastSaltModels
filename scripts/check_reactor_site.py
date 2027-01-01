@@ -62,6 +62,23 @@ def inspect(path, installed):
     return parts
 
 
+def compare(actual, expected, report_mesh_names=False):
+    if report_mesh_names:
+        for key in sorted(actual.keys() & expected.keys()):
+            if actual[key]['kind'] == expected[key]['kind'] == 'MESH':
+                a, b = actual[key].pop('data'), expected[key].pop('data')
+                if a != b:
+                    print(f'Mesh name for {key[1]}: {a} (model), {b} (reference)')
+    errors = []
+    for key in sorted(actual.keys() | expected.keys()):
+        if key not in actual or key not in expected:
+            errors.append((key, 'missing' if key not in actual else 'extra'))
+        elif actual[key] != expected[key]:
+            errors.append((key, [k for k in expected[key] if expected[key][k] != actual[key].get(k)]))
+    if errors:
+        raise ValueError(f'{len(errors)} differences, first 12: {errors[:12]}')
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('model', type=Path)
@@ -71,19 +88,6 @@ if __name__ == '__main__':
     args = parser.parse_args(sys.argv[sys.argv.index('--')+1:])
     actual = inspect(args.model, False)
     expected = inspect(args.reference, True)
-    if args.report_mesh_names:
-        for key in sorted(actual.keys() & expected.keys()):
-            if actual[key]['kind'] == expected[key]['kind'] == 'MESH':
-                a, b = actual[key].pop('data'), expected[key].pop('data')
-                if a != b:
-                    print(f'Mesh name for {key[1]}: {a} (site), {b} (reference)')
-    errors = []
-    for key in sorted(actual.keys() | expected.keys()):
-        if key not in actual or key not in expected:
-            errors.append((key, 'missing' if key not in actual else 'extra'))
-        elif actual[key] != expected[key]:
-            errors.append((key, [k for k in expected[key] if expected[key][k] != actual[key].get(k)]))
-    if errors:
-        raise ValueError(f'{len(errors)} differences, first 12: {errors[:12]}')
+    compare(actual, expected, args.report_mesh_names)
     print(f'Matched {len(actual)} objects across {len(SITE)} site collections. '
           f'Confirmed {len(OPENINGS)} additional pump service cuts in the installation.')

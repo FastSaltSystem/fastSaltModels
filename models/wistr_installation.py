@@ -7,17 +7,10 @@ Z is up; plan +Y points toward the top of the source drawing.
 
 from textual_graphics.shared_coolant import ENGINEERING, coolant as shared_coolant
 
-FLOOR_Z = -9.1  # Top of the existing sub-floor slab; old deck datum remains Z=0.
+from reactor_building_layout import FLOOR_Z, BUILDING, ACCESS, MAINTENANCE, STACKS, CRANE, CATWALK, CATWALK_STAIRS
 
-BUILDING = {
-    "diameter": 42.0,             # Provisional insulated-pipe layout, 11 October 2026.
-    "total_height": None,         # Derived below from generator-to-hoist clearance.
-    "lower_level_depth": 9.7,     # SVG label; deck-to-base interpretation.
-    "wall_thickness": .65,       # Presentation assumption.
-    "dome_rise": 7.5,            # Presentation assumption.
-    "intermediate_floor": False,
-    "cutaway_angles": (0, 180),  # Retain the rear half; open toward -Y.
-}
+# The earlier installation computes its own presentation heights.
+BUILDING, CRANE = BUILDING.copy(), CRANE.copy()
 
 STEAM_GENERATORS = {
     "count": 3,
@@ -53,8 +46,6 @@ REACTOR = {
     "rotation_degrees": 45.0,  # Coolant pairs straddle the three generator axes.
     "deck_clearance": .15,     # Provisional installation clearance around the well.
 }
-ACCESS = {"angle": 18.0, "width": 4.5, "height": 6.5,
-          "ring_gap_width": 5.5, "inner_radius": 16.5, "outer_radius": 27.0}
 COOLANT_STORAGE = {"position": (14.0, -6.5, FLOOR_Z+.90), "radius": 2.0, "height": 8.0, "support_height": .90, "insulation": .350, "cladding": .001}
 COOLANT_TRANSFER = {"pump_kind": "positive_displacement", "reversible": True, "pid_tag": "P-401",
                     "outside_diameter": .050, "wall": .003, "insulation": .050,
@@ -66,16 +57,6 @@ NITROGEN = {"radius": 28.5, "angle": 330.0, "tank_diameter": 2.5,
             "header_radius": 19.8, "header_z": FLOOR_Z+4.5,
             "header_angles": (315.0,345.0),
             "scope": "Outdoor tank, ambient vaporizer and gas header envelopes; capacity, pressure and demand not selected"}
-MAINTENANCE = {
-    "platform_bounds": (8.3, 17.0, -3.7, 2.4), "entry_angle": 15.0,
-    "cover_bay": (8.65, 13.0, -3.45, .85),
-    "cap_bay": (13.4, 16.65, -2.65, .35),
-    "cart_radius": 25.0, "loading_radius": 15.5,
-    "cart_length": 3.6, "cart_width": 3.25, "cart_deck": .20,
-    "canister_inside_diameter": 2.95, "canister_outside_diameter": 3.05,
-    "canister_clear_height": 6.0, "canister_base": .05, "canister_lid": .08,
-    "scope": "Provisional handling envelopes; platform loads, canister shielding/cooling, cart capacity and lifting procedure unresolved",
-}
 # Hurmet calculation cases; bore / nominal metal wall / radial insulation in metres.
 COOLANT_LEG_TAGS = ("SG-101", "SG-102", "SG-103")  # identity order for 180, 60, 300 degree placements
 PIPE_SPECS = {
@@ -91,11 +72,6 @@ for spec in PIPE_SPECS.values():
 PIPING = {"salt_pipe_diameter": PIPE_SPECS['hot']['bare_od'], "riser_x": 8.0,
           "cold_riser_x": 8.0, "specifications": PIPE_SPECS,
           "scope": "Conditional Hurmet dimensions; pressure and material assumptions remain provisional"}
-STACKS = {"radius": 27.0, "angles": (135,), "height": 35, "tube_diameter": 3.6,
-          "base_z": FLOOR_Z, "base_height": 1.0}
-CRANE = {"bridge_y": 4.4, "trolley_x": -2.8, "generator_clearance": 5.0,
-         "trolley_centre_offset": 1.3, "trolley_height": .55,
-         "wall_top_above_runway": 2.7, "displayed_hook_raise": 3.0}
 GENERATOR_TOP_Z = (STEAM_GENERATORS["casing_bottom"] + STEAM_GENERATORS["height"]
                    + STEAM_GENERATORS["cover_thickness"] + STEAM_GENERATORS["air_valve_box_size"][2])
 CRANE["body_underside_z"] = GENERATOR_TOP_Z + CRANE["generator_clearance"]
@@ -130,15 +106,6 @@ ABSORBER_MODULES = {
 }
 
 # D-038: lower deck and compact under-cover bundles; two stations per absorber.
-CATWALK = {"inner_radius": 4.95, "outer_radius": 7.35, "deck_z": -.60,
-           "module_radius": 6.60, "drop_radius": 4.50,
-           "column_angles": tuple(range(0,360,30))}
-
-# Preliminary standard-stair geometry; structural and egress design remain open.
-CATWALK_STAIRS = {"angle": 210.0, "mirror": 1, "radial_offset": 4.90, "tangent_offset": 2.70, "entry_angle": 195.0, "clear_width": 1.20, "tread_width": 1.30,
-                  "risers_per_flight": 16, "flights": 3, "going": .28,
-                  "landing_depth": 1.20, "handrail_height": .90, "guard_height": 1.10}
-
 # New reservoirs are distinct from the module's existing tank; all sizes are draft allowances.
 ABSORBER_RESERVOIRS = {
     "diameter": .64*ABSORBER_TANK_SCALE, "height": ABSORBER_TANK_SCALE,

@@ -91,8 +91,10 @@ step("top-headers", "build_sg_top", "sg-top/sg-top.blend", "tube-bends", "--buil
 step("bundles", "build_sg_repeat", "sg-repeat/sg-repeat.blend", "top-headers", "--build-only")
 
 group = "Reactor building and site"
+step("reactor-building", "build_reactor_building", "reactor-building/WISTR-reactor-building-full.blend",
+     args="--build-only", reports="checks.json")
 step("reactor-site", "build_reactor_site", "reactor-site/WISTR-reactor-site-full.blend",
-     "clearances site insulated-covers", "--build-only", "checks.json")
+     "clearances reactor-building insulated-covers", "--build-only", "checks.json")
 
 group = "Earlier gallery and connections"
 step("gallery", "build_sg_gallery", "sg-gallery/WISTR-gallery.blend", "clearances site", reports="fit.json")

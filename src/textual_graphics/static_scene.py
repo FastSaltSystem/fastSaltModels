@@ -201,3 +201,25 @@ class SceneBuilder:
             self.tube(name+f".rail{level}",parent,[(x,y,z+level) for x,y,z in points],.025,mat)
         for i,(x,y,z) in enumerate(points):
             self.beam(name+f".post{i}",parent,(x,y,z),(x,y,z+height),.027,mat)
+
+
+class SiteBuilder(SceneBuilder):
+    """Build cylinders without running an operator on the entire loaded site."""
+
+    def cylinder(self, name, parent, radius, depth, position, mat, vertices=64, bevel=.02):
+        # Match primitive_cylinder_add's topology, UVs and default mesh naming.
+        # The layout builders update the view layer before reading world geometry.
+        mesh = bpy.data.meshes.new("Cylinder")
+        bm = bmesh.new()
+        try:
+            bm.loops.layers.uv.new("UVMap")
+            bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=vertices,
+                                  radius1=radius, radius2=radius, depth=depth, calc_uvs=True)
+            for face in bm.faces:
+                face.select_set(True)
+            bm.to_mesh(mesh)
+        finally:
+            bm.free()
+        mesh.update()
+        obj = bpy.data.objects.new("Cylinder", mesh)
+        return self.finish(obj, name, parent, mat, position, bevel)

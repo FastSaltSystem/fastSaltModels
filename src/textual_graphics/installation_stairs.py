@@ -45,7 +45,7 @@ def prism(b,name,root,poly,z0,z1,mat):
     vs,fs=prism_data(poly,z0,z1);return b.mesh(name,root,vs,fs,mat)
 
 
-def build_stairs(b,layout,services):
+def build_stairs(b,layout,services, *, check=True):
     cfg=layout.CATWALK_STAIRS;deck=layout.CATWALK['deck_z'];floor=layout.FLOOR_Z
     rise=(deck-floor)/(cfg['flights']*cfg['risers_per_flight']);run=15*cfg['going']
     assert abs(run-4.2)<1e-8
@@ -141,7 +141,8 @@ def build_stairs(b,layout,services):
         pitch_degrees=math.degrees(math.atan(rise/cfg['going'])),landing_levels_m=[floor+16*rise,floor+32*rise,deck],
         nominal_clear_width_m=1.20,entry_opening_m=1.30,bridge_path_length_m=sum((c-a).length for a,c in zip(path,path[1:])),scope='Draft standard-stair layout; structural and complete access/egress review pending',
         reference='https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.25')
-    result['clearance']=check_stairs(root,layout)
+    if check:
+        result['clearance']=check_stairs(root,layout)
     services['stairs']=result
     return result
 

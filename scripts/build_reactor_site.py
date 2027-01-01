@@ -2,18 +2,18 @@
 import argparse
 import json
 import math
-from math import cos, sin, pi
+from math import cos, sin
 from pathlib import Path
 import sys
 
 import bpy
-from mathutils import Vector, Matrix
-import numpy as np
+from mathutils import Vector
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT/'scripts'), str(ROOT/'src')]
 from textual_graphics.blender_detail import add_detail_argument, save_model
-from storage_installation import SITE
+from storage_installation import SITE, append_groups
+from building_interface import ACCESS, EXHAUST, INLET, STRUCTURE
 from plant_geometry import group, geom, mat, smooth, sweep, fitted_view
 
 parser = argparse.ArgumentParser(description=__doc__)
@@ -26,7 +26,6 @@ out.mkdir(parents=True, exist_ok=True)
 D = bpy.data
 bpy.ops.wm.read_factory_settings(use_empty=True)
 win = bpy.context.window
-floor = -9.1
 
 
 def load(source, name):
@@ -47,31 +46,21 @@ def box(c,n,xyz,sz,m,bev=0):
     return ob
 
 
-def arc(c,name,r,R,z,Z,m,start=0,end=360):
-    N=280
-    vs=[];fs=[]
-    for j in range(N+1):
-        t=math.radians(start+(end-start)*j/N)
-        vs.extend([(a*cos(t),a*sin(t),b) for a,b in ((r,z),(R,z),(R,Z),(r,Z))])
-        if j<N:
-            for i in range(4):
-                k=(i+1)%4
-                fs.append((4*j+i,4*j+4+i,4*j+4+k,4*j+k))
-    fs.extend([(0,1,2,3),(4*N+3,4*N+2,4*N+1,4*N)])
-    return geom(c,name,vs,fs,m)
-
-
-def copy_world(c, o, transform=None):
+def copy_world(c, o):
     obj = o.copy()
+    # Preserve the IDs previously allocated when the early site carried
+    # another copy of the same installation alongside the vessel study.
+    if o.name.startswith(('connections.', 'coolant.', 'equipment.', 'site.', 'reactor.')):
+        # The two removed sets each occupied thirteen consecutive band IDs.
+        if '.jacket_band' in o.name:
+            prefix, _, number = o.name.partition('.jacket_band')
+            obj.name = f'{prefix}.jacket_band.{int(number.lstrip(".") or 0)+26:03}'
+        elif not o.name.startswith(('reactor.baffle.outer_sheet','reactor.vessel.fins.')):
+            obj.name = obj.name.rsplit('.', 1)[0] + '.002'
     obj.parent = None
-    obj.matrix_world = o.matrix_world if transform is None else transform @ o.matrix_world
+    obj.matrix_world = o.matrix_world
     obj.hide_render = obj.hide_viewport = False
     c.objects.link(obj)
-
-
-def bounds(ob):
-    a=np.array([ob.matrix_world@Vector(p) for p in ob.bound_box])
-    return a.min(0),a.max(0)
 
 
 def radial(deg,r,z):
@@ -79,29 +68,14 @@ def radial(deg,r,z):
     return (r*cos(a),r*sin(a),z)
 
 
-# Preserve the original scene append order and local mesh IDs. Site owns
-# the dome, shared process building and stacks. TK-401 is assembled separately.
+# The vessel source still carries old building meshes. Drop those during
+# import, then append only the six structural collections from the new stage.
 src = load('support-clearances/WISTR-support-clearances.blend', '04   Building | gas connections')
-site = load('site-control-annex/fast-salt-control-annex.blend', 'Scene')
-base = mat('Existing floor', 'cdd5d9')
-concrete = mat('Wall section', 'a9b5be')
-steel = mat('Frame', '41596e')
-trim = mat('Roof joint', '94a7b5')
 react, cut, anc, air, stair, rxshell = groups = [group(name) for name in SITE]
-for ob in list(site.objects):
-    if ob.type not in ('MESH', 'CURVE'):
-        continue
-    n = ob.name
-    if n.startswith(('site.combined_process.', 'building.stack_1.', 'site.offgas_release_stack.')) and 'opening_tool' not in n:
-        copy_world(anc, ob)
-    elif n.startswith('building.shell.retained_dome'):
-        copy_world(rxshell, ob)
-        copy_world(rxshell, ob, Matrix.Rotation(pi, 4, 'Z'))
-
 # Reuse the current building, suppressing obsolete branches in this layout study.
 win.scene=src
 bpy.context.view_layer.update()
-excluded=('equipment.steam_generator_', 'equipment.coolant_pump_', 'connections.loop_', 'connections.secondary_headers.',
+excluded=(*ACCESS, 'equipment.steam_generator_', 'equipment.coolant_pump_', 'connections.loop_', 'connections.secondary_headers.',
      'connections.air.generator_', 'connections.air.hot_header.', 'connections.air.stack_connection.',
      'coolant.pid.routes.H-401','coolant.pid.routes.L-10','coolant.pid.routes.G-10','coolant.pid.AC-10',
      'connections.air.outside_air_intake_','site.fresh_air_intake_','building.shell.pilaster',
@@ -111,21 +85,6 @@ for o in list(src.objects):
     n=o.name
     if n.startswith(excluded) or (n.startswith('coolant.pid.symbols.') and '-10' in n):continue
     copy_world(react,o)
-# Same 21 m outside radius. Gallery side walls hit the circle at +/-11 m.
-ang = math.degrees(math.asin(11 / 21))
-for a,b in [(25,180-ang),(180+ang,371)]:
-    arc(cut,'Concrete section',20.35,21,floor,floor+1.12,concrete,a,b)
-    arc(cut,'Cut edge',20.34,21.01,floor+1.12,floor+1.17,steel,a,b)
-arc(rxshell,'Upper drum',20.35,21,floor+17.4,15.305,concrete)
-for a,b in [(0,180-ang),(180+ang,360)]:
-    arc(rxshell,'Lower drum',20.35,21,floor, floor+17.4,concrete,a,b)
-for z in (7,12,17.5,23.9):
-    for a,b in ([(0,180-ang),(180+ang,360)] if z<17.4 else [(0,360)]):
-        arc(rxshell,'Drum joint',21,21.04,floor+z,floor+z+.06,trim,a,b)
-arc(react,'Floor',.003,21,floor-.45,floor,base)
-
-# The stairs and the air ducts were located in the original gallery routing
-# model. Build them directly, leaving the coolant loops to circulation.
 sc = D.scenes.new('Site work')
 win.scene = sc
 for c in groups:
@@ -137,13 +96,46 @@ D.orphans_purge(do_recursive=True)
 bpy.context.view_layer.update()
 
 
+# Reuse existing finishes where the equipment shares the original palette.
+finishes = {m.name: m for m in D.materials}
+structure = append_groups(inputs/'reactor-building/WISTR-reactor-building-full.blend', STRUCTURE)
+for source, target in zip(structure, groups, strict=True):
+    for ob in source.objects:
+        target.objects.link(ob)
+        if source in (structure[0], structure[4]) and ob.active_material:
+            base = ob.active_material.name.split('.')[0]
+            if base in finishes:
+                ob.active_material = finishes[base]
+D.batch_remove(ids=structure)
+D.orphans_purge(do_recursive=True)
+# Keep individual materials where the two stack assemblies share a colour.
+named = {}
+for obj in anc.objects:
+    key = obj.active_material.name.split('.')[0]
+    if obj.name.startswith('building.stack_1.'):
+        label = {'rail':'rail.002','air_insulation':'air_insulation.001',
+                 'air_cladding':'air_cladding.001','dark':'dark.001','exhaust_air':'exhaust_air.001'}.get(key)
+    elif obj.name.startswith('site.offgas_release_stack.'):
+        label = {'rail':'rail.003','concrete':'concrete.003'}.get(key)
+    else:
+        label = 'floor.001' if key=='floor' else None
+    if label:
+        if label not in named:
+            named[label] = obj.active_material.copy()
+        obj.active_material = named[label]
+D.orphans_purge(do_recursive=True)
+for label, finish in named.items():
+    finish.name = label
+bpy.context.view_layer.update()
+
+
 def vessel_part(prefix):
     return next(o for o in react.objects if o.name.startswith(prefix))
 
 
 fresh = mat('Outside air','22bbae')
 metal = mat('Couplings','b8ccd2')
-steel = mat('Support trim','334d60')
+steel = D.materials['Support trim']
 pale = mat('Intake louvres','c7e0e1')
 
 
@@ -156,14 +148,15 @@ def duct(name, pts, radius, material, bend=1.7):
 def band(c,pt,d,r,w=.115,m=metal):
     vec=Vector(d).normalized()*w/2
     return sweep(c,'Jacket band',[Vector(pt)-vec,Vector(pt)+vec],r,m,40)
-# Reuse the installed stub and stack connection. Break the wall only in this file.
-u=Vector(radial(255,1,0));z0=Vector((0,0,-7.6))
+# Align with the two openings in the standalone building.
+u = Vector(radial(INLET[0], 1, 0))
+z0 = Vector((0, 0, INLET[1]))
 def point(r):return u*r+z0
 duct('Direct inlet', [point(7.3536),point(23.0)], 1., fresh)
 for t in [8.05,13,17.5,20.1,21.24,22.72]:band(air,point(t),u,1.045)
 def louvre(name,t,z,sz,m):
     ob=box(air,name,point(t)+Vector((0,0,z)),sz,m,.028)
-    ob.rotation_euler.z=math.radians(255)
+    ob.rotation_euler.z=math.radians(INLET[0])
 louvre('Outside intake | weather hood',23.23,0,(.54,2.54,2.5),fresh)
 louvre('Intake face',23.52,0,(.08,2.30,2.24),steel)
 for i in range(-4,5):louvre('Intake blade',23.62,i*.24,(.18,2.23,.068),pale)
@@ -175,52 +168,16 @@ for ob in list(react.objects):
         air.objects.link(ob)
     elif ob.name.startswith(('connections.air.reactor.hot.', 'connections.air.reactor.fresh.')):
         react.objects.unlink(ob)
-exZ=1.35
-exPath=[radial(135,7.31,-2.77),radial(135,8.30,-2.77),(-9.55,5.37,-2.77),(-9.55,5.37,exZ),(-12.90,12.90,exZ),radial(135,27,exZ)]
+exZ = EXHAUST[1]
+exPath=[radial(EXHAUST[0],7.31,-2.77),radial(EXHAUST[0],8.30,-2.77),(-9.55,5.37,-2.77),(-9.55,5.37,exZ),(-12.90,12.90,exZ),radial(EXHAUST[0],27,exZ)]
 duct('Raised exhaust', exPath, 1.101, exmat, 1.37)
-# Mirror the three flights toward the south at the new landing, away from the laydown deck.
-entry=315
-delta=Matrix.Rotation(math.radians(entry-195),4,'Z')
-mirror=Matrix.Rotation(math.radians(2*entry),4,'Z')@Matrix.Diagonal((1,-1,1,1))
-cat='equipment.reactor_catwalk.'
-railmat=vessel_part(cat+'outer_rail_0_').active_material
-toemat=vessel_part(cat+'outer_toeplate_').active_material
-for ob in list(react.objects):
-    if ob.name.startswith(('equipment.catwalk_stair.',cat+'stair_entry_jamb_')):
-        ob.matrix_world=mirror@delta@ob.matrix_world
-        react.objects.unlink(ob)
-        stair.objects.link(ob)
-    elif ob.name.startswith((cat+'outer_rail_',cat+'outer_toeplate_')):
-        react.objects.unlink(ob)
-    elif ob.name.startswith(cat+'outer_post_'+str(entry//15)+'.'):
-        ob.matrix_world=delta.inverted()@ob.matrix_world
-        ob.name=cat+'outer_post_13'
-half=math.degrees(math.asin(.65/7.35))
-for start,end in [(15+half,entry-half),(entry+half,375-half)]:
-    angles = np.linspace(start,end,math.ceil(end-start)+1)
-    for z in [-.05,.50]:
-        sweep(react,cat+'outer_rail',[Vector(radial(a,7.35,z)) for a in angles],.025,railmat,12)
-    verts=[radial(a,r,z) for a in angles for r,z in [(7.345,-.6),(7.355,-.6),(7.355,-.5),(7.345,-.5)]]
-    faces=[(4*i+j,4*i+4+j,4*i+4+(j+1)%4,4*i+(j+1)%4) for i in range(len(angles)-1) for j in range(4)]
-    geom(react,cat+'outer_toeplate',verts,faces+[(0,1,2,3),tuple(range(len(verts)-1,len(verts)-5,-1))],toemat)
-# Sleeve both the exterior wall and the low cut at the duct crossings.
-for angle,z,r in [(255,-7.60,1.08),(135,exZ,1.19)]:
-    pts=[Vector(radial(angle,v,z)) for v in (19,22)]
-    tool=sweep(air,'Wall opening tool',pts,r,steel,64)
-    for o in [*cut.objects, *rxshell.objects]:
-        if (o.name.startswith(('Concrete section','Cut edge','Lower drum','Drum joint')) and o.type=='MESH'):
-            lo,hi=bounds(o)
-            if np.any(lo>np.array(pts).max(0)+r) or np.any(hi<np.array(pts).min(0)-r):continue
-            mod=o.modifiers.new('Air opening','BOOLEAN');mod.operation='DIFFERENCE';mod.object=tool
-            mod.solver='EXACT'
-    tool.hide_render=True;tool.hide_viewport=True;tool.display_type='WIRE'
 # Preserve the established labels of the exhaust bands.
 a,b=map(Vector,exPath[3:5])
 direction=(b-a).normalized()
 for distance in (1.92,5.86):
     band(air,a+direction*distance,direction,1.135)
 for distance in (21.24,24.35):
-    band(air,radial(135,distance,exZ),radial(135,1,0),1.135)
+    band(air,radial(EXHAUST[0],distance,exZ),radial(EXHAUST[0],1,0),1.135)
 
 for i, ob in enumerate(list(air.objects)[-4:], 34):
     ob.data.name = ob.name = f'Jacket band.{i:03}'
@@ -238,26 +195,6 @@ def mark(c,n,a,b,r,t=.5):
 
 mark(air,'Outside to well',point(19.7),point(17.65),1)
 mark(air,'Well to stack',exPath[3],exPath[4],1.101,.62)
-
-# D-096 gallery portal. Split the trim at the opening and retain its
-# existing mesh origins for the installed views.
-grade = floor
-rise = 4.75
-drum = rxshell
-for o in list(drum.objects):
-    if o.name.startswith(('Upper drum','Lower drum')):
-        for v in o.data.vertices:
-            if abs(v.co.z-(grade+17.4))<1e-4:
-                v.co.z+=rise
-        o.data.update()
-    elif o.name.startswith('Drum joint') and abs(o.data.vertices[0].co.z-(grade+17.5))<1e-4:
-        # Reuse the two split profiles at 12 m for the 17.5 m trim.
-        for joint in list(drum.objects):
-            if joint.name.startswith('Drum joint') and abs(joint.data.vertices[0].co.z-(grade+12))<1e-4:
-                obj=bpy.data.objects.new('Portal trim',joint.data)
-                obj.location.z=5.5
-                drum.objects.link(obj)
-        bpy.data.objects.remove(o,do_unlink=True)
 
 # Use the six current insulated covers, including their parented lifting gear.
 vessel = react

@@ -7,14 +7,13 @@ import argparse, copy, hashlib, json, math, sys
 from pathlib import Path
 from types import SimpleNamespace
 import bpy
-import bmesh
 from mathutils import Vector, Matrix
 from mathutils.bvhtree import BVHTree
 ROOT=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(ROOT/p) for p in ('src','models','scripts')]
 import wistr_installation as base
 import wistr_tank_bay_draft as cfg
-from textual_graphics.static_scene import SceneBuilder
+from textual_graphics.static_scene import SiteBuilder
 from textual_graphics.blender_detail import build_input
 from textual_graphics.installation_utilities import build_coolant_tank,build_transfer,service_line,cut,polar
 from textual_graphics.installation_maintenance import build_maintenance,check_maintenance,item_bounds
@@ -28,28 +27,6 @@ def remove_prefix(prefix):
         for m in list(o.modifiers):
             if m.type=='BOOLEAN' and m.object in removed:o.modifiers.remove(m)
     for o in list(removed):bpy.data.objects.remove(o,do_unlink=True)
-
-
-class SiteBuilder(SceneBuilder):
-    """Build cylinders without running an operator on the entire loaded site."""
-
-    def cylinder(self, name, parent, radius, depth, position, mat, vertices=64, bevel=.02):
-        # Match primitive_cylinder_add's topology, UVs and default mesh naming.
-        # The layout builders update the view layer before reading world geometry.
-        mesh = bpy.data.meshes.new("Cylinder")
-        bm = bmesh.new()
-        try:
-            bm.loops.layers.uv.new("UVMap")
-            bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=vertices,
-                                  radius1=radius, radius2=radius, depth=depth, calc_uvs=True)
-            for face in bm.faces:
-                face.select_set(True)
-            bm.to_mesh(mesh)
-        finally:
-            bm.free()
-        mesh.update()
-        obj = bpy.data.objects.new("Cylinder", mesh)
-        return self.finish(obj, name, parent, mat, position, bevel)
 
 
 def builder():

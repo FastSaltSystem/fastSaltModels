@@ -38,7 +38,7 @@ def expanded_panel(b,root,name,ri,ro,a0,a1,z,openings=()):
     return b.mesh(name,root,verts,faces,'catwalk_mesh')
 
 
-def build_catwalk(b,layout):
+def build_walk_frame(b,layout,openings):
     p=layout.CATWALK;z=p['deck_z'];ri=p['inner_radius'];ro=p['outer_radius']
     b.material('catwalk_mesh','#8F9EA6',metallic=.65,roughness=.45)
     b.material('catwalk_frame','#536774',metallic=.5,roughness=.4)
@@ -46,9 +46,6 @@ def build_catwalk(b,layout):
     root=b.assembly('equipment.reactor_catwalk','Reactor catwalk',(0,0,z))
     root['scope']='Provisional expanded-metal walkway and shared equipment frame; structural sizing and access design pending'
     root['deck_z']=z;root['inner_radius']=ri;root['outer_radius']=ro
-    cfg=layout.ABSORBER_RESERVOIRS
-    openings=[(xy(p['module_radius'],layout.REACTOR['rotation_degrees']+i*60+sign*offset,0),radius)
-        for i in range(6) for sign in (-1,1) for offset,radius in [(cfg['module_angle_offset'],.18),(cfg['tank_angle_offset'],.21)]]
     for i in range(24):
         a=7.5+i*15
         expanded_panel(b,root,f'expanded_panel_{i+1}',ri+.015,ro-.015,a+.1,a+14.9,0,openings)
@@ -69,6 +66,27 @@ def build_catwalk(b,layout):
             b.tube(f'{ring}_rail_{h}',root,[xy(r,a,h) for a in range(361)],.025,'catwalk_rail')
         b.annulus(f'{ring}_toeplate',root,r-.005,r+.005,0,.10,'catwalk_frame',steps=192)
         for i in range(24):b.beam(f'{ring}_post_{i}',root,xy(r,i*15,0),xy(r,i*15,1.10),.025,'catwalk_rail')
+    return root
+
+
+def add_seat(b,root,p,label,index,angle,width,depth,hole):
+    ri,ro=p['inner_radius'],p['outer_radius']
+    seat=perforated_prism(b,f'{label}_seat_{index}',root,
+        [(-width/2,-depth/2),(width/2,-depth/2),(width/2,depth/2),(-width/2,depth/2)],
+        [(0,0,hole)],-.06,0,'catwalk_frame',segments=32)
+    seat.location=xy(p['module_radius'],angle,0);seat.rotation_euler.z=math.radians(angle)
+    for side in (-1,1):
+        bearer=b.box(f'{label}_bearer_{index}_{side}',root,(ro-(ri+ro)/2+.10,.06,.20),
+            Vector(xy((ro+(ri+ro)/2)/2,angle,-.13))+Vector(xy(side*.43,angle+90,0)),'catwalk_frame')
+        bearer.rotation_euler.z=math.radians(angle)
+
+
+def build_catwalk(b,layout):
+    p=layout.CATWALK;z=p['deck_z']
+    cfg=layout.ABSORBER_RESERVOIRS
+    openings=[(xy(p['module_radius'],layout.REACTOR['rotation_degrees']+i*60+sign*offset,0),radius)
+        for i in range(6) for sign in (-1,1) for offset,radius in [(cfg['module_angle_offset'],.18),(cfg['tank_angle_offset'],.21)]]
+    root=build_walk_frame(b,layout,openings)
     modules=[];stations=[];cfg=layout.ABSORBER_RESERVOIRS
     b.material('absorber_jacket','#BBC4C8',metallic=.6,roughness=.35)
     b.material('absorber_insulation','#D4CBB3',roughness=.85)
@@ -108,14 +126,7 @@ def build_catwalk(b,layout):
                     b.box(f'support_{xx}_{yy}',t,(.055,.055,bottom-ins),(xx,yy,(bottom-ins)/2),'catwalk_frame')
             # Shared structural seats, with central service openings through deck mesh.
             for label,angle,width,depth,hole in [('module',ma,.97,1.02,.18),('reservoir',ta,1.12,1.12,.21)]:
-                seat=perforated_prism(b,f'{label}_seat_{index}',root,
-                    [(-width/2,-depth/2),(width/2,-depth/2),(width/2,depth/2),(-width/2,depth/2)],
-                    [(0,0,hole)],-.06,0,'catwalk_frame',segments=32)
-                seat.location=xy(p['module_radius'],angle,0);seat.rotation_euler.z=math.radians(angle)
-                for side in (-1,1):
-                    bearer=b.box(f'{label}_bearer_{index}_{side}',root,(ro-(ri+ro)/2+.10,.06,.20),
-                        Vector(xy((ro+(ri+ro)/2)/2,angle,-.13))+Vector(xy(side*.43,angle+90,0)),'catwalk_frame')
-                    bearer.rotation_euler.z=math.radians(angle)
+                add_seat(b,root,p,label,index,angle,width,depth,hole)
             modules.append(m.name)
             stations.append(dict(index=index,absorber=i,pair=pair,module=m.name,tank=t.name,module_angle=ma,tank_angle=ta))
     return dict(parameters=p,absorber_module_parameters=layout.ABSORBER_MODULES,reservoir_parameters=cfg,module_objects=modules,stations=stations,routes=[],

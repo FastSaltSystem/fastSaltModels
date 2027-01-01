@@ -58,7 +58,8 @@ def check_sources(names, root):
         ({"circulation", "pumps", "install-gallery"}, {"coolant_pump_fit.py", "plant_geometry.py"}),
         ({"circulation", "install-gallery"}, {"coolant_interface.py", "coolant_routes.py"}),
         ({"install-gallery", "banks", "reactor-site"}, {"storage_installation.py"}),
-        ({"reactor-site"}, {"plant_geometry.py"}),
+        ({"reactor-site", "reactor-building"}, {"plant_geometry.py", "building_interface.py"}),
+        ({"reactor-building", "clearances"}, {"support_geometry.py"}),
         ({"plant", "gallery-d096"}, {"sg_bank_geometry.py", "sg_gallery_checks.py"}),
         ({"gallery-d096"}, {"sg_gallery_frame.py", "sg_gallery_air.py", "sg_gallery_services.py",
                             "sg_gallery_views.py", "sg_row.py", "sg_components.py", "sg_dimensions.py"}),
@@ -71,6 +72,15 @@ def check_sources(names, root):
     ):
         if stages.intersection(names):
             scripts.update(helpers)
+    if {"installation", "reactor-building", "services"}.intersection(names):
+        files.extend(root / "models" / f for f in (
+            "reactor_building_layout.py", "wistr_air_insulation.py", "wistr_attached_services_draft.py",
+            "wistr_tank_bay_draft.py", "wistr_site.py"))
+        files.extend(root / "src/textual_graphics" / f for f in (
+            "static_scene.py", "building_hardware.py", "building_annex.py", "installation_access.py",
+            "blender_adapter.py", "blender_detail.py", "air_insulation.py", "perforated.py",
+            "installation_clearance.py", "installation_piping.py",
+            "installation_catwalk.py", "installation_maintenance.py", "installation_stairs.py"))
     if "sg_components.py" in scripts:
         scripts.add("plant_geometry.py")
     for filename in sorted(scripts):
@@ -114,7 +124,7 @@ def check_sources(names, root):
 
 
 def products(name, detail):
-    if name in {"bank", "gallery-d096", "coolant-storage", "turbine-d096", "circulation", "reactor-site"} and detail == "compact":
+    if name in {"bank", "gallery-d096", "coolant-storage", "turbine-d096", "circulation", "reactor-site", "reactor-building"} and detail == "compact":
         yield ROOT / "outputs" / STEPS[name].products[0].replace("-full.blend", ".blend")
     for f in STEPS[name].products:
         if name == "plant" and detail == "full" and f.endswith(".blend"):
@@ -124,7 +134,7 @@ def products(name, detail):
 
 def arguments(name, detail):
     args = list(STEPS[name].args)
-    if name in {"plant", "bank", "gallery-d096", "coolant-storage", "turbine-d096", "circulation", "reactor-site"}:
+    if name in {"plant", "bank", "gallery-d096", "coolant-storage", "turbine-d096", "circulation", "reactor-site", "reactor-building"}:
         args.extend(["--detail", detail])
     return args
 

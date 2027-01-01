@@ -36,7 +36,8 @@ def build_model(layout,integration,repo=None):
     model.metadata.update(status='Intermediate site geometry, one footprint per modular pair',authoring='models/coolant_assembly.py',scope='Three main circulation legs, pump envelopes and generator geometry. Storage/transfer and other systems remain in existing builders.')
     if repo:
         root=Path(repo)
-        paths=[root/'models/wistr_installation.py',root/'models/coolant_assembly.py',root/'src/textual_graphics/assembly_model.py',root/layout.REACTOR['baseline']/'reactor-study-report.json']
+        paths=[root/'models/wistr_installation.py',root/'models/reactor_building_layout.py',
+               root/'models/coolant_assembly.py',root/'src/textual_graphics/assembly_model.py',root/layout.REACTOR['baseline']/'reactor-study-report.json']
         model.metadata['sources']={str(p.relative_to(root)):{'sha256':hashlib.sha256(p.read_bytes()).hexdigest()} for p in paths if p.exists()}
     model.component('coolant')
     model.component('reactor','interface',parent='coolant',pid_tag=legs[0]['reactor'],core_height_m=shared_coolant.value(engineering,'core_height'),mass_flow_kg_s=shared_coolant.value(engineering,'total_mass_flow'))
