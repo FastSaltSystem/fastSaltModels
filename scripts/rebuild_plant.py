@@ -63,6 +63,7 @@ def check_sources(names, root):
         ({"gas-services", "pumps", "circulation", "install-gallery"}, {"pump_row.py"}),
         ({"reactor-site", "coolant-layout", "gas-services"}, {"coolant_symbols.py"}),
         ({"install-gallery", "banks", "reactor-site", "pumps"}, {"storage_installation.py"}),
+        ({"reactor-site", "site-buildings"}, {"plant_geometry.py", "site_buildings_interface.py"}),
         ({"reactor-site", "reactor-building"}, {"plant_geometry.py", "building_interface.py"}),
         ({"vessel-well", "reactor-site"}, {"plant_geometry.py", "vessel_interface.py", "well_geometry.py", "contoured_baffle.py"}),
         ({"vessel-cooling", "fins"}, {"fin_geometry.py"}),
@@ -98,15 +99,19 @@ def check_sources(names, root):
     ):
         if stages.intersection(names):
             scripts.update(helpers)
-    if {"installation", "reactor-building", "services"}.intersection(names):
-        files.extend(root / "models" / f for f in (
-            "reactor_building_layout.py", "wistr_air_insulation.py", "wistr_attached_services_draft.py",
-            "wistr_tank_bay_draft.py", "wistr_site.py"))
+    if {"installation", "services", "reactor-building", "site-buildings"}.intersection(names):
+        files.extend(root / "models" / f for f in ("reactor_building_layout.py", "wistr_air_insulation.py"))
         files.extend(root / "src/textual_graphics" / f for f in (
-            "static_scene.py", "building_hardware.py", "building_annex.py", "installation_access.py",
-            "blender_adapter.py", "blender_detail.py", "air_insulation.py", "perforated.py",
-            "installation_clearance.py", "installation_piping.py",
-            "installation_catwalk.py", "installation_maintenance.py", "installation_stairs.py"))
+            "static_scene.py", "building_hardware.py", "blender_adapter.py", "blender_detail.py", "air_insulation.py",
+            "installation_piping.py"))
+    if {"installation", "services", "site-buildings"}.intersection(names):
+        files.extend(root / "models" / f for f in ("wistr_attached_services_draft.py", "wistr_site.py"))
+        files.append(root / "src/textual_graphics/building_annex.py")
+    if {"installation", "reactor-building", "services"}.intersection(names):
+        files.append(root / "models/wistr_tank_bay_draft.py")
+        files.extend(root / "src/textual_graphics" / f for f in (
+            "installation_access.py", "perforated.py",
+            "installation_clearance.py", "installation_catwalk.py", "installation_maintenance.py", "installation_stairs.py"))
     if "gas-services" in names:
         files.extend(root / "models" / f for f in (
             "wistr_attached_services_draft.py", "wistr_coolant_pid_draft.py", "wistr_air_insulation.py"))
@@ -203,7 +208,7 @@ def check_sources(names, root):
 
 
 VIEWING_MODELS = {"gas-services", "bank", "gallery-d096", "coolant-storage", "turbine-d096", "circulation",
-                  "reactor-site", "reactor-building", "vessel-well", "vessel-cooling", "insulated-covers", "absorber-system", "fuel-maintenance", "sector-caps", "reactor-core"}
+                  "reactor-site", "reactor-building", "site-buildings", "vessel-well", "vessel-cooling", "insulated-covers", "absorber-system", "fuel-maintenance", "sector-caps", "reactor-core"}
 
 
 def products(name, detail):

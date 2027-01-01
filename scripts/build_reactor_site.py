@@ -19,6 +19,7 @@ import core_interface as core
 from storage_installation import SITE, append_groups
 from vessel_interface import GROUPS as VESSEL, crossings, check_crossings
 from building_interface import STRUCTURE
+import site_buildings_interface as buildings
 from site_services import build_services
 import cooling_interface as cooling
 from plant_geometry import group, fitted_view
@@ -93,14 +94,24 @@ D.batch_remove(ids=vessel_groups)
 D.orphans_purge(do_recursive=True)
 finishes = {m.name: m for m in D.materials}
 structure = append_groups(inputs/'reactor-building/WISTR-reactor-building-full.blend', STRUCTURE)
-for source, target in zip(structure, groups, strict=True):
+for source, target in zip(structure, (react, cut, air, stair, rxshell), strict=True):
     for ob in source.objects:
         target.objects.link(ob)
-        if source in (structure[0], structure[4]) and ob.active_material:
+        if target in (react, stair) and ob.active_material:
             base = ob.active_material.name.split('.')[0]
             if base in finishes:
                 ob.active_material = finishes[base]
-D.batch_remove(ids=structure)
+# The air stack base and the reactor shell shared one material in D-096.
+# Reuse that datablock so later imports keep their original finish names.
+shell_concrete = D.materials['concrete']
+north = append_groups(inputs/buildings.INPUT, buildings.GROUPS)
+for source in north:
+    for ob in source.objects:
+        assert buildings.category(ob.name) == source.name, ob.name
+        if ob.name == 'building.stack_1.base.001':
+            ob.active_material = shell_concrete
+        anc.objects.link(ob)
+D.batch_remove(ids=structure + north)
 D.orphans_purge(do_recursive=True)
 # Keep individual materials where the two stack assemblies share a colour.
 named = {}

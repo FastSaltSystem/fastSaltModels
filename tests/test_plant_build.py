@@ -250,10 +250,27 @@ class PlantBuildTests(unittest.TestCase):
         with self.assertRaises(AssertionError):
             circuits(spec)
 
+    def test_independent_site_buildings(self):
+        import site_buildings_interface as buildings
+        names = build.plan("site-buildings")
+        self.assertEqual(names, ["site-buildings"])
+        self.assertFalse(build.external_inputs(names))
+        build.check_sources(names, ROOT)
+        self.assertEqual([p.name for p in build.products("site-buildings", "compact")],
+                         ["WISTR-site-buildings.blend", "WISTR-site-buildings-full.blend", "checks.json"])
+        self.assertEqual(build.arguments("site-buildings", "full"), ["--build-only", "--detail", "full"])
+        self.assertIn(buildings.INPUT, build.external_inputs(["reactor-site"]))
+        self.assertEqual(build.plan("plant", "site-buildings"),
+                         ["site-buildings", "reactor-site", "install-gallery", "pumps", "insulation", "plant"])
+        self.assertEqual(buildings.category("site.combined_process.roof.001"), buildings.ROOF)
+        self.assertEqual(buildings.category("site.combined_process.partition.001"), buildings.ROOMS)
+        with self.assertRaises(ValueError):
+            buildings.category("site.control_annex.floor")
+
     def test_independent_reactor_site(self):
         names = build.plan("reactor-site")
         self.assertEqual(build.external_inputs(names), [])
-        self.assertEqual(names, ["reactor-building", "vessel-well", "vessel-cooling", "insulated-covers",
+        self.assertEqual(names, ["reactor-building", "site-buildings", "vessel-well", "vessel-cooling", "insulated-covers",
                                  "absorber-system", "fuel-maintenance", "sector-caps", "reactor-core", "reactor-site"])
         self.assertNotIn("fins", build.plan("plant"))
         self.assertIn("fins", build.plan("covers"))

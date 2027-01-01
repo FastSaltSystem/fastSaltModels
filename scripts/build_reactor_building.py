@@ -16,12 +16,9 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT/'scripts'), str(ROOT/'src'), str(ROOT/'models')]
 from textual_graphics.blender_detail import add_detail_argument, save_model
 import reactor_building_layout as layout
-from wistr_attached_services_draft import COMBINED, RELEASE_STACK_XY
-from wistr_site import PROCESS_ANNEX
 from wistr_tank_bay_draft import LAYDOWN
 from textual_graphics.static_scene import SiteBuilder
-from textual_graphics.building_hardware import palette, stacks, crane
-from textual_graphics.building_annex import building
+from textual_graphics.building_hardware import palette, crane
 from textual_graphics.installation_access import equipment_access
 from textual_graphics.installation_catwalk import build_walk_frame, add_seat, xy
 from textual_graphics.installation_stairs import build_stairs
@@ -146,59 +143,12 @@ def access_frame(b):
     return result
 
 
-def north(b):
-    stacks(b,layout)
-    b.material('process_gas','#946FA8',metallic=.2,roughness=.4)
-    p = PROCESS_ANNEX
-    r = p['release_stack_diameter']/2
-    stack = b.assembly('site.offgas_release_stack','Off-gas release',(*RELEASE_STACK_XY,floor))
-    b.box('footing',stack,(2,2,.35),(0,0,.175),'concrete')
-    b.annulus('barrel',stack,r-.025,r,0,p['release_stack_height'],'process_gas')
-    b.ring('open_rim',stack,r,p['release_stack_height'],.035,'rail')
-    b.material('attached_annex','#BBC4BA',roughness=.72)
-    p = COMBINED
-    room,_ = building(b,'site.combined_process',p,(0,0,p['shared_radius']),'attached_annex',
-                      [(-4,-1,3.5),(7,11,4.2)])
-    x = p['divider_x']
-    start = math.sqrt(p['shared_radius']**2-x*x)
-    b.box('partition',room,(p['divider_thickness'],p['north_y']-start,p['height']),
-          (x,(p['north_y']+start)/2,floor+p['height']/2),'attached_annex')
-    left,right = p['x_bounds']
-    b.box('combined_receiving_apron',room,(right-left,4,.10),
-          ((left+right)/2,p['north_y']+2,floor-.05),'floor')
-    bpy.context.view_layer.update()
-    for category in ('Stacks','Off-gas release','Attached service buildings'):
-        for o in b.collection(category).objects:
-            if o.type=='EMPTY':
-                continue
-            obj = o.copy()
-            obj.parent = None
-            obj.matrix_world = o.matrix_world
-            anc.objects.link(obj)
-            if o.name in ('building.stack_1.tube','building.stack_1.mouth'):
-                obj.data.name = 'Cylinder.063' if o.name.endswith('tube') else 'Cylinder.064'
-            # Retain inactive modifier labels from the old site, including null targets.
-            labels = {'barrel':['stack_release_nozzle'], 'west':['release_outlet'],
-                      'floor':['Use existing reactor sub-floor inside its footprint']}
-            label = o.name.split('.')[-1]
-            cuts = labels.get(label,[])
-            if label.startswith('north_'):
-                cuts = ['nitrogen_room_1','nitrogen_room_2']
-                if label=='north_10':
-                    cuts.append('return_gas')
-            for name in cuts:
-                mod = obj.modifiers.new(name,'BOOLEAN')
-                mod.operation = 'DIFFERENCE'
-                mod.solver = 'EXACT'
-
-
 sc = win.scene
-react, cut, anc, air, stair, rxshell = groups = [group(name) for name in STRUCTURE]
+react, cut, air, stair, rxshell = groups = [group(name) for name in STRUCTURE]
 for c in groups:
     sc.collection.children.link(c)
 builder = SiteBuilder()
 palette(builder)
-north(builder)
 parts = access_frame(builder)
 crane(builder,layout)
 review = builder.collection('Crane')
@@ -298,14 +248,14 @@ for o in list(drum.objects):
 
 counts = {g.name: len(g.objects) for g in groups}
 report = dict(collections=counts,objects=sum(counts.values()),crane_review_only=len(review.objects),
-              scope="D-096 structure, access and services. Earlier crane excluded from installation.")
+              scope="D-096 structure and access. Earlier crane excluded from installation.")
 print('STRUCTURE',report,flush=True)
 (out/'checks.json').write_text(json.dumps(report,indent=2)+'\n')
 shots = []
-inside = [react,cut,stair,anc,air]
+inside = [react,cut,stair,air]
 fitted_view(shots, '01 | Building structure','structure',inside,(-.8,-1,1.1),1600)
 fitted_view(shots, '02 | Plan','plan',inside,(0,0,1),1920)
-fitted_view(shots, '03 | Exterior','exterior',[rxshell,react,stair,anc,air],(-.40,-1,.53),1570)
+fitted_view(shots, '03 | Exterior','exterior',[rxshell,react,stair,air],(-.40,-1,.53),1570)
 fitted_view(shots, '04 | Catwalk and access','access',[react,stair],(.83,-1,.91),1550)
 cam = shots[-1][0].camera
 cam.location = Vector((3,0,-4)) + Vector((.83,-1,.91)).normalized()*145

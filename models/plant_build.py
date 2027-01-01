@@ -1,5 +1,5 @@
 """Build dependencies for the D-096 plant. Paths are relative to outputs/.
-Each step owns its products. The core, gas services, the vessel cooling system, sector caps, fuel maintenance system, absorber system, covers, vessel and well, building, reactor site, circulation, turbine, storage, module, bank, gallery and plant targets each have a viewing model.
+Each step owns its products. The core, gas services, the vessel cooling system, sector caps, fuel maintenance system, absorber system, covers, vessel and well, building, site buildings, reactor site, circulation, turbine, storage, module, bank, gallery and plant targets each have a viewing model.
 """
 from dataclasses import dataclass
 
@@ -93,6 +93,8 @@ step("bundles", "build_sg_repeat", "sg-repeat/sg-repeat.blend", "top-headers", "
 group = "Reactor building and site"
 step("reactor-building", "build_reactor_building", "reactor-building/WISTR-reactor-building-full.blend",
      args="--build-only", reports="checks.json")
+step("site-buildings", "build_site_buildings", "site-buildings/WISTR-site-buildings-full.blend",
+     args="--build-only", reports="checks.json")
 step("vessel-well", "build_vessel_well", "vessel-well/WISTR-vessel-well-full.blend",
      args="--build-only", reports="checks.json")
 step("vessel-cooling", "build_vessel_cooling", "vessel-cooling/WISTR-vessel-cooling-full.blend",
@@ -106,7 +108,7 @@ step("reactor-core", "build_reactor_core", "reactor-core/WISTR-reactor-core-full
 step("sector-caps", "build_sector_caps", "sector-caps/WISTR-sector-caps-full.blend",
      args="--build-only", reports="checks.json")
 step("reactor-site", "build_reactor_site", "reactor-site/WISTR-reactor-site-full.blend",
-     "reactor-building vessel-well vessel-cooling insulated-covers absorber-system fuel-maintenance sector-caps reactor-core", "--build-only", "checks.json")
+     "reactor-building site-buildings vessel-well vessel-cooling insulated-covers absorber-system fuel-maintenance sector-caps reactor-core", "--build-only", "checks.json")
 
 group = "Earlier gallery and connections"
 step("gallery", "build_sg_gallery", "sg-gallery/WISTR-gallery.blend", "clearances site", reports="fit.json")

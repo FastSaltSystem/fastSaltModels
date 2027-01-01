@@ -14,11 +14,12 @@ The `reactor-site` target assembles the building without a steam generator study
 
 ## Assembly boundary
 
-The [site builder](../scripts/build_reactor_site.py) combines eight Full models.
+The [site builder](../scripts/build_reactor_site.py) combines nine Full models.
 
 | Assembly | What it supplies |
 | --- | --- |
-| [Building](reactor-building.md) | Floor, shell, access, catwalk, stair, north service rooms, stacks and wall openings |
+| [Building](reactor-building.md) | Floor, shell, access, catwalk, stair and wall openings |
+| [Site and service buildings](site-buildings.md) | Shared service rooms, roof, receiving apron and both stacks |
 | [Vessel and well](vessel-well.md) | Five collections of fixed structure |
 | [Vessel cooling](vessel-cooling.md) | Both fin banks, baffles, divider, closure, rim collector, fittings and air ducts |
 | [Insulation](insulation-fit.md#standalone-covers) | Six removable covers and fixed exhaust jacket |
@@ -44,14 +45,14 @@ python3 scripts/rebuild_plant.py reactor-site --check
 python3 scripts/rebuild_plant.py reactor-site --run
 ```
 
-A clean site build takes nine stages, including assembly. The build works with an empty `outputs/` directory. With current inputs, use the first command below for just the site or the second to include the four affected plant stages.
+A clean site build takes ten stages, including assembly. The build works with an empty `outputs/` directory. With current inputs, use the first command below for just the site or the second to include the four affected plant stages.
 
 ```sh
 python3 scripts/rebuild_plant.py reactor-site --from reactor-site --run
 python3 scripts/rebuild_plant.py plant --from reactor-site --run
 ```
 
-The runner skips still images. To generate all five PNGs as well, run the builder directly with the eight component models present.
+The runner skips still images. To generate all five PNGs as well, run the builder directly with the nine component models present.
 
 ```sh
 blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P scripts/build_reactor_site.py
@@ -72,6 +73,8 @@ The [comparison](../scripts/check_reactor_site.py) checks all six collections, o
 For an older saved plant, `--report-mesh-names` lists any automatically assigned mesh names separately while retaining the object and geometry checks. In the earlier working file only two stack mesh names differed. The clean-build comparison passed with strict naming.
 
 For the original D-096 reference without the in-vessel equipment, append `--maintenance-reference /path/to/reference/WISTR-reservoir-maintenance.blend`. This checks the 174 added objects against the detailed study. All 3,370 site objects matched the combined references, including the 3,196 original objects. Both plant detail levels retained the original geometry outside the restored equipment. The pump, insulation, gallery and frame reports were byte-identical.
+
+The ten-stage site separates the 28 north service objects from the 529 reactor building objects. Both models build directly from local Python. All 3,370 site objects matched the Full D-096 installation. The checker confirmed the two additional openings in the drum and two in the service building after pump installation.
 
 The earlier eight-stage build supplied the tubing supports from the caps model. The nine-stage build obtains them from the independent core. All 3,370 objects in the six collections matched the existing Full D-096 plant, including the internal absorber tanks. The comparison confirmed the four pump service openings added during installation.
 
