@@ -12,7 +12,7 @@ import rebuild_plant as build
 class PlantBuildTests(unittest.TestCase):
     def test_current_and_historical_build_paths(self):
         names = build.plan("plant")
-        historical = {"gallery", "routes", "air", "fans", "branches", "counterflow",
+        historical = {"covers", "clearances", "gallery", "routes", "air", "fans", "branches", "counterflow",
                       "casing", "inlet", "exhaust", "base", "seats", "panels",
                       "ten", "tees", "upper-tees", "banks", "plenum", "bracing", "cross-bracing", "frame"}
         self.assertEqual(set(build.STEPS) - set(names), historical)
@@ -112,10 +112,22 @@ class PlantBuildTests(unittest.TestCase):
         self.assertEqual(build.plan("plant", "vessel-well"),
                          ["vessel-well", "reactor-site", "install-gallery", "pumps", "insulation", "plant"])
 
+    def test_independent_insulated_covers(self):
+        names = build.plan("insulated-covers")
+        self.assertEqual(names, ["insulated-covers"])
+        self.assertEqual(build.external_inputs(names), [])
+        self.assertEqual([p.name for p in build.products("insulated-covers", "compact")],
+                         ["WISTR-removable-covers.blend", "WISTR-removable-covers-full.blend", "fit.json"])
+        self.assertEqual(build.arguments("insulated-covers", "full"),
+                         ["--insulated", "--build-only", "--detail", "full"])
+        self.assertIn("insulated-covers/WISTR-removable-covers-full.blend", build.external_inputs(["reactor-site"]))
+        self.assertEqual(build.plan("plant", "insulated-covers"),
+                         ["insulated-covers", "reactor-site", "install-gallery", "pumps", "insulation", "plant"])
+
     def test_independent_reactor_site(self):
         names = build.plan("reactor-site")
         self.assertEqual(build.external_inputs(names), [])
-        self.assertTrue({"site", "clearances", "insulated-covers"}.issubset(names))
+        self.assertTrue({"site", "fins", "insulated-covers"}.issubset(names))
         self.assertFalse(set(names) & {"gallery", "routes", "air", "fans", "branches", "counterflow",
                                        "gallery-d096", "circulation", "turbine-d096", "bank", "module"})
         self.assertEqual(build.plan("plant", "reactor-site"),

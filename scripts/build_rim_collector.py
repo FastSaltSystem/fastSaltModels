@@ -126,30 +126,8 @@ steel=objects['reactor.baffle.vertical_sheet']
 collect=bpy.data.collections.new('Spider | Rim hot air collector')
 building.collection.children.link(collect)
 
-def mat(name,c):
-    m=bpy.data.materials.new(name)
-    m.diffuse_color=(*c,1)
-    if bpy.app.version<(5,0,0):m.use_nodes=True
-    p=m.node_tree.nodes.get('Principled BSDF')
-    p.inputs[0].default_value=(*c,1)
-    p.inputs['Metallic'].default_value=.22
-    p.inputs['Roughness'].default_value=.38
-    return m
+from cover_envelopes import make, mat, envelopes, hook_bounds
 copper=mat('Collector jacket',(.87,.255,.046))
-def make(name,verts,faces,material):
-    d=bpy.data.meshes.new(name)
-    d.from_pydata(verts,[],faces)
-    bm=bmesh.new()
-    bm.from_mesh(d)
-    bmesh.ops.recalc_face_normals(bm,faces=list(bm.faces))
-    bm.to_mesh(d)
-    bm.free()
-    d.update()
-    d.materials.append(material)
-    ob=bpy.data.objects.new(name,d)
-    collect.objects.link(ob)
-    return ob
-
 lid=objects['reactor.air_annulus_lid.closure']
 spider=objects['reactor.spider.outer_ring']
 sleeve=[objects['reactor.hot_air_manifold.sealed_sleeve']]+[
@@ -174,7 +152,7 @@ def shell(name,rows):
             a,b=i*n,((i+1)%m)*n
             k=(j+1)%n
             faces.append((a+j,a+k,b+k,b+j))
-    return make(name,[v for row in rows for v in row],faces,copper)
+    return make(collect,name,[v for row in rows for v in row],faces,copper)
 
 # Inverted U section open between the edge of the spider and the baffle.
 # Use a level roof unless reproducing the first, stepped collector.
@@ -220,53 +198,8 @@ covers=[]
 fittings=[[] for _ in range(6)]
 tan=mat('Insulation section',(.82,.625,.32))
 skin=mat('Stainless cover',(.52,.62,.685))
-def sector(name,a,b,profile,material):
-    n=math.ceil((b-a)*3)
-    rows=[]
-    for j in range(n+1):
-        ang=a+(b-a)*j/n
-        f=max(0,min(1,(9-abs(ang-135))/4.2))
-        outer=4.39+.65*f*f*(3-2*f)
-        rows.append([axis(ang)*(r or outer)+Z*z for r,z in profile])
-    m=len(profile)
-    faces=[tuple(range(m)),tuple(range(n*m,(n+1)*m))]
-    for j in range(n):
-        for k in range(m):
-            p=j*m+k
-            q=j*m+(k+1)%m
-            faces.append((p,q,q+m,p+m))
-    return make(name,[v for row in rows for v in row],faces,material)
 if not stepped:
-    for i in range(6):
-        a=45+i*60
-        cover=sector(f'Insulation {i+1} | recessed underside',a+.10,a+59.9,[
-            (.014,-1.750),(3.77,-1.750),(3.77,-1.660),(None,-1.660),
-            (None,-1.036),(.014,-1.036)],tan)
-        # Channels open downwards to clear the bundles and the cap hooks.
-        def pocket(lo,hi,inner,top):
-            tool=sector('Temporary recess',a+lo,a+hi,[(inner,-1.92),(5.2,-1.92),
-                (5.2,top),(inner,top)],tan)
-            bm=bmesh.new()
-            bm.from_mesh(tool.data)
-            bpy.data.objects.remove(tool,do_unlink=True)
-            boolean(building,cover,bm)
-        pocket(4,20.7,1.94,-1.29)
-        pocket(-2,10,3.29,-1.315)
-        pocket(50,62,3.29,-1.315)
-        for j in range(1,5):
-            hook=objects[f'reactor.cap_{i+1}.lifting_hook_{j}']
-            pts=[hook.matrix_world@v.co for v in hook.data.vertices]
-            lo=V([min(v[k] for v in pts) for k in range(3)])-V((.02,.02,.10))
-            hi=V([max(v[k] for v in pts) for k in range(3)])+V((.02,.02,.02))
-            bm=bmesh.new()
-            bmesh.ops.create_cube(bm,size=1,matrix=Matrix.Translation((lo+hi)/2)@
-                Matrix.Diagonal((*(hi-lo),1)))
-            boolean(building,cover,bm)
-        cover.data.materials.append(skin)
-        for p in cover.data.polygons:
-            if p.normal.z>0.99 or abs(p.normal.z)<.01 and p.center.xy.length>4.38:
-                p.material_index=1
-        covers.append(cover)
+    covers = envelopes(building, collect, hook_bounds(objects), tan, skin)
     # Use the upper lifting hardware from the existing installation if available.
     source=build_input(ROOT/'outputs/installation-under-cover-bundles/wistr-installation.blend')
     if source.exists():

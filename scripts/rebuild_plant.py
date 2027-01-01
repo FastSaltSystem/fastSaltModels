@@ -62,6 +62,7 @@ def check_sources(names, root):
         ({"vessel-well", "reactor-site"}, {"plant_geometry.py", "vessel_interface.py", "well_geometry.py", "contoured_baffle.py"}),
         ({"vessel-well", "fins"}, {"fin_geometry.py"}),
         ({"vessel-well", "passages"}, {"well_geometry.py", "well_passages.py", "contoured_baffle.py"}),
+        ({"insulated-covers", "covers", "collector", "reactor-site"}, {"cover_envelopes.py", "contoured_baffle.py"}),
         ({"baffle"}, {"contoured_baffle.py"}),
         ({"reactor-building", "clearances"}, {"support_geometry.py"}),
         ({"plant", "gallery-d096"}, {"sg_bank_geometry.py", "sg_gallery_checks.py"}),
@@ -87,6 +88,14 @@ def check_sources(names, root):
             "installation_catwalk.py", "installation_maintenance.py", "installation_stairs.py"))
     if {"vessel-well", "reactor-site"}.intersection(names):
         files.append(root / "models/vessel-crossings.json")
+    if "insulated-covers" in names:
+        files.extend(root / "models" / f for f in (
+            "wistr_tgrid_cover.py", "wistr_rigid_cover.py", "wistr_insulation_cover.py",
+            "wistr_reactor.py", "wistr_air_insulation.py"))
+        files.extend(root / "src/textual_graphics" / f for f in (
+            "static_scene.py", "reactor_lifting.py", "reactor_insulation_cover.py",
+            "reactor_checks.py", "reactor_handling.py", "blender_adapter.py", "blender_detail.py",
+            "perforated.py"))
     if "vessel-well" in names:
         files.extend(root / "models" / f for f in (
             "wistr_reactor.py", "wistr_air_insulation.py"))
@@ -138,7 +147,7 @@ def check_sources(names, root):
 
 
 VIEWING_MODELS = {"bank", "gallery-d096", "coolant-storage", "turbine-d096", "circulation",
-                  "reactor-site", "reactor-building", "vessel-well"}
+                  "reactor-site", "reactor-building", "vessel-well", "insulated-covers"}
 
 
 def products(name, detail):

@@ -1,5 +1,5 @@
 """Build dependencies for the D-096 plant. Paths are relative to outputs/.
-Each step owns its products. The vessel and well, building, reactor site, circulation, turbine, storage, module, bank, gallery and plant targets each have a viewing model.
+Each step owns its products. The covers, vessel and well, building, reactor site, circulation, turbine, storage, module, bank, gallery and plant targets each have a viewing model.
 """
 from dataclasses import dataclass
 
@@ -81,8 +81,8 @@ step("passages", "build_second_baffle", "wide-turn/WISTR-wide-turn.blend", "comp
 step("fins", "build_vessel_fins", "double-fins/WISTR-double-fins.blend", "passages", "--double")
 step("covers", "build_removable_covers", "removable-covers/WISTR-removable-covers.blend", "fins")
 step("clearances", "build_support_clearances", "support-clearances/WISTR-support-clearances.blend", "covers")
-step("insulated-covers", "build_removable_covers", "insulated-covers/WISTR-removable-covers.blend",
-     "fins", "--insulated", "fit.json")
+step("insulated-covers", "build_removable_covers", "insulated-covers/WISTR-removable-covers-full.blend",
+     args="--insulated --build-only", reports="fit.json")
 
 group = "Steam generator tube bundles"
 step("tube-layout", "build_sg_detail", "sg-detail/sg-detail.blend", args="--build-only", reports="checks.json")
@@ -96,7 +96,7 @@ step("reactor-building", "build_reactor_building", "reactor-building/WISTR-react
 step("vessel-well", "build_vessel_well", "vessel-well/WISTR-vessel-well-full.blend",
      args="--build-only", reports="checks.json")
 step("reactor-site", "build_reactor_site", "reactor-site/WISTR-reactor-site-full.blend",
-     "clearances reactor-building vessel-well insulated-covers", "--build-only", "checks.json")
+     "fins reactor-building vessel-well insulated-covers", "--build-only", "checks.json")
 
 group = "Earlier gallery and connections"
 step("gallery", "build_sg_gallery", "sg-gallery/WISTR-gallery.blend", "clearances site", reports="fit.json")

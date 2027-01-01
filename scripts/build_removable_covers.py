@@ -1,4 +1,5 @@
-"""Install six independent insulation assemblies on the double-fin building model."""
+"""Build the independent D-096 covers or reproduce the earlier installation study."""
+import argparse
 import json
 import math
 import sys
@@ -6,26 +7,61 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import bpy
-import bmesh
 import numpy as np
 from mathutils import Matrix, Vector as V
 from mathutils.bvhtree import BVHTree
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(ROOT/'models'), str(ROOT/'src')]
+sys.path[:0] = [str(ROOT/'scripts'), str(ROOT/'models'), str(ROOT/'src')]
 import wistr_tgrid_cover as grid
 from textual_graphics.static_scene import SceneBuilder
 from textual_graphics.reactor_insulation_cover import materials, pickup, keyed_plate
-from textual_graphics.reactor_lifting import build_two_bar_head, check_common_head
+from textual_graphics.reactor_lifting import build_cap_hooks, build_two_bar_head, check_common_head
 from textual_graphics.reactor_checks import closed_mesh
 
-revised = '--insulated' in sys.argv
+from textual_graphics.blender_detail import add_detail_argument, save_model
+from cover_envelopes import envelopes, hook_bounds, mat
+
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--insulated',action='store_true',help='Build the standalone D-096 assemblies')
+parser.add_argument('--build-only',action='store_true')
+parser.add_argument('--draft',action='store_true')
+add_detail_argument(parser)
+args = parser.parse_args(sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else [])
+revised = args.insulated
 OUT = ROOT/'outputs'/('insulated-covers' if revised else 'removable-covers')
 OUT.mkdir(parents=True, exist_ok=True)
-draft = '--draft' in sys.argv
-bpy.ops.wm.open_mainfile(filepath=str(ROOT/'outputs/double-fins/WISTR-double-fins.blend'), load_ui=False)
+draft = args.draft
+
+
+def clearance_tools(layout):
+    """Use the same sector-cap hooks and placement as the vessel installation."""
+    tools = SceneBuilder()
+    tools.material('links', '#677585')
+    datum = tools.assembly('placement','Tools',(0,0,-8.32),45)
+    for i in range(6):
+        cap = tools.assembly(f'reactor.cap_{i+1}', 'Tools',angle=i*60)
+        cap.parent = datum
+        build_cap_hooks(tools,layout,layout.dimensions(),cap)
+    bpy.context.view_layer.update()
+    bounds = hook_bounds(bpy.context.scene.objects)
+    collection = bpy.data.collections['Tools']
+    bpy.data.batch_remove(ids=[*collection.objects,collection])
+    bpy.data.orphans_purge(do_recursive=True)
+    return bounds
+
+
+if revised:
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    building = bpy.context.scene
+    building.name = '01 | Seated covers'
+    bounds_at_hooks = clearance_tools(grid.reactor)
+    envelopes(building,building.collection,bounds_at_hooks,
+              mat('Insulation section',(.82,.625,.32)),mat('Stainless cover',(.52,.62,.685)))
+else:
+    bpy.ops.wm.open_mainfile(filepath=str(ROOT/'outputs/double-fins/WISTR-double-fins.blend'), load_ui=False)
+    building = bpy.data.scenes['04   Building | gas connections']
 win = bpy.context.window
-building = bpy.data.scenes['04   Building | gas connections']
 win.scene = building
 objs = building.objects
 Z = V((0,0,1))
@@ -277,8 +313,8 @@ core = select('reactor.vessel.wall','reactor.vessel.top_flange','Rim collector',
               'reactor.hot_air_insulation.', 'reactor.hot_air_manifold.') + [
               ob for ob in all_meshes if ob.name.endswith('.heated_bundle')]
 context = core + group(fixed)
-seated = inspect_scene('58   Covers | seated',context+sum((group(r) for r in roots),[]))
-lift = inspect_scene('59   Covers | sector 2 lift',context+sum(
+seated = building if revised else inspect_scene('58   Covers | seated',context+sum((group(r) for r in roots),[]))
+lift = inspect_scene('02 | Sector 2 lift' if revised else '59   Covers | sector 2 lift',context+sum(
     (group(r) for r in roots if r != roots[1]),[])+select('equipment.reactor_catwalk.inner_',
     'equipment.reactor_catwalk.ring_beam_0','equipment.reactor_catwalk.expanded_panel_'))
 height = 2.55
@@ -307,13 +343,16 @@ checks_doc = dict(scope='Mesh intersections at sampled lift heights. No load, th
                   stroke_mm=round(1000*c['travel']), sampled_lifts_m=poses,
                   sectors=checks, common_head_at_both_stroke_limits=tool_checks)
 if revised:
-    checks_doc.update(top_m=TOP, fixed_top_m=FIXED_TOP, pickup_center_m=[CX,CY],
+    checks_doc.update(scope='Isolated cover and outlet contacts. Installed lift checks run in the insulation stage.',
+                      cap_hook_bounds_m=bounds_at_hooks, top_m=TOP, fixed_top_m=FIXED_TOP, pickup_center_m=[CX,CY],
                       service_depth_mm=round(1000*(TOP+1.290)), layer_mm=basis['calcium_silicate_mm'])
 (OUT/'fit.json').write_text(json.dumps(checks_doc,indent=2)+'\n')
 
-detail = inspect_scene('60   Covers | exposed outlet',context+group(roots[0])+group(roots[2]))
-# Hide the deck in the detail so the underlying attachment remains visible.
-tool_view = inspect_scene('61   Covers | two-bar pickup',list(copies.values())+group(carrier))
+if revised:
+    detail = inspect_scene('03 | Fixed exhaust insulation',context+group(roots[1]))
+else:
+    detail = inspect_scene('60   Covers | exposed outlet',context+group(roots[0])+group(roots[2]))
+tool_view = inspect_scene('04 | Two-bar pickup' if revised else '61   Covers | two-bar pickup',list(copies.values())+group(carrier))
 
 def camera(sc, stem, target, angle, slope, width):
     win.scene = sc
@@ -338,7 +377,7 @@ def camera(sc, stem, target, angle, slope, width):
         key.energy, key.size = power*dist**2, dist*.78
         light = bpy.data.objects.new(key.name,key)
         sc.collection.objects.link(light)
-        delta = (axis(angle+da)+Z*z).normalized()*dist*1.28
+        delta = (axis(angle+da)+Z*(z if slope>0 else -z)).normalized()*dist*1.28
         light.location = at+delta
         light.rotation_euler = (-delta).to_track_quat('-Z','Y').to_euler()
     sc.render.engine = 'CYCLES'
@@ -353,9 +392,36 @@ def camera(sc, stem, target, angle, slope, width):
     sc.view_settings.exposure = .35
 
 camera(seated,'seated',(0,0,-1.32),122,2.1,13.8)
-camera(lift,'lift',axis(135)*1.94+Z*.35,60,.68,11.1)
-camera(detail,'outlet',axis(135)*4.12-Z*1.68,204,.89,4.55)
+if revised:
+    camera(lift,'lift',Z*.15,60,.68,12.4)
+else:
+    camera(lift,'lift',axis(135)*1.94+Z*.35,60,.68,11.1)
+if revised:
+    camera(detail,'outlet',axis(135)*4.42-Z*1.26,173,.56,3.4)
+else:
+    camera(detail,'outlet',axis(135)*4.12-Z*1.68,204,.89,4.55)
 camera(tool_view,'pickup',axis(135)*CX+axis(225)*CY+Z*(2.42 if revised else 1.94),224,.50,3.56)
+views = [seated,lift,detail,tool_view]
+if revised:
+    underside = inspect_scene('05 | Underside',group(roots[1]))
+    camera(underside,'underside',axis(135)*2.28-Z*1.4,135,-2.3,6.8)
+    views.append(underside)
+    bpy.data.orphans_purge(do_recursive=True)
+    # D-096 assigned these finishes to the second set of cover components.
+    for label in ('hot_frame','cold_frame','guide_pad','pickup','band','stainless',
+                  'Insulation section','Stainless cover','links'):
+        bpy.data.materials[label].name = label+'.001'
+    # Keep the mesh IDs of the installed parts across independent builds.
+    for root,body in zip(roots,bodies):
+        for part in meshes(root):
+            name = part.name
+            if part == body:
+                name += '.002'
+            elif 'guide seat' in name and name.endswith('.1'):
+                name = name[:-2]+'.002'
+            elif '.pickup ' not in name:
+                name += '.001'
+            part.data.name = name
 win.scene = seated
 for screen in bpy.data.screens:
     for area in screen.areas:
@@ -374,7 +440,10 @@ for screen in bpy.data.screens:
             sp.region_3d.view_camera_zoom = 7
             sp.region_3d.view_perspective = 'CAMERA'
 bpy.context.preferences.filepaths.save_version = 0
-if not draft:
+if revised and not draft:
+    save_model(OUT/'WISTR-removable-covers.blend',args.detail,intermediate=True)
+elif not draft:
     bpy.ops.wm.save_as_mainfile(filepath=str(OUT/'WISTR-removable-covers.blend'),compress=True)
-for sc in [seated,lift,detail,tool_view]:
-    bpy.ops.render.render(scene=sc.name,write_still=True)
+if not args.build_only:
+    for sc in views:
+        bpy.ops.render.render(scene=sc.name,write_still=True)
