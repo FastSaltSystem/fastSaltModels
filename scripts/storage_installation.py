@@ -19,13 +19,15 @@ def append_groups(path, names):
     return add.collections
 
 
-def site_with_storage(src):
+def site_with_storage(src, *, historical=False):
     """Return the open site and two exterior groups. Omit inventory and study views."""
-    site = append_groups(src/'sg-gallery-counterflow/WISTR-gallery-counterflow.blend', SITE)
-    north = site[2]
-    # Remove the superseded preparation room and old control annex from the site.
-    for obj in list(north.objects):
-        if obj.name.startswith(('site.coolant_', 'site.control_annex.')):
-            north.objects.unlink(obj)
+    if historical:
+        site = append_groups(src/'sg-gallery-counterflow/WISTR-gallery-counterflow.blend', SITE)
+        north = site[2]
+        for obj in list(north.objects):
+            if obj.name.startswith(('site.coolant_', 'site.control_annex.')):
+                north.objects.unlink(obj)
+    else:
+        site = append_groups(src/'reactor-site/WISTR-reactor-site-full.blend', SITE)
     unit = append_groups(src/'coolant-storage-standalone/WISTR-coolant-storage-full.blend', STORAGE)
     return site[:-1] + unit[:-1], [site[-1], unit[-1]]

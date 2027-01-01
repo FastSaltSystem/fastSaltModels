@@ -94,7 +94,7 @@ def ease(t):
     return t*t*(3-2*t)
 
 from storage_installation import site_with_storage
-context,exterior=site_with_storage(src)
+context,exterior=site_with_storage(src, historical=True)
 deck,plenum=[col('Annex | '+k) for k in ('deck and access','shared air plenum')]
 inlet=[plenum,col('SG air | Three supply fans'),col('SG air | South louvres')]
 ducts=[col('Air | '+k) for k in ('six collectors','three trunks','seams and sleeve trims','three tapered adapters')]

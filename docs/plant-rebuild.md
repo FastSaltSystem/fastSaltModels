@@ -18,13 +18,13 @@ The [Python build map](../models/plant_build.py) groups the current construction
 | Fuel maintenance and catwalk | `fuel`, `catwalk`, `tanks` | Uses the prior site, storage study and service routes. |
 | Vessel cooling and insulation | `baffle`, `fins`, `insulated-covers` | Uses the tank and well assembly. Two scripts named `render_…` also generate required geometry. |
 | Steam generator tube bundles | `tube-layout`, `bundles` | Independent Python geometry in four stages. |
-| Gallery and connections | `gallery`, `routes`, `counterflow` | Combines reactor building, site and bundles. Includes the previous generator layout. |
+| [Reactor building and site](reactor-site.md) | `reactor-site` | Assembles the vessel and fixed services, north services, covers, stair, shell and air ducts from `clearances`, `site` and `insulated-covers`. |
 | Steam generator modules | `five`, `upper`, `lower`, `module`, `bank` | Independent D-096 module and ten-module bank. The earlier `ten` is retained for comparison. |
 | Independent gallery | `gallery-d096` | Six preferred banks, gallery equipment and building. No site input. |
 | Coolant preparation and storage | `coolant-storage` | Builds TK-401, local services, silo and preparation room directly from Python and two engineering inputs. |
 | Independent turbine plant | `turbine-d096` | Hall, equipment, piping and two runs to the gallery cross headers. No Blender inputs. |
-| Gallery installation | `install-gallery` | Joins the gallery, storage, turbine and circulation models. Uses `counterflow` for the remaining site. |
-| Earlier studies | `casing`, `inlet`, `exhaust`, `base`, `seats`, `panels`, `ten`, `tees`, `upper-tees`, `banks`, `plenum`, `bracing`, `cross-bracing`, `frame` | Retained for historical comparisons outside the current plant build. |
+| Gallery installation | `install-gallery` | Joins the gallery, storage, turbine, circulation and reactor site models. |
+| Earlier studies | `gallery`, `routes`, `air`, `fans`, `branches`, `counterflow`, `casing`, `inlet`, `exhaust`, `base`, `seats`, `panels`, `ten`, `tees`, `upper-tees`, `banks`, `plenum`, `bracing`, `cross-bracing`, `frame` | Retained for historical comparisons outside the current plant build. |
 | Coolant circulation | `pump`, `circulation` | Three loops and pump frames. Only the pump stage supplies Blender geometry. |
 | Pump gas services | `pumps` | Joins installed pumps to the site gas services and adds the regulators. |
 | Plant assembly | `insulation`, `plant` | Combines the installed equipment, revised covers and preferred modules. |
@@ -110,7 +110,7 @@ python3 scripts/rebuild_plant.py reactor --run
 python3 scripts/rebuild_plant.py plant --run
 ```
 
-The last command runs 54 current stages, including the first three targets. Each builder runs in a new Blender process. It stops at a failed stage or a missing or unchanged expected product. The runner requests full geometry at intermediate stages. The final [Compact](blender-detail.md) file is `outputs/sg-gallery-d096/WISTR-gallery-D096.blend`. Append `--detail full` for a separate full-resolution final file.
+The last command runs 49 current stages, including the first three targets. Each builder runs in a new Blender process. It stops at a failed stage or a missing or unchanged expected product. The runner requests full geometry at intermediate stages. The final [Compact](blender-detail.md) file is `outputs/sg-gallery-d096/WISTR-gallery-D096.blend`. Append `--detail full` for a separate full-resolution final file.
 
 When only one subsystem changes, `--from` selects that stage and its downstream steps. First read the list of reused inputs. The runner checks their presence. It does not establish their freshness. Use a complete build when multiple inputs change.
 
@@ -124,6 +124,10 @@ This example rebuilds both sets of covers, the D-096 module, its bank and the in
 ## Verification and remaining work
 
 On 1 January 2027 Blender 5.2.2 built all ten gallery stages with empty outputs and no sibling hub. The six banks matched D-096 at 33,170 mesh placements each. The largest coordinate difference across the 39 gallery collections was 0.00763 mm. All 54 checked connection faces agreed within 0.003 mm. The eight straight tool approach conflicts per bank remain unchanged.
+
+### Reactor building and site verification
+
+With the three component inputs from a clean build, the [standalone site](reactor-site.md#verification) matched all 3,196 objects in the six D-096 site collections. The five stages from `reactor-site` reproduced both clean-build geometry records. The pump, insulation, gallery and frame reports were unchanged. The current plant skips six historical gallery stages.
 
 ### Independent circulation verification
 
@@ -168,6 +172,6 @@ The [small reference file](../models/plant-d096-geometry.json) records the origi
 
 ### Next steps
 
-1. **Separate the remaining site inputs.** Extract the remaining reactor and site collections from `counterflow`. The gallery, storage, turbine and coolant circulation models now build independently.
+1. **Review the control room location.** The [site comparison](reactor-site.md#assembly-boundary) confirmed the earlier control annex is absent from D-096. Resolve this separately from the geometry reorganization.
 2. **Separate the vessel, services and building.** Have the absorber, fuel maintenance, vessel cooling, structural and insulation builders consume named attachment points from the [existing assembly API](../src/textual_graphics/assembly_model.py). Move building-specific routes and cuts to installation. Preserve the existing calculation and P&ID identifiers.
 3. **Keep presentation work optional.** Some intermediate builders still read earlier HTML pages or generate stills. Move that work after geometry and checks. Retire obsolete construction steps only after their replacements reproduce the required geometry.

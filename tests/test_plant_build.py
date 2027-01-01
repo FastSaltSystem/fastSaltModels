@@ -12,7 +12,8 @@ import rebuild_plant as build
 class PlantBuildTests(unittest.TestCase):
     def test_current_and_historical_build_paths(self):
         names = build.plan("plant")
-        historical = {"casing", "inlet", "exhaust", "base", "seats", "panels",
+        historical = {"gallery", "routes", "air", "fans", "branches", "counterflow",
+                      "casing", "inlet", "exhaust", "base", "seats", "panels",
                       "ten", "tees", "upper-tees", "banks", "plenum", "bracing", "cross-bracing", "frame"}
         self.assertEqual(set(build.STEPS) - set(names), historical)
         self.assertEqual(set(build.plan("frame")) - set(names), historical)
@@ -85,6 +86,24 @@ class PlantBuildTests(unittest.TestCase):
         self.assertEqual(build.plan("plant", "gallery-d096"),
                          ["gallery-d096", "install-gallery", "pumps", "insulation", "plant"])
 
+    def test_independent_reactor_site(self):
+        names = build.plan("reactor-site")
+        self.assertEqual(build.external_inputs(names), [])
+        self.assertTrue({"site", "clearances", "insulated-covers"}.issubset(names))
+        self.assertFalse(set(names) & {"gallery", "routes", "air", "fans", "branches", "counterflow",
+                                       "gallery-d096", "circulation", "turbine-d096", "bank", "module"})
+        self.assertEqual(build.plan("plant", "reactor-site"),
+                         ["reactor-site", "install-gallery", "pumps", "insulation", "plant"])
+        self.assertEqual([p.name for p in build.products("reactor-site", "compact")],
+                         ["WISTR-reactor-site.blend", "WISTR-reactor-site-full.blend", "checks.json"])
+        inputs = build.external_inputs(["install-gallery"])
+        self.assertIn("reactor-site/WISTR-reactor-site-full.blend", inputs)
+        self.assertFalse(any("sg-gallery-counterflow" in s for s in inputs))
+        self.assertIn("counterflow", build.plan("banks"))
+        self.assertIn("reactor-site/checks.json", build.external_inputs(["insulation"]))
+        self.assertEqual(build.arguments("reactor-site", "full")[-2:], ["--detail", "full"])
+        build.check_sources(names, ROOT)
+
     def test_standalone_circulation(self):
         names = build.plan("circulation")
         self.assertEqual(names, ["pump", "circulation"])
@@ -135,8 +154,8 @@ class PlantBuildTests(unittest.TestCase):
         names = build.plan("plant", "upper")
         self.assertEqual(names, ["upper", "lower", "module", "bank", "gallery-d096", "install-gallery", "pumps", "insulation", "plant"])
         self.assertEqual({Path(p).parent.name for p in build.external_inputs(names)},
-                         {"sg-five", "sg-repeat", "coolant-storage-standalone", "turbine-d096", "sg-gallery-counterflow",
-                          "coolant-circulation", "site-coolant-pid", "insulated-covers"})
+                         {"sg-five", "sg-repeat", "coolant-storage-standalone", "turbine-d096", "reactor-site",
+                          "coolant-circulation", "site-coolant-pid"})
         with self.assertRaises(ValueError):
             build.plan("pump", "upper")
 
