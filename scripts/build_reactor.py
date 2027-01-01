@@ -287,6 +287,8 @@ def select_view(b,cameras,cut_objects,view):
     if 'Spider' in visible:visible.add('Absorber plugs')
     if view in ('cap','core-tubes','maintenance','remote-handling','top-reflector-removal','core-lifting','core-removal'):
         visible.add('Sector tube plugs')
+    if 'Sector tube plugs' in visible and view not in ('cap-service','plug-detail'):
+        visible.add('Fuel sector tubing supports')
     if view not in ('remote-handling','release-tool','cap-handling','cap-handling-open'):visible.discard('Remote lifting tools')
     if view!='release-tool':visible.discard('Remote release tools')
     if view not in ('core-lifting','core-removal','top-reflector-removal'):visible.discard('Extraction tools')
@@ -338,9 +340,9 @@ def select_view(b,cameras,cut_objects,view):
             for obj in b.assemblies[f'reactor.cap_{i}'].children:
                 obj.hide_render=i!=1;obj.hide_set(i!=1)
     for root in b.assemblies.values():
-        if root.get('category') in ('Reflector lifting points','Maintenance locks','Core lifting points','Top reflector lifting points','Sector tube plugs'):
+        if root.get('category') in ('Reflector lifting points','Maintenance locks','Core lifting points','Top reflector lifting points','Sector tube plugs','Fuel sector tubing supports'):
             hide=view in ('maintenance','remote-handling','latch-detail','latch-released','release-tool','core-lifting','core-removal','top-reflector-removal') and root['sector_number']!=layout.MAINTENANCE['sector']
-            if root.get('category')=='Sector tube plugs' and view=='core-tubes':hide=root['sector_number']!=1
+            if root.get('category') in ('Sector tube plugs','Fuel sector tubing supports') and view=='core-tubes':hide=root['sector_number']!=1
             for obj in (root,*root.children_recursive):obj.hide_render=hide;obj.hide_set(hide)
         if root.get('category')=='Remote lifting tools':
             show=(view in ('remote-handling','release-tool') and root['tool_type']=='reflector') or (view in ('cap-handling','cap-handling-open') and root['tool_type']=='cap')

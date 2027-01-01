@@ -164,6 +164,41 @@ class PlantBuildTests(unittest.TestCase):
         for name in ("reactor.sector_plug_1.body", "Tray.base", "TK-401", "equipment.absorber_module_1"):
             self.assertIsNone(category(name))
 
+    def test_independent_sector_caps(self):
+        from sector_interface import category, labels, GROUPS, INPUT, SUPPORTS, support_sector
+        from absorber_interface import category as absorber
+        from fuel_interface import category as fuel
+        names = build.plan("sector-caps")
+        self.assertEqual(names, ["sector-caps"])
+        self.assertEqual(build.external_inputs(names), [])
+        self.assertEqual(build.STEPS[names[0]].products[0], INPUT)
+        self.assertEqual([p.name for p in build.products(names[0], "compact")],
+                         ["WISTR-sector-caps.blend", "WISTR-sector-caps-full.blend", "checks.json"])
+        self.assertEqual(build.plan("plant", names[0]),
+                         ["sector-caps", "reactor-site", "install-gallery", "pumps", "insulation", "plant"])
+        self.assertEqual(set(GROUPS), set(range(1,7)))
+        self.assertEqual(set(SUPPORTS), set(GROUPS))
+        self.assertTrue(set(SUPPORTS.values()).isdisjoint(GROUPS.values()))
+        for i in GROUPS:
+            for part in ["core_side_attachment", *(f"support_frame_{j}" for j in range(1,6))]:
+                name = f"reactor.sector_plug_{i}.{part}"
+                for ident in (name, labels(name)[0]):
+                    self.assertIsNone(category(ident))
+                    self.assertEqual(support_sector(ident), i)
+            for name in (f"reactor.cap_{i}.plate", f"reactor.sector_plug_{i}.stepped_body",
+                         f"reactor.cap_{i}.lifting_hook_4", f"reactor.sector_plug_{i}.pair_1_top_seal_weld"):
+                installed = labels(name)[0]
+                self.assertEqual(category(name), i)
+                self.assertEqual(category(installed), i)
+                self.assertFalse(any(f(installed) for f in (absorber, fuel)))
+        for name in ("reactor.absorber_plug_1.stepped_body", "reactor.cap_7.plate",
+                     "reactor.spider.hub", "reactor.sector_1.core", "reactor.cap_1"):
+            self.assertIsNone(category(name))
+        self.assertEqual(labels("reactor.cap_1.plate")[1], "reactor.cap_1.plate.002")
+        self.assertEqual(labels("reactor.cap_2.plate")[1], "reactor.cap_2.plate.001")
+        self.assertEqual(labels("reactor.cap_6.plug_bolt_6_cage_post_3")[1], "Cylinder.1657")
+        self.assertEqual(labels("reactor.sector_plug_6.support_frame_5")[1], "Cylinder.1663")
+
     def test_fuel_schedule(self):
         import tomllib
         from fuel_interface import circuits

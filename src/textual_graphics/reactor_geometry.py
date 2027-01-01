@@ -250,13 +250,18 @@ def build_spider(b,layout,d, *, caps=False):
                   (x,y,d['top_z']-p['spider_web_height']/2),'steel')
         web.rotation_euler.z=math.radians(a)
         web['attachment']='welded vertically to the underside centre line of spider arm'
-        if not caps:
-            continue
-        cap=b.assembly(f'reactor.cap_{i+1}','Cap pieces',angle=a)
-        sector(b,'plate',cap,.22,d['cap_opening_radius']+.015,
-               d['top_z']+.15,d['top_z']+.15+p['cap_thickness'],.02,'cap')
-        from .reactor_lifting import build_cap_hooks
-        build_cap_hooks(b,layout,d,cap)
+        if caps:
+            build_sector_cap(b,layout,d,i)
+
+
+def build_sector_cap(b,layout,d,i):
+    """Create one seated sector cap and its lifting hooks without the spider."""
+    p=layout.PRESENTATION
+    cap=b.assembly(f'reactor.cap_{i+1}','Cap pieces',angle=i*60)
+    sector(b,'plate',cap,.22,d['cap_opening_radius']+.015,
+           d['top_z']+.15,d['top_z']+.15+p['cap_thickness'],.02,'cap')
+    from .reactor_lifting import build_cap_hooks
+    build_cap_hooks(b,layout,d,cap)
 
 
 def build_cap(b,layout,d):
@@ -430,6 +435,9 @@ def build_reactor(b,layout):
     build_core_tubing(b,layout,d)
     from .reactor_plugs import build_sector_plugs, build_absorber_plugs
     build_sector_plugs(b,layout,d)
+    from .reactor_tubing import build_sector_tubing_support
+    for number in range(1,7):
+        build_sector_tubing_support(b,layout,d,number)
     build_maintenance_pose(b,layout)
     build_remote_handling(b,layout,d)
     build_absorber_tubing(b,layout,d)

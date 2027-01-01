@@ -305,7 +305,7 @@ pair=review('02   P3 | tanks 6 and 1',[o for o in modules if o['fuel_pressure_un
 supply=review('03   Common supply and off-gas',modules+channel+[o for o in new if not o['tank']])
 cut=review('05   Deck | branch drops',modules+[o for o in new if o not in common and not o.name.endswith(('riser','adaptor','approach'))]+tanks+
            [o for o in objects if o['group'] in ('Absorber modules','Vessel','Cap pieces','Spider','Gas jackets',
-            'Sector tube plugs','Absorber service piping','Absorber plugs') or
+            'Sector tube plugs','Fuel sector tubing supports','Absorber service piping','Absorber plugs') or
             'reactor_catwalk.' in o.name and not 'expanded_panel' in o.name])
 # Isolate the route with the catwalk structure and a short floor datum.
 # Keep the outer air duct out of this scene so the change of level is visible.

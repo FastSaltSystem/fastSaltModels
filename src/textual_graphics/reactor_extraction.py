@@ -61,6 +61,7 @@ def check_extraction(b,layout,d):
     top_eyes=list(b.assemblies[f'reactor.top_reflector_lifting_{number}'].children)
     tubes=list(b.assemblies[f'reactor.core_tubes_{number}'].children)
     tubes += list(b.assemblies[f'reactor.sector_plug_{number}'].children)
+    tubes += list(b.assemblies[f'reactor.sector_support_{number}'].children)
     tube_trees=[(o,tree(o)) for o in tubes]
     obstacles=tube_trees+[(o,tree(o)) for o in core_eyes]
     # Exact vertical sweep of the top reflector's constant-section perforated mesh.

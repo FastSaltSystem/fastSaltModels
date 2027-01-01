@@ -15,6 +15,7 @@ from textual_graphics.blender_detail import add_detail_argument, save_model
 from cover_envelopes import hook_bounds
 import absorber_interface as absorber
 import fuel_interface as fuel
+import sector_interface as sectors
 from storage_installation import SITE, append_groups
 from vessel_interface import GROUPS as VESSEL, category as vessel_category, crossings, check_crossings
 from building_interface import ACCESS, EXHAUST, INLET, STRUCTURE
@@ -87,7 +88,7 @@ excluded=(*ACCESS, 'Insulation ', 'reactor.insulation_', 'equipment.steam_genera
 for o in list(src.objects):
     if o.type!='MESH':continue
     n=o.name
-    if vessel_category(n) or absorber.category(n) or fuel.category(n):continue
+    if vessel_category(n) or absorber.category(n) or fuel.category(n) or sectors.category(n) or sectors.support_sector(n):continue
     if n.startswith(excluded) or (n.startswith('coolant.pid.symbols.') and '-10' in n):continue
     copy_world(react,o)
 sc = D.scenes.new('Site work')
@@ -101,6 +102,24 @@ D.orphans_purge(do_recursive=True)
 bpy.context.view_layer.update()
 
 
+# The independent caps supply the seated hardware and the cover hook datums.
+finishes = {m.name: m for m in D.materials}
+sector_groups = append_groups(inputs/sectors.INPUT, [*sectors.GROUPS.values(), *sectors.SUPPORTS.values()])
+for collection in sector_groups:
+    for ob in collection.objects:
+        owner = sectors.support_sector(ob.name)
+        if owner:
+            assert ob['owner'] == f'reactor.sector_{owner}.core'
+            ob['group'] = 'Fuel sector tubing supports'
+        react.objects.link(ob)
+        label = ob.pop('sector_finish')
+        if label in finishes:
+            ob.active_material = finishes[label]
+D.batch_remove(ids=sector_groups)
+D.orphans_purge(do_recursive=True)
+bpy.context.view_layer.update()
+assert sum(bool(sectors.category(o.name)) for o in react.objects)==330
+assert sum(bool(sectors.support_sector(o.name)) for o in react.objects)==36
 # Reuse existing finishes where the equipment shares the original palette.
 finishes = {m.name: m for m in D.materials}
 vessel_groups = append_groups(inputs/'vessel-well/WISTR-vessel-well-full.blend', VESSEL)

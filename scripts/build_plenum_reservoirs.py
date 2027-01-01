@@ -37,6 +37,7 @@ bpy.context.view_layer.update()
 O = bpy.data.objects
 b = SceneBuilder()
 b.collections.update({c.name:c for c in bpy.data.collections})
+frames=('Fuel sector tubing supports',) if 'Fuel sector tubing supports' in b.collections else ()
 b.materials['catwalk_mesh']=O['equipment.reactor_catwalk.expanded_panel_1'].active_material
 
 # Keep the existing controls. Close the unused holes in the catwalk grating.
@@ -92,7 +93,7 @@ def checks(raised):
         if tree(o).overlap(tree(p)):intersections.append((o.name,p.name))
     pose(raised)
     other=[obj for c in ('Vessel','Side connections','Maintenance locks','Core tubing','Absorber plugs',
-                         'Sector tube plugs','Core sectors','Reflector lifting points','Spider','Cap pieces')
+                         'Sector tube plugs',*frames,'Core sectors','Reflector lifting points','Spider','Cap pieces')
            for obj in b.collections[c].objects if obj.type=='MESH' and 'cutter' not in obj.name]
     if bottom:
         other.extend(o for c in ('Separator supports','Core supports','Four-bar hardware')
@@ -123,7 +124,7 @@ def checks(raised):
     return intersections
 
 for c in ('Vessel','Absorber tubing','Absorber plugs','Tube wall mounts','Absorber service piping','Absorber reservoirs',
-          'Maintenance locks','Core sectors','Spider','Cap pieces','Side connections','Sector tube plugs','Core tubing',
+          'Maintenance locks','Core sectors','Spider','Cap pieces','Side connections','Sector tube plugs',*frames,'Core tubing',
           'Reflector lifting points','Absorber modules','Reactor catwalk','Gas jackets','Absorber tanks','Four-bar hardware'):
     b.collections[c].hide_viewport=False
     b.collections[c].hide_render=False
@@ -232,7 +233,7 @@ def review(name,objects,eye,look,width,cut=False):
 def collect(*categories):
     return [o for cat in categories for o in b.collections[cat].objects if o.type in ('MESH','CURVE')]
 visible=collect('Absorber reservoirs','Absorber tubing','Absorber plugs','Absorber tanks',
-                'Core sectors','Core tubing','Sector tube plugs','Maintenance locks',
+                'Core sectors','Core tubing','Sector tube plugs',*frames,'Maintenance locks',
                 'Reflector lifting points','Four-bar hardware','Vessel')
 if maintenance_ports:visible+=new_parts
 overview=review('01   Hot plenum',visible,(2,-15,14.5),(0,0,-3.40),12.9,True)

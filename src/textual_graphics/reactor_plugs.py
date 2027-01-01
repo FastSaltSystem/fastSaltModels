@@ -8,34 +8,24 @@ from .reactor_checks import closed_mesh
 from .reactor_handling import property_driver, rectangular_beam
 
 
-def build_support_frame(b,layout,d,root):
-    cx,cy=layout.SECTOR_PLUG['centre'];seat=d['top_z']+.15
-    x,y=1.648,.135;z=d['top_reflector_z']-.03;high=d['hot_plenum_z']+1.07
-    anchor=b.box('core_side_attachment',root,(.055,.160,.040),(x+.025,.105,z),'plug_steel');anchor['role']='plug_support'
-    post=b.box('support_frame_1',root,(.028,.025,high-z),(x,y,(high+z)/2),'plug_steel');post['role']='plug_support'
-    points=[(x,y,high),(x,.075,high),(cx+.12,.075,high),(cx+.12,cy,high)]
-    for index,(a,c) in enumerate(zip(points,points[1:]),2):
-        obj=rectangular_beam(b,f'support_frame_{index}',root,a,c,.04 if index==3 else .025,.060,'plug_steel');obj['role']='plug_support'
-    obj=b.beam('support_frame_5',root,points[-1],(cx+.12,cy,seat-layout.SECTOR_PLUG['body_height']+.010),.0125,'plug_steel');obj['role']='plug_support'
-
-
-def build_sector_plugs(b,layout,d):
+def build_sector_plugs(b,layout,d, *, inspection=True):
     p=layout.SECTOR_PLUG;cx,cy=p['centre'];seat=d['top_z']+.15;cap_top=seat+layout.PRESENTATION['cap_thickness']
     scene=bpy.context.scene;scene['sector_plug_bolts_retracted']=False
     scene.id_properties_ui('sector_plug_bolts_retracted').update(description='Retract the captive plug screws by 75 mm before lifting a cap. Display pose only; vessel depressurized and external services disconnected.')
-    scene['sector_plug_detail_view']=False
-    scene['cap_service_view']=False
-    crop_root=b.assembly('study.plug_detail_tool','Presentation tools')
-    crop=b.cylinder('local_cap_crop',crop_root,.33,.25,(cx,cy,seat+.075),None,vertices=96,bevel=0)
-    crop.parent=b.assemblies['reactor.cap_1'];crop.hide_render=True;crop.hide_set(True)
-    tube_crop=b.cylinder('local_tube_crop',crop_root,.32,.32,(cx,cy,seat+.09),None,vertices=96,bevel=0)
-    tube_crop.hide_render=True;tube_crop.hide_set(True)
+    if inspection:
+        scene['sector_plug_detail_view']=False
+        scene['cap_service_view']=False
+        crop_root=b.assembly('study.plug_detail_tool','Presentation tools')
+        crop=b.cylinder('local_cap_crop',crop_root,.33,.25,(cx,cy,seat+.075),None,vertices=96,bevel=0)
+        crop.parent=b.assemblies['reactor.cap_1'];crop.hide_render=True;crop.hide_set(True)
+        tube_crop=b.cylinder('local_tube_crop',crop_root,.32,.32,(cx,cy,seat+.09),None,vertices=96,bevel=0)
+        tube_crop.hide_render=True;tube_crop.hide_set(True)
     b.material('plug_steel','#66818D',metallic=.6,roughness=.3)
     b.material('plug_seal','#C08A4B',metallic=.7,roughness=.3)
     for number in range(1,7):
         core=bpy.data.objects[f'reactor.sector_{number}.core'];cap=b.assemblies[f'reactor.cap_{number}'];plate=bpy.data.objects[cap.name+'.plate']
         root=b.assembly(f'reactor.sector_plug_{number}','Sector tube plugs');root.parent=core;root['sector_number']=number
-        root['scope']='Core-owned welded tube plug and support frame. Provisional geometry; pressure, seal, weld, thermal, support and fastener performance unverified.'
+        root['scope']='Core-owned welded tube plug. Provisional geometry; pressure, seal, weld, thermal, support and fastener performance unverified.'
         # One closed stepped solid, with separate through-bores and blind screw holes.
         rings=[(p['flange_radius'],seat-p['body_height']),(p['flange_radius'],seat),(p['pilot_radius'],seat),(p['pilot_radius'],seat+p['pilot_height'])]
         n=96;vertices=[(cx+r*math.cos(j*math.tau/n),cy+r*math.sin(j*math.tau/n),z) for r,z in rings for j in range(n)]
@@ -53,12 +43,11 @@ def build_sector_plugs(b,layout,d):
                 cutter=b.cylinder('tube_bore',root,diameter/2+.0005,.30,(x,y,seat-.02),None,vertices=32,bevel=0);cut_passage(b,body,cutter)
                 weld=b.annulus(f'pair_{rank+1}_{connection}_seal_weld',root,diameter/2-.0005,diameter/2+.003,seat+p['pilot_height']-.002,seat+p['pilot_height']+.002,'links',steps=32);weld.location=(x,y,0);weld['role']='tube_seal_weld'
         build_plug_fasteners(b,p,root,cap,plate,body,cx,cy,seat,cap_top,'sector_plug_bolts_retracted')
-        # Frame stands in an existing core-hook relief, then follows the existing
-        # reflector edge opening before turning outboard. Tubes do not carry the plug.
-        build_support_frame(b,layout,d,root)
         root['seal_perimeter_outside_bolts']=True
         root['maintenance_sequence']='Disconnect external services; retract screws; lift cap; raise/latch sector; lift top reflector; lift core, tubes, frame and plug together'
 
+    if not inspection:
+        return
     for obj,cutter in [(bpy.data.objects['reactor.cap_1.plate'],crop)]+[(o,tube_crop) for o in b.assemblies['reactor.core_tubes_1'].children]:
         mod=obj.modifiers.new('Local plug inspection crop','BOOLEAN');mod.operation='INTERSECT';mod.solver='EXACT';mod.object=cutter
         for prop in ('show_viewport','show_render'):
@@ -78,7 +67,11 @@ def check_sector_plugs(b,layout,d):
     seat=d['top_z']+.15
     for i in range(1,7):
         root=b.assemblies[f'reactor.sector_plug_{i}'];body=bpy.data.objects[root.name+'.stepped_body'];cap=b.assemblies[f'reactor.cap_{i}'];plate=bpy.data.objects[cap.name+'.plate']
-        for obj in meshes(root)+[o for o in cap.children if o.users_collection[0].name!='Presentation tools']:
+        frame=b.assemblies[f'reactor.sector_support_{i}']
+        assert frame.parent==root.parent and len(frame.children)==6
+        assert all(o.get('role')=='plug_support' for o in frame.children)
+        assert not any(o.get('role')=='plug_support' for o in root.children)
+        for obj in meshes(root)+meshes(frame)+[o for o in cap.children if o.users_collection[0].name!='Presentation tools']:
             if obj.type=='MESH':closed_mesh(obj)
         assert root.parent.name==f'reactor.sector_{i}.core'
         bolts=[o for o in cap.children if o.get('role')=='captive_plug_bolt'];assert len(bolts)==12
@@ -104,7 +97,7 @@ def check_sector_plugs(b,layout,d):
             clearance=min(clearance,(a+t*v-centre).length)
     assert clearance>=.35,('cap hook connection workspace',clearance)
     number=layout.MAINTENANCE['sector'];root=b.assemblies[f'reactor.sector_plug_{number}'];cap=b.assemblies[f'reactor.cap_{number}']
-    bodies=meshes(root);tubes=list(b.assemblies[f'reactor.core_tubes_{number}'].children)
+    bodies=meshes(root)+meshes(b.assemblies[f'reactor.sector_support_{number}']);tubes=list(b.assemblies[f'reactor.core_tubes_{number}'].children)
     # Tube weld contact is intentional; the independent support must clear every tube.
     for obj in (o for o in bodies if o.get('role')=='plug_support'):
         for tube in tubes:assert not tree(obj).overlap(tree(tube)),(obj.name,tube.name,'support/tube clearance')
