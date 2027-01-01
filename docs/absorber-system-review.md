@@ -15,3 +15,11 @@ Build from repository root with Blender: `--background --python-exit-code 1 --py
 ## Separate presentation illustration
 
 The [stacked module illustration](absorber-stack-illustration.md) places a pressure-tank shape above a surge-tank shape, with a control box on top. This unscaled prop has symbolic exterior stubs only and does not replace any equipment in the site model.
+
+## Cut-away inspection views
+
+These views show the October layout. For the later arrangement see the [plenum reservoirs](plenum-reservoirs.md) and [gas services](absorber-gas.md).
+
+The [cut-away Blender scene](../outputs/absorber-cutaway/absorber-core-cutaway.blend), [overview](../outputs/absorber-cutaway/absorber-core-cutaway.png) and [single-tank connection detail](../outputs/absorber-cutaway/absorber-tank-connections.png) show existing surfaces from the saved review scene. Orange identifies tank envelopes; blue identifies the existing tubes. The core and vessel are hidden, with available bottom reflectors retained for context. Tank partitions and external bottom-feed routes are not represented in the source geometry.
+
+Reproduce with `Blender --background --python-exit-code 1 --python scripts/render_absorber_cutaway.py`. The script copies existing evaluated surfaces into a separate inspection scene and changes visibility, materials, cameras, lighting and captions. It does not modify the source scene or add pipe routes. Source identity and visible-object inventory are recorded in the generated `view-record.json`.
