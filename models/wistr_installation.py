@@ -7,6 +7,7 @@ Z is up; plan +Y points toward the top of the source drawing.
 
 from textual_graphics.shared_coolant import ENGINEERING, coolant as shared_coolant
 
+from wistr_attached_services_draft import NITROGEN_TANK_DIAMETER, NITROGEN_LIQUID_DIAMETER
 from absorber_layout import ABSORBER_MODULES, ABSORBER_RESERVOIRS, ABSORBER_TANK_SCALE, ORIGIN_Z, ROTATION
 from reactor_building_layout import FLOOR_Z, BUILDING, ACCESS, MAINTENANCE, STACKS, CRANE, CATWALK, CATWALK_STAIRS
 
@@ -53,8 +54,8 @@ COOLANT_TRANSFER = {"pump_kind": "positive_displacement", "reversible": True, "p
                     "vessel_tap_radius": 2.90, "pump_radius": 12.40,
                     "pipe_z": FLOOR_Z+.40,
                     "scope": "Heated transfer line; provisional wall, insulation, pump and penetrations; not hydraulically sized"}
-NITROGEN = {"radius": 28.5, "angle": 330.0, "tank_diameter": 2.5,
-            "tank_height": 6.5, "gas_diameter": .050, "liquid_diameter": .025,
+NITROGEN = {"radius": 28.5, "angle": 330.0, "tank_diameter": NITROGEN_TANK_DIAMETER,
+            "tank_height": 6.5, "gas_diameter": .050, "liquid_diameter": NITROGEN_LIQUID_DIAMETER,
             "header_radius": 19.8, "header_z": FLOOR_Z+4.5,
             "header_angles": (315.0,345.0),
             "scope": "Outdoor tank, ambient vaporizer and gas header envelopes; capacity, pressure and demand not selected"}

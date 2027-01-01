@@ -12,10 +12,10 @@ The [Python build map](../models/plant_build.py) groups the current construction
 
 | Group | Selected targets | Current dependency |
 | --- | --- | --- |
-| Reactor | `cover`, `cassette`, `reactor` | Builds from source and reference drawings. Later stages revise accessories. |
-| Buildings and turbine plant | `installation`, `turbine`, `site` | Imports the reactor and builds the turbine hall, service rooms and initial coolant layout. |
+| Historical reactor | `cover`, `cassette`, `reactor` | Builds from source and reference drawings. Later stages revise accessories. |
+| Historical buildings and turbine plant | `installation`, `turbine`, `site` | Imports the reactor and builds the turbine hall, service rooms and initial coolant layout. |
 | [Absorber system](absorber-system.md) | `absorber-system` | One stage from Python and the absorber P&ID, including all six internal tanks and twelve reservoirs. |
-| Historical absorber context and coolant gas | `absorbers`, `coolant-gas` | Edits the site scene using the absorber P&ID. |
+| Historical absorber context and coolant gas | `absorbers`, `coolant-gas` | Retained for earlier studies. The current plant builds Gas Services directly. |
 | [Sector caps and plugs](sector-caps.md) | `sector-caps` | One stage from Python. Six seated assemblies with fasteners and 24 hooks. Six separate frame collections belong to the fuel tank sectors. |
 | [Fuel maintenance](fuel-maintenance.md) | `fuel-maintenance` | One stage from Python and the fuel maintenance P&ID. Includes six tanks, three pressure units and their services. |
 | Historical fuel, catwalk and vessel studies | `fuel`, `storage`, `well`, `pressure`, `catwalk`, `absorber-gas`, `fuel-pairs`, `tanks`, `baffle`, `compact-well`, `collector`, `air-path`, `passages`, `fins`, `covers`, `clearances` | Retained for comparison through the earlier gallery build. |
@@ -32,8 +32,13 @@ The [Python build map](../models/plant_build.py) groups the current construction
 | Gallery installation | `install-gallery` | Joins the gallery, storage, turbine, circulation and reactor site models. |
 | Earlier studies | `gallery`, `routes`, `air`, `fans`, `branches`, `counterflow`, `casing`, `inlet`, `exhaust`, `base`, `seats`, `panels`, `ten`, `tees`, `upper-tees`, `banks`, `plenum`, `bracing`, `cross-bracing`, `frame` | Retained for historical comparisons outside the current plant build. |
 | Coolant circulation | `pump`, `circulation` | Three loops and pump frames. Only the pump stage supplies Blender geometry. |
-| Pump gas services | `pumps` | Joins installed pumps to the site gas services and adds the regulators. |
+| [Gas Services](gas-services.md) | `gas-services` | One stage from Python and the sibling coolant P&ID. Includes the bulk source, room header, coolant return and pump headers. |
+| [Pump installation](gallery-pumps.md) | `pumps` | Joins `install-gallery` and `gas-services` with six pump branches and three regulators. |
 | Plant assembly | `insulation`, `plant` | Combines the installed equipment, revised covers and preferred modules. |
+
+## Standalone Gas Services
+
+Run `python3 scripts/rebuild_plant.py gas-services --run` with empty outputs. The [standalone model](gas-services.md) matched all 69 shared objects in both D-096 installation scenes. The complete clean build matched both plant geometry records. After a gas-only change, `python3 scripts/rebuild_plant.py plant --from gas-services --run` runs four stages through the final plant.
 
 ## Standalone coolant circulation
 
@@ -112,11 +117,11 @@ Use a fresh working copy for a clean test. Running a plan writes to the usual ig
 ```sh
 python3 scripts/rebuild_plant.py pump --run
 python3 scripts/rebuild_plant.py bundles --run
-python3 scripts/rebuild_plant.py reactor --run
+python3 scripts/rebuild_plant.py gas-services --run
 python3 scripts/rebuild_plant.py plant --run
 ```
 
-The last command runs 39 current stages, including the first three targets. Each builder runs in a new Blender process. It stops at a failed stage or a missing or unchanged expected product. The runner requests full geometry at intermediate stages. The final [Compact](blender-detail.md) file is `outputs/sg-gallery-d096/WISTR-gallery-D096.blend`. Append `--detail full` for a separate full-resolution final file.
+The last command runs 27 current stages, including the first three targets. Each builder runs in a new Blender process. It stops at a failed stage or a missing or unchanged expected product. The runner requests full geometry at intermediate stages. The final [Compact](blender-detail.md) file is `outputs/sg-gallery-d096/WISTR-gallery-D096.blend`. Append `--detail full` for a separate full-resolution final file.
 
 When only one subsystem changes, `--from` selects that stage and its downstream steps. First read the list of reused inputs. The runner checks their presence. It does not establish their freshness. Use a complete build when multiple inputs change.
 
@@ -194,5 +199,5 @@ The [small reference file](../models/plant-d096-geometry.json) records the origi
 ### Next steps
 
 1. **Review the control room location.** The [site comparison](reactor-site.md#assembly-boundary) confirmed the earlier control annex is absent from D-096. Resolve this separately from the geometry reorganization.
-2. **Separate the pump gas services.** The installation still uses the earlier `coolant-gas` output in `pumps`. Move those connections to named interfaces using the [assembly API](../src/textual_graphics/assembly_model.py). Keep building-specific cuts with the site. Preserve the existing calculation and P&ID identifiers.
+2. **Review room feeds N-601 and N-602.** Compare the [room view](gas-services.md#where-to-look) with the P&ID before deciding whether to add these two branches to the installation.
 3. **Keep presentation work optional.** Some intermediate builders still read earlier HTML pages or generate stills. Move that work after geometry and checks. Retire obsolete construction steps only after their replacements reproduce the required geometry.

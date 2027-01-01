@@ -2,6 +2,7 @@
 import math
 from mathutils import Vector
 
+from pump_row import PUMP_X, PUMP_PITCH
 from coolant_headers import HEADERS
 from coolant_pump_fit import fit_discharge
 from plant_geometry import geom, mat, smooth, sweep
@@ -16,8 +17,6 @@ VESSEL_PORTS = {
     'C': ((4.412344932556152, -4.412347316741943, -2.8199996948242188),
           (1.6150314807891846, -6.027376651763916, -4.590001106262207)),
 }
-PUMP_X = -16.50
-PUMP_PITCH = 6.3702
 
 
 def radial(deg, radius, z):

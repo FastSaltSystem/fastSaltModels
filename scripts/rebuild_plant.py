@@ -58,8 +58,11 @@ def check_sources(names, root):
         ({"circulation", "pumps", "install-gallery"}, {"coolant_pump_fit.py", "plant_geometry.py"}),
         ({"circulation", "install-gallery"}, {"coolant_interface.py", "coolant_routes.py"}),
         ({"reactor-site"}, {"site_services.py", "fuel_gas.py"}),
-        ({"reactor-site", "coolant-layout"}, {"coolant_symbols.py"}),
-        ({"install-gallery", "banks", "reactor-site"}, {"storage_installation.py"}),
+        ({"gas-services", "pumps"}, {"gas_interface.py", "plant_geometry.py"}),
+        ({"gas-services", "coolant-layout"}, {"nitrogen_draft.py"}),
+        ({"gas-services", "pumps", "circulation", "install-gallery"}, {"pump_row.py"}),
+        ({"reactor-site", "coolant-layout", "gas-services"}, {"coolant_symbols.py"}),
+        ({"install-gallery", "banks", "reactor-site", "pumps"}, {"storage_installation.py"}),
         ({"reactor-site", "reactor-building"}, {"plant_geometry.py", "building_interface.py"}),
         ({"vessel-well", "reactor-site"}, {"plant_geometry.py", "vessel_interface.py", "well_geometry.py", "contoured_baffle.py"}),
         ({"vessel-cooling", "fins"}, {"fin_geometry.py"}),
@@ -103,7 +106,12 @@ def check_sources(names, root):
             "blender_adapter.py", "blender_detail.py", "air_insulation.py", "perforated.py",
             "installation_clearance.py", "installation_piping.py",
             "installation_catwalk.py", "installation_maintenance.py", "installation_stairs.py"))
-    if "reactor-site" in names:
+    if "gas-services" in names:
+        files.extend(root / "models" / f for f in (
+            "wistr_attached_services_draft.py", "wistr_coolant_pid_draft.py", "wistr_air_insulation.py"))
+        files.extend(root / "src/textual_graphics" / f for f in (
+            "building_hardware.py", "air_insulation.py", "blender_detail.py"))
+    if {"reactor-site", "gas-services"}.intersection(names):
         files.append(root / "models/reactor_building_layout.py")
         files.extend(root / "src/textual_graphics" / f for f in (
             "static_scene.py", "blender_adapter.py", "installation_utilities.py",
@@ -176,7 +184,7 @@ def check_sources(names, root):
             if hashlib.sha256(source.read_bytes()).hexdigest() != item["sha256"]:
                 raise ValueError(f"Shared coolant source hash mismatch for {source}")
     for stages, sources in (
-        ({"coolant-layout", "reactor-site"}, ["design/pids/coolant-system/coolant-gallery.toml"]),
+        ({"coolant-layout", "reactor-site", "gas-services"}, ["design/pids/coolant-system/coolant-gallery.toml"]),
         ({"absorbers", "absorber-gas", "absorber-system"}, ["design/pids/absorber-system/absorber-system.toml"]),
         ({"fuel", "fuel-maintenance"}, ["design/pids/fuel-maintenance/pid.toml"]),
         ({"insulation", "insulated-covers"}, ["design/engineering/insulation.toml"]),
@@ -191,7 +199,7 @@ def check_sources(names, root):
         raise ValueError("Missing inputs\n" + "\n".join(missing))
 
 
-VIEWING_MODELS = {"bank", "gallery-d096", "coolant-storage", "turbine-d096", "circulation",
+VIEWING_MODELS = {"gas-services", "bank", "gallery-d096", "coolant-storage", "turbine-d096", "circulation",
                   "reactor-site", "reactor-building", "vessel-well", "vessel-cooling", "insulated-covers", "absorber-system", "fuel-maintenance", "sector-caps"}
 
 

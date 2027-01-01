@@ -9,6 +9,8 @@ COOLANT_PREP=dict(x_bounds=(15.5,25.5),north_y=38.,height=5.,wall=.35,
                   equipment_translation=(6.,.5,0.))
 INTAKE=dict(index=2,old_angle=70.,angle=33.,radius=23.5)
 NITROGEN_XY=(-12.5,25.)
+NITROGEN_TANK_DIAMETER = 2.5
+NITROGEN_LIQUID_DIAMETER = .025
 RELEASE_STACK_XY=(-8.2,29.5)
 SCOPE=('Architectural and routing draft only. Existing process placeholders are moved without '
        'process design; shielding, segregation, ventilation, supports, heat loss and operations remain unqualified.')
