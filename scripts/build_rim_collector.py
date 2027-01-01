@@ -5,6 +5,9 @@ import bpy, bmesh
 from mathutils import Matrix, Vector as V
 
 ROOT=Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT/'src'))
+from textual_graphics.blender_detail import build_input
+
 stepped='--stepped' in sys.argv
 OUT=ROOT/'outputs'/('rim-collector' if stepped else 'covered-rim')
 OUT.mkdir(parents=True,exist_ok=True)
@@ -265,7 +268,7 @@ if not stepped:
                 p.material_index=1
         covers.append(cover)
     # Use the upper lifting hardware from the existing installation if available.
-    source=ROOT/'outputs/installation-under-cover-bundles/wistr-installation.blend'
+    source=build_input(ROOT/'outputs/installation-under-cover-bundles/wistr-installation.blend')
     if source.exists():
         with bpy.data.libraries.load(str(source)) as (src,dst):
             dst.objects=[name for name in src.objects if name.startswith('reactor.insulation_')

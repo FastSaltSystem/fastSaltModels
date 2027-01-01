@@ -1,0 +1,26 @@
+{
+  "compact": {
+    "mesh_sha256": "71c67668fb642f7b63f5e54c27138236b3c33994ebb4a8650501783c29af9d7f",
+    "meshes": 7524,
+    "modules": {
+      "10 | Installed gallery": 60,
+      "11 | Full installation": 60
+    },
+    "object_sha256": "665ff78e1a2634faf7a9559efab57cd4133fdba8a545cbe8b302a41102ede7c7",
+    "objects": 9238,
+    "scenes": 37,
+    "vertices": 1936075
+  },
+  "full": {
+    "mesh_sha256": "6c77d236b72e4d130028727577e38ac6d7470aaa1973d7b7e5055073bb4cc21c",
+    "meshes": 7524,
+    "modules": {
+      "10 | Installed gallery": 60,
+      "11 | Full installation": 60
+    },
+    "object_sha256": "665ff78e1a2634faf7a9559efab57cd4133fdba8a545cbe8b302a41102ede7c7",
+    "objects": 9238,
+    "scenes": 37,
+    "vertices": 4516299
+  }
+}

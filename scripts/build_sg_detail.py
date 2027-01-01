@@ -9,7 +9,7 @@ import numpy as np
 
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'scripts'))
-import gallery_annex as ga
+import sg_dimensions as dimensions
 OUT=ROOT/'outputs/sg-detail'
 OUT.mkdir(parents=True,exist_ok=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -22,13 +22,13 @@ FACE=1030.
 TANGENT=165.
 ELBOW=80.
 Z=1822.
-TOP=Z+ga.LEG*1000
+TOP=Z+dimensions.LEG*1000
 WATER=list(range(14))
 # A and B rows. The air tubes stay straight. Each slot has the same
 # crown, but the salt elbow height is set by rank in the active row.
 AIR=([1.5,4.5,8.5,11.5],[2.5,5.5,7.5,10.5])
 SALT=tuple([i+.5 for i in range(13) if i+.5 not in a] for a in AIR)
-NROW=ga.ROWS
+NROW=dimensions.ROWS
 DEMO=8
 # Geometric study parameters only. No pressure or joint sizing is implied.
 BORE=24.7
@@ -277,7 +277,7 @@ with (OUT/'layout.csv').open('w',newline='') as f:
 assert count==2*(14*(NROW+1)+9*NROW)
 report=dict(rows=NROW,water_positions=(NROW+1)*14,salt_paths=NROW*9,air_paths=NROW*8,
     air_slots=[[int(i+.5) for i in a] for a in AIR],checked_tubes=tested,intersections=[],
-    csv_positions=count,full_length_mm=round(ga.LENGTH*1000,3),width_mm=2*(FACE+SIDE[2]+SIDE[1]),
+    csv_positions=count,full_length_mm=round(dimensions.LENGTH*1000,3),width_mm=2*(FACE+SIDE[2]+SIDE[1]),
     floor_raise_mm=LIFT,under_chamber_mm=[round(LIFT-d,1) for d in depths],
     height_above_floor_mm=LIFT+bend('Salt',12.5)+leg(12.5)+12,
     pitch_mm=[LOW,ROW],split_pitch_mm=toe(7)-toe(6),bank_centers_mm=CENTERS,bank_gaps_mm=[round(g,1) for g in gaps],
@@ -368,7 +368,7 @@ def block(name,width,length,height,mat):
     pts=[(x*width/2,y*length/2,z*height/2) for z in (-1,1) for x,y in [(-1,-1),(1,-1),(1,1),(-1,1)]]
     return mesh(name,pts,[(3,2,1,0),(4,5,6,7)]+[(i,(i+1)%4,(i+1)%4+4,i+4) for i in range(4)],mat)
 
-L=1000*ga.LENGTH
+L=1000*dimensions.LENGTH
 BX=1374.
 H=2110.
 BAYS=8
@@ -535,7 +535,7 @@ report.update(boundary_tubes_checked=checked,access_ends=8,access_bore_mm=305,
               cover_projection_mm=68,cover_display_offset_mm=extension,
               max_tool_envelope_radius_mm=round(tool_radius,2),
               minimum_axial_tool_radius_margin_mm=round(INSIDE*cos(pi/128)-tool_radius,2),
-              gallery_roof_interface_shift_mm=round(report['height_above_floor_mm']-ga.HEIGHT*1000,1))
+              gallery_roof_interface_shift_mm=round(report['height_above_floor_mm']-dimensions.HEIGHT*1000,1))
 (OUT/'checks.json').write_text(json.dumps(report,indent=2)+'\n')
 shots[13][0].collection.children.link(longends)
 shots[8][0].collection.children.link(longends)
@@ -979,7 +979,7 @@ for c in (slim,long_slim,half_long,shells,pack,man):
         bm.free()
 for sc,stem in shots:
     bpy.context.window.scene=sc
-    if '--headers-only' not in sys.argv or (sc,stem) in shots[22:]:
+    if '--build-only' not in sys.argv and ('--headers-only' not in sys.argv or (sc, stem) in shots[22:]):
         bpy.ops.render.render(write_still=True)
     sc.render.filepath='//'+stem+'.png'
 opener=shots[28][0];bpy.context.window.scene=opener

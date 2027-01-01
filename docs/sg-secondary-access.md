@@ -22,13 +22,13 @@ The added ports use short hollow collars. The plugs and saddle envelopes borrow 
 
 The builder bores each half shell and checks the shell and collar meshes for open edges. It probes the eight new bores and checks the 315 nominal hole positions and adjacent sheet material on each of the four drilled fields. The greatest horizontal distance from a tube center to its nearest entry falls from 1,309.9 to 484.1 mm. This distance excludes insertion depth, obstacles and tool articulation.
 
-The standalone checks include a 180 mm downward stroke and a 160 mm diameter approach from 1.4 m below the top of the tube sheet. The [cross-braced frame](sg-cross-braced-plenum.md) check repeats the projections at all ten module positions. The first ±664.2 mm trial overlapped the end-brace bounding boxes by 14.2 mm. Moving the ports inward by 49.2 mm gives a minimum projected gap of 35 mm at the end bracing. The frame check extends to 300 mm above the plenum floor. The floor shoes encroach on the projection below this level. The tool would have to enter from the side above the shoes. Neither personnel clearance nor installation of the tool has been checked.
+The standalone checks include 180 mm of downward plug travel and a 160 mm diameter approach from 1.4 m below the top of the tube sheet. The earlier 35 mm approach clearance used the [prior frame](sg-cross-braced-plenum.md). The [current gallery check](sg-gallery-d096.md#scope-of-checks) finds conflicts with the later transverse braces at both ends.
 
 For plugging, a separate tool study should check entry through the smaller 63 mm bore, a turn inside the half shell, alignment with the outermost tube holes and reaction support. The present study does not demonstrate plugging reach.
 
 ## Rebuild
 
-Run from the repository root with Blender 5.2. Build the cross-braced plenum first to include the repeated-frame check. Without that file the builder reports standalone results only.
+From the repository root, run `python3 scripts/rebuild_plant.py module --run` for the complete [standalone build](plant-rebuild.md#standalone-five-section-module). Open [the generated Blender file](../outputs/sg-secondary-access/WISTR-secondary-access.blend). The following optional command also renders the six views after the lower assembly exists.
 
 ```sh
 blender --background --factory-startup --disable-autoexec --python-exit-code 1 -P scripts/build_sg_secondary_access.py

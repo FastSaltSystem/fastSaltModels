@@ -50,7 +50,7 @@ The hot thread study leaves long-term performance unresolved. Check actual engag
 
 ## Rebuild
 
-Build the lower salt inspection tee model with the original curved crossovers first, then run from the repository root.
+Run `python3 scripts/rebuild_plant.py upper --run` to generate the [five-section base](sg-five.md) and upper covers from source. For rendered views, run the following command after generating the base. Append `-- --check-studs` to compare with the optional sibling study in `fastSalt/calculations/steam-generator/outputs/upper-studs/fit.json`.
 
 ```sh
 blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python scripts/build_sg_removable.py

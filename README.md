@@ -41,6 +41,12 @@ The more recent control-annex **images** are published in the gallery. Its compl
 
 ## Edit and build
 
+Start with the [subsystem map and rebuild guide](docs/plant-rebuild.md). Run `python3 scripts/rebuild_plant.py --list` for the subsystem targets or `python3 scripts/rebuild_plant.py --check` to check the declared source inputs. The [checkpoint policy](CONTRIBUTING.md#blender-checkpoint-policy) reserves saved scenes for formal reviews, releases and explicit requests.
+
+Build the [standalone five-section steam generator module](docs/sg-secondary-access.md#rebuild) with `python3 scripts/rebuild_plant.py module --run`. The eight stages use only this repository, Python and Blender. Open `outputs/sg-secondary-access/WISTR-secondary-access.blend`.
+
+[Compact](docs/blender-detail.md) is the standard Blender viewing model. The gallery, installation and site builders simplify supported pipe meshes at export. Use `-- --detail full` to save full geometry with a separate filename.
+
 Keep the two repositories beside each other when following workflows that consume shared inputs:
 
 ```sh
@@ -67,7 +73,7 @@ Other design variants remain in [docs](docs/) and the Git history. The former re
 
 - `models/`, `src/`, `scripts/`: editable geometry, builders and checks.
 - `docs/`, `references/`: model explanations and preserved source drawings.
-- `baselines/`: deliberately saved Blender checkpoints.
+- `baselines/` holds preserved historical checkpoints.
 - `results/`: selected dated previews with provenance, viewable on GitHub.
 - `outputs/`: local generated scenes and renders, ignored by Git.
 

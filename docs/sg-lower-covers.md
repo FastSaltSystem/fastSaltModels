@@ -39,7 +39,7 @@ Keep the support under the tube sheet. On each side, 26 of the 28 bottom-row bol
 
 ## Rebuild
 
-Run in fastSaltModels with the D-094 checkpoint and the [common header samples](sg-salt-tees.md) available. Blender 5.2 writes the preview, saved model and movie in outputs/sg-lower-assembly.
+Run `python3 scripts/rebuild_plant.py lower --run` from fastSaltModels. The builder uses the [D-094 upper covers](sg-removable.md) and creates both header samples locally. To add preview views and the movie, run the Blender command below after generating the upper covers.
 
 ```sh
 blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python scripts/build_sg_lower_covers.py

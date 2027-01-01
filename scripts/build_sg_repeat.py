@@ -1,6 +1,7 @@
 """Repeating paired banks with a center air barrier. Run after build_sg_top.py."""
 import bpy
 import bmesh
+import sys
 from pathlib import Path
 from mathutils import Vector
 import numpy as np
@@ -1100,7 +1101,8 @@ shots[43][0].collection.children.link(full_gas[1])
 
 for sc,key in shots:
     win.scene=sc
-    bpy.ops.render.render(write_still=True)
+    if '--build-only' not in sys.argv:
+        bpy.ops.render.render(write_still=True)
     sc.render.filepath='//'+key+'.png'
 win.scene=shots[39][0]
 for area in bpy.context.screen.areas:
@@ -1190,4 +1192,5 @@ if(innerWidth<=770)a.parentElement.scrollLeft=a.offsetLeft-15;else a.parentEleme
 addEventListener('hashchange',show);addEventListener('keydown',e=>{if(['ArrowRight','ArrowLeft'].includes(e.key)){
 e.preventDefault();location.hash=views[(i+views.length+(e.key==='ArrowRight'?1:-1))%views.length].hash}});show();
 </script></html>"""
-(out/'index.html').write_text(html.replace('__VIEWS__',links))
+if '--build-only' not in sys.argv:
+    (out/'index.html').write_text(html.replace('__VIEWS__',links))

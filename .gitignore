@@ -2,5 +2,7 @@ __pycache__/
 *.py[cod]
 .venv/
 outputs/
-*.blend1
+# Distribute review scenes as release assets. Tracked historical scenes stay in Git.
+*.blend
+*.blend[0-9]*
 .DS_Store

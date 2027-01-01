@@ -17,6 +17,7 @@ for p in ('src', 'models', 'scripts'):
 import wistr_site as site
 import wistr_installation as installation
 from textual_graphics.static_scene import SceneBuilder
+from textual_graphics.blender_detail import add_detail_argument, save_model, build_input
 from textual_graphics.installation_piping import insulated_route
 from build_wistr import palette, camera
 from render_pms import text_on_camera
@@ -278,8 +279,9 @@ def main():
     parser.add_argument('--build-only',action='store_true')
     parser.add_argument('--with-piping',action='store_true',help='Add the checked provisional main-circuit routing')
     parser.add_argument('--view',choices=['overview','plan','alignment','turbine','process','process-plan'])
+    add_detail_argument(parser)
     args=parser.parse_args(sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else [])
-    source=ROOT/site.SOURCE; report_source=ROOT/site.SOURCE_REPORT
+    source=build_input(ROOT/site.SOURCE); report_source=ROOT/site.SOURCE_REPORT
     report=json.loads(report_source.read_text())
     bpy.ops.wm.open_mainfile(filepath=str(source))
     # Remove only presentation objects from this in-memory copy. Retain Boolean cutters and reactor assets.
@@ -323,7 +325,7 @@ def main():
                 area.spaces.active.region_3d.view_perspective='CAMERA'
                 area.spaces.active.overlay.show_overlays=False
     args.output.mkdir(parents=True,exist_ok=True)
-    data=dict(title='Fast Salt System provisional site',units='metres',source=site.SOURCE,
+    data=dict(title='Fast Salt System provisional site',units='metres',source=str(source.relative_to(ROOT)),
               source_sha256=scene['site_source_sha256'],source_report_sha256=hashlib.sha256(report_source.read_bytes()).hexdigest(),
               pad_z=site.PAD_Z,turbine=site.TURBINE,fuel_preparation=site.FUEL_PREPARATION,off_gas=site.OFF_GAS,converter=site.CONVERTER,process_annexes=b.process_annexes,turbine_layout=json.loads((ROOT/'models/turbine-layout.json').read_text()),turbine_equipment=b.turbine_equipment,
               secondary_connections=routes,validation=checks,internal_piping=piping,salt_distribution=b.salt_distribution,fuel_pressure=b.fuel_pressure,fresh_air=b.fresh_air,
@@ -332,11 +334,11 @@ def main():
         (args.output/'turbine-piping.json').write_text(json.dumps(piping,indent=2)+'\n')
     (args.output/'site-report.json').write_text(json.dumps(data,indent=2)+'\n')
     select(b,cams,'overview')
-    bpy.ops.wm.save_as_mainfile(filepath=str(args.output/'fast-salt-site.blend'))
     for view in ([] if args.build_only else ([args.view] if args.view else cams)):
         select(b,cams,view);scene.render.filepath=str(args.output/f'site-{view}-draft.png')
         bpy.ops.render.render(write_still=True)
-    select(b,cams,args.view or 'overview');bpy.ops.wm.save_as_mainfile(filepath=str(args.output/'fast-salt-site.blend'))
+    select(b,cams,args.view or 'overview')
+    save_model(args.output/'fast-salt-site.blend', args.detail, intermediate=True)
     print('SITE_OK '+json.dumps(checks),flush=True)
 
 if __name__=='__main__':main()

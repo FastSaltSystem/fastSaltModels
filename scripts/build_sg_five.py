@@ -1,4 +1,4 @@
-"""Independent five-section counterflow module, metres. Run after sg-wool-panels."""
+"""Build the five-section counterflow module from the repeating bundle, in metres."""
 import bpy, bmesh, sys, json, math
 from pathlib import Path
 from math import pi, sin, cos, sqrt
@@ -8,7 +8,11 @@ root=Path(__file__).resolve().parents[1]
 src=root/'outputs'
 out=src/'sg-five'
 out.mkdir(exist_ok=True)
-bpy.ops.wm.open_mainfile(filepath=str(src/'sg-wool-panels/WISTR-wool-panels.blend'),load_ui=False)
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from sg_components import build_module_parts
+from sg_dimensions import STOCK_LENGTH, SECTION_PITCH
+bpy.ops.wm.read_factory_settings(use_empty=True)
+build_module_parts(root)
 win=bpy.context.window
 def col(name):
     return bpy.data.collections[name]
@@ -89,7 +93,7 @@ def clipped(c,o,lo,hi,vertical=False):
     a.data.update()
     return a
 
-pitch=.4428
+pitch=SECTION_PITCH
 E=2.5*pitch
 extra=.140
 stations=[j*pitch for j in range(-2,3)]
@@ -416,7 +420,7 @@ for s,service,d,r,sz,a,b,m,bright in [
 for o in col('Lower | split headers').objects:
     if 'blind end' in o.name:
         sign=1 if bounds(o)[1][0]>0 else -1
-        clone(saltends,o,(0,sign*(E-11.07),0))
+        clone(saltends,o,(0,sign*(E-STOCK_LENGTH/2),0))
 for o in col('Crown | crossover ports').objects:
     if o.name.startswith('Upper half'):
         new=clipped(crown,o,-E,E)
@@ -587,7 +591,7 @@ win.scene=shots[0][0]
 for sc in list(bpy.data.scenes):
     if sc not in [a for a,k in shots]:bpy.data.scenes.remove(sc)
 bpy.data.orphans_purge(do_recursive=True)
-for sc,key in shots:
+for sc,key in ([] if '--build-only' in sys.argv else shots):
     if quick:sc.render.resolution_percentage=32;sc.display.render_aa='FXAA'
     win.scene=sc
     sc.render.filepath=str(out/(key+'.png'))
@@ -645,4 +649,5 @@ onhashchange=display;
 onkeydown=e=>{if(e.key==="ArrowRight"||e.key==="ArrowLeft")tabs[(index+(e.key==="ArrowRight"?1:-1)+tabs.length)%tabs.length].click()};
 display()
 </script></html>''')
-(out/'index.html').write_text('\n'.join(parts))
+if '--build-only' not in sys.argv:
+    (out/'index.html').write_text('\n'.join(parts))

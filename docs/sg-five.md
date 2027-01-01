@@ -30,7 +30,7 @@ The builder checks that each tee has a connected, closed wall with three opening
 
 ## Rebuild
 
-First build the [mineral wool gallery](sg-wool-panels.md) for the original tube and support geometry. Run from the fastSaltModels root with Blender 5.2.
+Run from the fastSaltModels root with Blender 5.2. Use `python3 scripts/rebuild_plant.py five --run` to build the intermediate model and its bundle inputs. The Blender command below also renders the views once the bundle exists. For the preferred covers and ports, use the [standalone D-096 build](plant-rebuild.md#standalone-five-section-module).
 
 ```sh
 blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python scripts/build_sg_five.py
