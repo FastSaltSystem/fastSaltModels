@@ -1,5 +1,5 @@
 """Build dependencies for the D-096 plant. Paths are relative to outputs/.
-Each step owns its products. The sector caps, fuel maintenance system, absorber system, covers, vessel and well, building, reactor site, circulation, turbine, storage, module, bank, gallery and plant targets each have a viewing model.
+Each step owns its products. The vessel cooling system, sector caps, fuel maintenance system, absorber system, covers, vessel and well, building, reactor site, circulation, turbine, storage, module, bank, gallery and plant targets each have a viewing model.
 """
 from dataclasses import dataclass
 
@@ -95,6 +95,8 @@ step("reactor-building", "build_reactor_building", "reactor-building/WISTR-react
      args="--build-only", reports="checks.json")
 step("vessel-well", "build_vessel_well", "vessel-well/WISTR-vessel-well-full.blend",
      args="--build-only", reports="checks.json")
+step("vessel-cooling", "build_vessel_cooling", "vessel-cooling/WISTR-vessel-cooling-full.blend",
+     "vessel-well", "--build-only", "checks.json")
 step("absorber-system", "build_absorber_system", "absorber-system/WISTR-absorber-system-full.blend",
      args="--build-only", reports="checks.json")
 step("fuel-maintenance", "build_fuel_system", "fuel-maintenance/WISTR-fuel-maintenance-full.blend",
@@ -102,7 +104,7 @@ step("fuel-maintenance", "build_fuel_system", "fuel-maintenance/WISTR-fuel-maint
 step("sector-caps", "build_sector_caps", "sector-caps/WISTR-sector-caps-full.blend",
      args="--build-only", reports="checks.json")
 step("reactor-site", "build_reactor_site", "reactor-site/WISTR-reactor-site-full.blend",
-     "fins reactor-building vessel-well insulated-covers absorber-system fuel-maintenance sector-caps", "--build-only", "checks.json")
+     "fins reactor-building vessel-well vessel-cooling insulated-covers absorber-system fuel-maintenance sector-caps", "--build-only", "checks.json")
 
 group = "Earlier gallery and connections"
 step("gallery", "build_sg_gallery", "sg-gallery/WISTR-gallery.blend", "clearances site", reports="fit.json")

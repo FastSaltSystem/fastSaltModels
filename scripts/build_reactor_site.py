@@ -2,7 +2,6 @@
 import argparse
 import json
 import math
-from math import cos, sin
 from pathlib import Path
 import sys
 
@@ -18,8 +17,9 @@ import fuel_interface as fuel
 import sector_interface as sectors
 from storage_installation import SITE, append_groups
 from vessel_interface import GROUPS as VESSEL, category as vessel_category, crossings, check_crossings
-from building_interface import ACCESS, EXHAUST, INLET, STRUCTURE
-from plant_geometry import group, geom, mat, smooth, sweep, fitted_view
+from building_interface import ACCESS, STRUCTURE
+import cooling_interface as cooling
+from plant_geometry import group, fitted_view
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--build-only', action='store_true')
@@ -41,16 +41,6 @@ def load(source, name):
     return win.scene
 
 
-def box(c,n,xyz,sz,m,bev=0):
-    pts=[(i*sz[0]/2,j*sz[1]/2,k*sz[2]/2) for k in (-1,1) for i,j in ((-1,-1),(1,-1),(1,1),(-1,1))]
-    ob=geom(c,n,pts,[(3,2,1,0),(4,5,6,7)]+[(i,(i+1)%4,(i+1)%4+4,i+4) for i in range(4)],m)
-    ob.location=xyz
-    if bev:
-        mod=ob.modifiers.new('Soft edges','BEVEL')
-        mod.width,mod.segments=bev,3
-    return ob
-
-
 def copy_world(c, o):
     obj = o.copy()
     # Preserve the IDs previously allocated when the early site carried
@@ -68,11 +58,6 @@ def copy_world(c, o):
     c.objects.link(obj)
 
 
-def radial(deg,r,z):
-    a=math.radians(deg)
-    return (r*cos(a),r*sin(a),z)
-
-
 # Keep the equipment and services from the fin study. The structures and
 # insulation come from their own builds.
 src = load('double-fins/WISTR-double-fins.blend', '04   Building | gas connections')
@@ -80,7 +65,7 @@ react, cut, anc, air, stair, rxshell = groups = [group(name) for name in SITE]
 # Reuse the current building, suppressing obsolete branches in this layout study.
 win.scene=src
 bpy.context.view_layer.update()
-excluded=(*ACCESS, 'Insulation ', 'reactor.insulation_', 'equipment.steam_generator_', 'equipment.coolant_pump_', 'connections.loop_', 'connections.secondary_headers.',
+excluded=(*ACCESS, 'connections.air.reactor.', 'Insulation ', 'reactor.insulation_', 'equipment.steam_generator_', 'equipment.coolant_pump_', 'connections.loop_', 'connections.secondary_headers.',
      'connections.air.generator_', 'connections.air.hot_header.', 'connections.air.stack_connection.',
      'coolant.pid.routes.H-401','coolant.pid.routes.L-10','coolant.pid.routes.G-10','coolant.pid.AC-10',
      'connections.air.outside_air_intake_','site.fresh_air_intake_','building.shell.pilaster',
@@ -88,7 +73,7 @@ excluded=(*ACCESS, 'Insulation ', 'reactor.insulation_', 'equipment.steam_genera
 for o in list(src.objects):
     if o.type!='MESH':continue
     n=o.name
-    if vessel_category(n) or absorber.category(n) or fuel.category(n) or sectors.category(n) or sectors.support_sector(n):continue
+    if vessel_category(n) or cooling.category(n) or absorber.category(n) or fuel.category(n) or sectors.category(n) or sectors.support_sector(n):continue
     if n.startswith(excluded) or (n.startswith('coolant.pid.symbols.') and '-10' in n):continue
     copy_world(react,o)
 sc = D.scenes.new('Site work')
@@ -163,72 +148,23 @@ for label, finish in named.items():
 bpy.context.view_layer.update()
 
 
-def vessel_part(prefix):
-    return next(o for o in react.objects if o.name.startswith(prefix))
-
-
-fresh = mat('Outside air','22bbae')
-metal = mat('Couplings','b8ccd2')
-steel = D.materials['Support trim']
-pale = mat('Intake louvres','c7e0e1')
-
-
-def duct(name, pts, radius, material, bend=1.7):
-    ob = sweep(air, name, smooth(pts, bend), radius, material)
-    ob['outside_envelope_m'] = 2*radius
-    ob['layout_only'] = True
-
-
-def band(c,pt,d,r,w=.115,m=metal):
-    vec=Vector(d).normalized()*w/2
-    return sweep(c,'Jacket band',[Vector(pt)-vec,Vector(pt)+vec],r,m,40)
-# Align with the two openings in the standalone building.
-u = Vector(radial(INLET[0], 1, 0))
-z0 = Vector((0, 0, INLET[1]))
-def point(r):return u*r+z0
-duct('Direct inlet', [point(7.3536),point(23.0)], 1., fresh)
-for t in [8.05,13,17.5,20.1,21.24,22.72]:band(air,point(t),u,1.045)
-def louvre(name,t,z,sz,m):
-    ob=box(air,name,point(t)+Vector((0,0,z)),sz,m,.028)
-    ob.rotation_euler.z=math.radians(INLET[0])
-louvre('Outside intake | weather hood',23.23,0,(.54,2.54,2.5),fresh)
-louvre('Intake face',23.52,0,(.08,2.30,2.24),steel)
-for i in range(-4,5):louvre('Intake blade',23.62,i*.24,(.18,2.23,.068),pale)
-
-exmat = vessel_part('connections.air.reactor.hot.cladding').active_material
-for ob in list(react.objects):
-    if ob.name.startswith('connections.air.reactor.hot_disconnect'):
-        react.objects.unlink(ob)
-        air.objects.link(ob)
-    elif ob.name.startswith(('connections.air.reactor.hot.', 'connections.air.reactor.fresh.')):
-        react.objects.unlink(ob)
-exZ = EXHAUST[1]
-exPath=[radial(EXHAUST[0],7.31,-2.77),radial(EXHAUST[0],8.30,-2.77),(-9.55,5.37,-2.77),(-9.55,5.37,exZ),(-12.90,12.90,exZ),radial(EXHAUST[0],27,exZ)]
-duct('Raised exhaust', exPath, 1.101, exmat, 1.37)
-# Preserve the established labels of the exhaust bands.
-a,b=map(Vector,exPath[3:5])
-direction=(b-a).normalized()
-for distance in (1.92,5.86):
-    band(air,a+direction*distance,direction,1.135)
-for distance in (21.24,24.35):
-    band(air,radial(EXHAUST[0],distance,exZ),radial(EXHAUST[0],1,0),1.135)
-
-for i, ob in enumerate(list(air.objects)[-4:], 34):
-    ob.data.name = ob.name = f'Jacket band.{i:03}'
-white = mat('Flow arrows','fffef0')
-def mark(c,n,a,b,r,t=.5):
-    # A thin arrow follows the outer jacket surface, visible in plan.
-    axis=(Vector(b)-Vector(a)).normalized()
-    y=Vector((0,0,1)).cross(axis).normalized()
-    z=axis.cross(y)
-    p=Vector(a).lerp(Vector(b),t)
-    verts=[]
-    for x,v in [(-1,-.16),(-1,.16),(.06,.16),(.06,.52),(1,0),(.06,-.52),(.06,-.16)]:
-        verts.append(p+axis*x+y*v+z*math.sqrt((r+.055)**2-v**2))
-    geom(c,n,verts,[(6,2,1,0),(6,4,2),(2,4,3),(5,4,6)],white)
-
-mark(air,'Outside to well',point(19.7),point(17.65),1)
-mark(air,'Well to stack',exPath[3],exPath[4],1.101,.62)
+# The building owns the two hidden wall cutters. Install only the cooling
+# collections, never the structural context shown in the cooling review scenes.
+finishes = {m.name:m for m in D.materials}
+cooling_groups = append_groups(inputs/cooling.INPUT, cooling.GROUPS)
+for source,key in zip(cooling_groups,cooling.GROUPS,strict=True):
+    target = air if key in cooling.DUCTS else react
+    for ob in source.objects:
+        assert cooling.category(ob.name)==key, ob.name
+        target.objects.link(ob)
+        label = ob.pop('cooling_finish')
+        if label in finishes:
+            ob.active_material = finishes[label]
+D.batch_remove(ids=cooling_groups)
+D.orphans_purge(do_recursive=True)
+bpy.context.view_layer.update()
+assert sum(bool(cooling.category(o.name)) for o in react.objects)==23
+assert sum(bool(cooling.category(o.name)) for o in air.objects)==26
 
 # Keep movable assemblies intact. Only the outlet jacket and its seats are
 # installed as fixed world-space meshes, as in the D-096 site.
@@ -284,6 +220,7 @@ bpy.context.view_layer.update()
 assert sum(bool(fuel.category(o.name)) for o in react.objects)==1093
 # Reject stale footprints when attached equipment or services have moved.
 check_crossings(crossings(react.objects))
+cooling.check_sleeve(react.objects)
 counts = {g.name: len(g.objects) for g in groups}
 assert tuple(counts.values()) == (3060, 4, 28, 28, 238, 12), counts
 assert sum(m.type == 'BOOLEAN' for g in (cut, rxshell) for o in g.objects for m in o.modifiers) == 4

@@ -1,4 +1,4 @@
-"""D-096 fixed vessel, well and cooling surfaces. Coordinates in plant metres."""
+"""D-096 fixed vessel, well and service interfaces. Coordinates in plant metres."""
 import json
 import math
 from pathlib import Path
@@ -12,12 +12,7 @@ GROUPS = {
     'Vessel | Spider': ('reactor.spider.',),
     'Vessel | Nozzles': ('reactor.cold_inlet_', 'reactor.hot_outlet_'),
     'Vessel | Supports': ('reactor.vessel_support_', 'reactor.vessel_absorber_support_'),
-    'Vessel | Fins': ('reactor.vessel.fins.',),
     'Well | Concrete': ('reactor.well.',),
-    'Well | Inner baffle': ('reactor.baffle.vertical_sheet',),
-    'Well | Bottom divider': ('reactor.baffle.floor_sheet',),
-    'Well | Outer baffle': ('reactor.baffle.outer_sheet',),
-    'Well | Closure': ('reactor.air_annulus_lid.',),
 }
 
 

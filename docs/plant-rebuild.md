@@ -19,12 +19,12 @@ The [Python build map](../models/plant_build.py) groups the current construction
 | [Sector caps and plugs](sector-caps.md) | `sector-caps` | One stage from Python. Six seated assemblies with fasteners and 24 hooks. Six separate frame collections belong to the fuel tank sectors. |
 | [Fuel maintenance](fuel-maintenance.md) | `fuel-maintenance` | One stage from Python and the fuel maintenance P&ID. Includes six tanks, three pressure units and their services. |
 | Historical fuel maintenance and catwalk | `fuel`, `catwalk`, `tanks` | Uses the prior site, storage study and service routes. |
-| Vessel cooling | `baffle`, `fins` | Uses the tank and well assembly. Two scripts named `render_…` also generate required geometry. |
+| [Vessel cooling](vessel-cooling.md) | `vessel-cooling` | Builds the fins, baffles, divider, closure, collector and ducts using only `vessel-well` and local sources. |
 | Steam generator tube bundles | `tube-layout`, `bundles` | Independent Python geometry in four stages. |
 | [Reactor building structure](reactor-building.md) | `reactor-building` | Shell, floor, north services, access, stair and air openings. One stage with no input models. |
-| [Reactor vessel and well](vessel-well.md) | `vessel-well` | Fixed vessel, nozzles, supports, spider, fins and well including baffles. One stage with local interface dimensions and no input scenes. |
+| [Reactor vessel and well](vessel-well.md) | `vessel-well` | Fixed vessel, nozzles, supports, spider and concrete well. One stage with local interface dimensions and no input scenes. |
 | [Insulation and lifting](insulation-fit.md#standalone-covers) | `insulated-covers` | One stage from Python and the sibling insulation specification. The six covers and fixed outlet have separate collections. |
-| [Reactor building and site](reactor-site.md) | `reactor-site` | Combines the building, vessel, fixed services, covers and air ducts from `reactor-building`, `vessel-well`, `fins`, `sector-caps`, `absorber-system`, `fuel-maintenance` and `insulated-covers`. |
+| [Reactor building and site](reactor-site.md) | `reactor-site` | Combines the building, vessel, fixed services, covers and air ducts from `reactor-building`, `vessel-well`, `vessel-cooling`, `fins`, `sector-caps`, `absorber-system`, `fuel-maintenance` and `insulated-covers`. |
 | Steam generator modules | `five`, `upper`, `lower`, `module`, `bank` | Independent D-096 module and ten-module bank. The earlier `ten` is retained for comparison. |
 | Independent gallery | `gallery-d096` | Six preferred banks, gallery equipment and building. No site input. |
 | Coolant preparation and storage | `coolant-storage` | Builds TK-401, local services, silo and preparation room directly from Python and two engineering inputs. |
@@ -116,13 +116,14 @@ python3 scripts/rebuild_plant.py reactor --run
 python3 scripts/rebuild_plant.py plant --run
 ```
 
-The last command runs 52 current stages, including the first three targets. Each builder runs in a new Blender process. It stops at a failed stage or a missing or unchanged expected product. The runner requests full geometry at intermediate stages. The final [Compact](blender-detail.md) file is `outputs/sg-gallery-d096/WISTR-gallery-D096.blend`. Append `--detail full` for a separate full-resolution final file.
+The last command runs 53 current stages, including the first three targets. Each builder runs in a new Blender process. It stops at a failed stage or a missing or unchanged expected product. The runner requests full geometry at intermediate stages. The final [Compact](blender-detail.md) file is `outputs/sg-gallery-d096/WISTR-gallery-D096.blend`. Append `--detail full` for a separate full-resolution final file.
 
 When only one subsystem changes, `--from` selects that stage and its downstream steps. First read the list of reused inputs. The runner checks their presence. It does not establish their freshness. Use a complete build when multiple inputs change.
 
 ```sh
 python3 scripts/rebuild_plant.py plant --from reactor-building --check
 python3 scripts/rebuild_plant.py plant --from vessel-well --check
+python3 scripts/rebuild_plant.py plant --from vessel-cooling --check
 python3 scripts/rebuild_plant.py plant --from upper --check
 python3 scripts/rebuild_plant.py plant --from upper --run
 ```
@@ -137,7 +138,7 @@ On 1 January 2027 Blender 5.2.2 built all ten gallery stages with empty outputs 
 
 The [empty building](reactor-building.md#verification) built independently and matched all 557 structural objects. The six stages starting at `reactor-building` reproduced both D-096 plant geometry records using the other components from the earlier clean build.
 
-The [vessel and well](vessel-well.md#verification) built without earlier models or the sibling repository. All 67 objects matched D-096. The six downstream stages including `vessel-well` reproduced both plant geometry records.
+The [vessel and well](vessel-well.md#verification) built without earlier models or the sibling repository. All 61 structural parts matched D-096. The [vessel cooling](vessel-cooling.md#verification) stage added 49 matching parts. The site contained all 3,370 objects and reproduced both installed plant geometry records.
 
 The [insulated covers](insulation-fit.md#standalone-covers) built independently with empty outputs. The site gets its remaining equipment from `fins`. The earlier `covers` and `clearances` stages remain available through the historical gallery build.
 

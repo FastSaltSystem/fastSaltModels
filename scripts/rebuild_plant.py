@@ -60,7 +60,11 @@ def check_sources(names, root):
         ({"install-gallery", "banks", "reactor-site"}, {"storage_installation.py"}),
         ({"reactor-site", "reactor-building"}, {"plant_geometry.py", "building_interface.py"}),
         ({"vessel-well", "reactor-site"}, {"plant_geometry.py", "vessel_interface.py", "well_geometry.py", "contoured_baffle.py"}),
-        ({"vessel-well", "fins"}, {"fin_geometry.py"}),
+        ({"vessel-cooling", "fins"}, {"fin_geometry.py"}),
+        ({"vessel-cooling", "reactor-site"}, {"cooling_interface.py"}),
+        ({"vessel-cooling"}, {"cover_envelopes.py", "storage_installation.py", "building_interface.py",
+                              "plant_geometry.py", "vessel_interface.py", "well_geometry.py", "well_passages.py",
+                              "contoured_baffle.py"}),
         ({"vessel-well", "passages"}, {"well_geometry.py", "well_passages.py", "contoured_baffle.py"}),
         ({"sector-caps", "insulated-covers", "covers", "collector", "reactor-site"}, {"cover_envelopes.py", "contoured_baffle.py"}),
         ({"absorber-system", "reactor-site"}, {"absorber_interface.py", "plant_geometry.py"}),
@@ -97,7 +101,7 @@ def check_sources(names, root):
             "blender_adapter.py", "blender_detail.py", "air_insulation.py", "perforated.py",
             "installation_clearance.py", "installation_piping.py",
             "installation_catwalk.py", "installation_maintenance.py", "installation_stairs.py"))
-    if {"vessel-well", "reactor-site"}.intersection(names):
+    if {"vessel-cooling", "reactor-site"}.intersection(names):
         files.append(root / "models/vessel-crossings.json")
     if {"installation", "absorber-system", "sector-caps"}.intersection(names):
         files.append(root / "models/absorber_layout.py")
@@ -127,7 +131,10 @@ def check_sources(names, root):
             "static_scene.py", "reactor_lifting.py", "reactor_insulation_cover.py",
             "reactor_checks.py", "reactor_handling.py", "blender_adapter.py", "blender_detail.py",
             "perforated.py"))
-    if "vessel-well" in names:
+    if "vessel-cooling" in names:
+        files.extend(root / "models" / f for f in ("absorber_layout.py", "reactor_building_layout.py"))
+        files.extend(root / "src/textual_graphics" / f for f in ("reactor_air.py", "air_insulation.py"))
+    if {"vessel-well", "vessel-cooling"}.intersection(names):
         files.extend(root / "models" / f for f in (
             "wistr_reactor.py", "wistr_air_insulation.py"))
         files.extend(root / "src/textual_graphics" / f for f in (
@@ -178,7 +185,7 @@ def check_sources(names, root):
 
 
 VIEWING_MODELS = {"bank", "gallery-d096", "coolant-storage", "turbine-d096", "circulation",
-                  "reactor-site", "reactor-building", "vessel-well", "insulated-covers", "absorber-system", "fuel-maintenance", "sector-caps"}
+                  "reactor-site", "reactor-building", "vessel-well", "vessel-cooling", "insulated-covers", "absorber-system", "fuel-maintenance", "sector-caps"}
 
 
 def products(name, detail):

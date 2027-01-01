@@ -1,4 +1,4 @@
-"""Common fin geometry for the clearance study and the standalone vessel."""
+"""Common fin geometry for the clearance study and the vessel-cooling model."""
 import math
 from math import pi, sin, cos, sqrt
 import bpy, bmesh

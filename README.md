@@ -53,6 +53,8 @@ Build the [empty reactor building](docs/reactor-building.md) with `python3 scrip
 
 Build the [reactor vessel and well](docs/vessel-well.md) with `python3 scripts/rebuild_plant.py vessel-well --run`. This one-stage model omits attached equipment and services. Open scene 02 for the vessel alone or scene 06 for a cutaway.
 
+Build [vessel cooling](docs/vessel-cooling.md) with `python3 scripts/rebuild_plant.py vessel-cooling --run`. Scene 02 shows the fins, scene 03 separates the baffles in section and scene 06 shows the cooling passages around the vessel.
+
 Build the [six sector caps and plugs](docs/sector-caps.md) with `python3 scripts/rebuild_plant.py sector-caps --run`. Scene 04 isolates the plug and fasteners. Scenes 05 and 06 show the fuel tank sector supports separately.
 
 Build the [six insulation covers, lifting hardware and fixed exhaust jacket](docs/insulation-fit.md#standalone-covers) with `python3 scripts/rebuild_plant.py insulated-covers --run`. Open scene 02 to see one cover lifted or scene 05 to inspect the underside.
