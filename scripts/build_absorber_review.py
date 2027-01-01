@@ -10,12 +10,27 @@ rows=[]
 for n in range(1,7):
  o=bpy.data.objects[f'reactor.absorber_{n}.rectangular_tank']
  before=[o.matrix_world@v.co for v in o.data.vertices];low=min(p.z for p in before);high=max(p.z for p in before)
- assert abs(low+7.57)<1e-4 and abs(high+3.62)<1e-4
- inv=o.matrix_world.inverted()
- for v in o.data.vertices:
-  p=o.matrix_world@v.co
-  if abs(p.z-low)<1e-4:p.z=-7.27;v.co=inv@p
- o.data.update();o['chamber_bottom_basis']='Active-core bottom; bottom-reflector volume excluded by owner 2026-10-15'
+ # Fresh reactor builds already use the active-core bottom. Only the
+ # historical site needs cropping. Reject any other envelope.
+ assert abs(high+3.62)<1e-4,(o.name,low,high)
+ if abs(low+7.57)<1e-4:
+  inv=o.matrix_world.inverted()
+  for v in o.data.vertices:
+   p=o.matrix_world@v.co
+   if abs(p.z-low)<1e-4:p.z=-7.27;v.co=inv@p
+  o.data.update()
+ else:
+  assert abs(low+7.27)<1e-5,(o.name,low,high)
+  # The bottom-feed model uses the original local origin. Rebase the
+  # current envelope without changing any world-space vertex positions.
+  previous = o.matrix_world.copy()
+  o.location.z = 2.725
+  bpy.context.view_layer.update()
+  o.data.transform(o.matrix_world.inverted() @ previous)
+  o.data.update()
+  assert all((o.matrix_world @ v.co - q).length < 1e-5
+             for v, q in zip(o.data.vertices, before))
+ o['chamber_bottom_basis']='Active-core bottom; bottom-reflector volume excluded by owner 2026-10-15'
  after=[o.matrix_world@v.co for v in o.data.vertices]
  assert abs(min(p.z for p in after)+7.27)<1e-5
  assert abs(max(p.z for p in after)-high)<1e-5

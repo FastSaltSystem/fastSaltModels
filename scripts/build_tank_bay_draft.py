@@ -7,6 +7,7 @@ import argparse, copy, hashlib, json, math, sys
 from pathlib import Path
 from types import SimpleNamespace
 import bpy
+import bmesh
 from mathutils import Vector, Matrix
 from mathutils.bvhtree import BVHTree
 ROOT=Path(__file__).resolve().parents[1]
@@ -29,8 +30,30 @@ def remove_prefix(prefix):
     for o in list(removed):bpy.data.objects.remove(o,do_unlink=True)
 
 
+class SiteBuilder(SceneBuilder):
+    """Build cylinders without running an operator on the entire loaded site."""
+
+    def cylinder(self, name, parent, radius, depth, position, mat, vertices=64, bevel=.02):
+        # Match primitive_cylinder_add's topology, UVs and default mesh naming.
+        # The layout builders update the view layer before reading world geometry.
+        mesh = bpy.data.meshes.new("Cylinder")
+        bm = bmesh.new()
+        try:
+            bm.loops.layers.uv.new("UVMap")
+            bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=vertices,
+                                  radius1=radius, radius2=radius, depth=depth, calc_uvs=True)
+            for face in bm.faces:
+                face.select_set(True)
+            bm.to_mesh(mesh)
+        finally:
+            bm.free()
+        mesh.update()
+        obj = bpy.data.objects.new("Cylinder", mesh)
+        return self.finish(obj, name, parent, mat, position, bevel)
+
+
 def builder():
-    b=SceneBuilder();b.collections={c.name:c for c in bpy.data.collections}
+    b=SiteBuilder();b.collections={c.name:c for c in bpy.data.collections}
     b.materials={m.name:m for m in bpy.data.materials}
     b.assemblies={o.name:o for o in bpy.data.objects if o.type=='EMPTY'}
     return b
@@ -301,6 +324,12 @@ def main():
     args=parser.parse_args(sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else [])
     args.output.mkdir(parents=True,exist_ok=True)
     bpy.ops.wm.open_mainfile(filepath=str(args.output/'geometry-checkpoint.blend' if args.resume else args.source))
+    # The site overview can leave thousands of presentation Booleans enabled.
+    # Check and copy complete parts, including when resuming a saved draft.
+    scene = bpy.context.scene
+    if scene.get("section_cutaway"):
+        scene["section_cutaway"] = False
+        scene.update_tag()
     for c in bpy.data.collections:c.hide_viewport=False
     for o in bpy.data.objects:o.hide_viewport=False
     bpy.context.view_layer.update()

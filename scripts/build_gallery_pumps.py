@@ -148,7 +148,8 @@ for i,k in enumerate('ABC'):
     assert len(verts)%64==0
     for end in range(len(verts),0,-64):
         ring=verts[end-64:end]
-        mid=sum((v.co for v in ring),Vector())/64
+        # Sum in double precision so tapering preserves the discharge plane.
+        mid=Vector(tuple(sum(v.co[axis] for v in ring)/len(ring) for axis in range(3)))
         distance=(cold.matrix_world@mid-(center+Vector((1.18,0,0)))).length
         if end==len(verts):assert distance<1e-4
         if distance>=.9:break

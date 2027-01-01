@@ -6,6 +6,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
+import time
 import tomllib
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -116,6 +117,7 @@ def run(names, blender, detail):
     (ROOT / "outputs").mkdir(exist_ok=True)
     for i, name in enumerate(names, 1):
         step = STEPS[name]
+        started = time.perf_counter()
         print(f"[{i}/{len(names)}] {step.subsystem} / {name}", flush=True)
         args = arguments(name, detail)
         files = list(products(name, detail))
@@ -127,6 +129,7 @@ def run(names, blender, detail):
         for p in files:
             if not p.is_file() or not p.stat().st_size or p.stat().st_mtime_ns == before[p]:
                 raise ValueError(f"Stage {name} did not regenerate {p}")
+        print(f"Completed {name} in {time.perf_counter() - started:.1f} s", flush=True)
     print("Built", next(products(names[-1], detail)))
 
 

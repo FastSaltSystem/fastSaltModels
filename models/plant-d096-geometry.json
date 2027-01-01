@@ -46,5 +46,29 @@
     "objects": 9238,
     "scenes": 37,
     "vertices": 4512339
+  },
+  "clean-build-compact": {
+    "mesh_sha256": "30d844122d9fecb334b2d988a3db9b5011e2aeb38f0c0687e0235bd7a20030c9",
+    "meshes": 7469,
+    "modules": {
+      "10 | Installed gallery": 60,
+      "11 | Full installation": 60
+    },
+    "object_sha256": "a13189adfd9a7b108f03519a7d32393c6ee2088a19eb88ff96ec7bf50ac6e321",
+    "objects": 9238,
+    "scenes": 37,
+    "vertices": 1932115
+  },
+  "clean-build-full": {
+    "mesh_sha256": "b222e32fd2385e0cb20fac1040aabcb8fa2535d4b5779bdc17433e3bb71aa5f5",
+    "meshes": 7469,
+    "modules": {
+      "10 | Installed gallery": 60,
+      "11 | Full installation": 60
+    },
+    "object_sha256": "a13189adfd9a7b108f03519a7d32393c6ee2088a19eb88ff96ec7bf50ac6e321",
+    "objects": 9238,
+    "scenes": 37,
+    "vertices": 4512339
   }
 }
