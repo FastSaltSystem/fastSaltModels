@@ -18,17 +18,20 @@ The [Python build map](../models/plant_build.py) groups the current construction
 | Fuel maintenance and catwalk | `fuel`, `catwalk`, `tanks` | Uses the prior site, storage study and service routes. |
 | Vessel cooling and insulation | `baffle`, `fins`, `insulated-covers` | Uses the tank and well assembly. Two scripts named `render_…` also generate required geometry. |
 | Steam generator tube bundles | `tube-layout`, `bundles` | Independent Python geometry in four stages. |
-| Gallery and connections | `gallery`, `routes`, `counterflow`, `panels` | Combines reactor building, site and bundles. Includes the previous generator layout. |
+| Gallery and connections | `gallery`, `routes`, `counterflow` | Combines reactor building, site and bundles. Includes the previous generator layout. |
 | Steam generator modules | `five`, `upper`, `lower`, `module`, `bank` | Independent D-096 module and ten-module bank. The earlier `ten` is retained for comparison. |
 | Independent gallery | `gallery-d096` | Six preferred banks, gallery equipment and building. No site input. |
-| Gallery installation | `install-gallery` | Joins the standalone gallery to the `coolant-storage` site and turbine equipment from `counterflow`. |
-| Earlier studies | `ten`, `tees`, `upper-tees`, `banks`, `plenum`, `bracing`, `cross-bracing`, `frame` | Retained for historical comparisons outside the current plant build. |
+| Coolant preparation and storage | `coolant-storage` | Builds TK-401, local services, silo and preparation room directly from Python and two engineering inputs. |
+| Gallery installation | `install-gallery` | Joins the full gallery and storage models to the site, connecting pipes and turbine equipment from `counterflow`. |
+| Earlier studies | `casing`, `inlet`, `exhaust`, `base`, `seats`, `panels`, `ten`, `tees`, `upper-tees`, `banks`, `plenum`, `bracing`, `cross-bracing`, `frame` | Retained for historical comparisons outside the current plant build. |
 | Coolant pumps | `pump`, `pumps` | Standalone pump geometry is independent. Installation uses the frame and gas services. |
 | Plant assembly | `insulation`, `plant` | Combines the installed equipment, revised covers and preferred modules. |
 
 ## Coolant storage and the tank-bay stage
 
-The historical `tank-bay` target builds the first enclosure for coolant salt storage tank TK-401 beside coolant preparation. It also checks the maintenance laydown area. Later stages reshape the enclosure and `coolant-storage` installs the current TK-401. The absorber reservoirs are inside the reactor hot plenum. The absorber tanks are in the core.
+Build [the current tank, preparation room and silo](coolant-storage-fit.md) in one stage with `python3 scripts/rebuild_plant.py coolant-storage --run`. This works with empty outputs and the sibling fastSalt tank specification and inventory results. To update a previously built plant after a local storage edit, use `python3 scripts/rebuild_plant.py plant --from coolant-storage --run`. The five affected stages include storage, gallery installation, pumps, insulation and the final plant. Rebuild other upstream stages first if their inputs changed.
+
+The historical `tank-bay` target builds the first enclosure for coolant salt storage tank TK-401 beside coolant preparation. It also checks the maintenance laydown area. Later stages reshape the enclosure and `install-gallery` imports the current TK-401. The absorber reservoirs are inside the reactor hot plenum. The absorber tanks are in the core.
 
 The turbine site opens in a presentation cutaway. The tank-bay builder switches this off in its working copy before evaluating the site, so clearance checks and laydown copies use whole parts. Its site builder creates cylindrical meshes directly, avoiding a scene update for each ladder rung, rail post and fitting. The fully generated tank bay must produce both the Blender file and `tank-bay-report.json`. The runner prints elapsed time for each completed stage.
 
@@ -95,7 +98,7 @@ python3 scripts/rebuild_plant.py reactor --run
 python3 scripts/rebuild_plant.py plant --run
 ```
 
-The last command runs 58 current stages, including the first three targets. Each builder runs in a new Blender process. It stops at a failed stage or a missing or unchanged expected product. The runner requests full geometry at intermediate stages. The final [Compact](blender-detail.md) file is `outputs/sg-gallery-d096/WISTR-gallery-D096.blend`. Append `--detail full` for a separate full-resolution final file.
+The last command runs 52 current stages, including the first three targets. Each builder runs in a new Blender process. It stops at a failed stage or a missing or unchanged expected product. The runner requests full geometry at intermediate stages. The final [Compact](blender-detail.md) file is `outputs/sg-gallery-d096/WISTR-gallery-D096.blend`. Append `--detail full` for a separate full-resolution final file.
 
 When only one subsystem changes, `--from` selects that stage and its downstream steps. First read the list of reused inputs. The runner checks their presence. It does not establish their freshness. Use a complete build when multiple inputs change.
 
@@ -110,7 +113,11 @@ This example rebuilds both sets of covers, the D-096 module, its bank and the in
 
 On 1 January 2027 Blender 5.2.2 built all ten gallery stages with empty outputs and no sibling hub. The six banks matched D-096 at 33,170 mesh placements each. The largest coordinate difference across the 39 gallery collections was 0.00763 mm. All 54 checked connection faces agreed within 0.003 mm. The eight straight tool approach conflicts per bank remain unchanged.
 
-### Clean plant build
+### Independent storage verification
+
+The one-stage storage build started with empty outputs. The five affected stages used unchanged upstream inputs from the clean build below. The current installation now reads the three site loops, pump locations and turbine runs directly from `counterflow`. Six intermediate generator studies remain available through the earlier `banks` build. They are outside the 52-stage plant plan. Both final models matched the existing clean-build geometry fingerprints exactly. The pump and two gallery reports were unchanged. The legacy `tank-bay` stage still provides site and laydown work for upstream builders.
+
+### Earlier 58-stage clean plant build
 
 Blender 5.2.2 completed all 58 stages starting with empty outputs in an isolated checkout of fastSaltModels `b2bb421` with the fixes described here and fastSalt `d1444f2`. The run resumed at the affected stages as fixes were made. All intermediate files came from this build. Earlier installations were used only for comparison. A single uninterrupted repeat remains untested.
 
@@ -139,6 +146,6 @@ The [small reference file](../models/plant-d096-geometry.json) records the origi
 
 ### Next steps
 
-1. **Separate the remaining site inputs.** The gallery now builds independently. The storage and turbine inputs still carry earlier gallery studies. Isolate those site interfaces before retiring the older layout builders.
+1. **Separate the remaining site inputs.** The gallery now builds independently. Storage also builds independently. Extract the turbine equipment and remaining site runs from `counterflow` before retiring that layout from the plant build.
 2. **Separate the vessel, services and building.** Have the absorber, fuel maintenance, vessel cooling, structural and insulation builders consume named attachment points from the [existing assembly API](../src/textual_graphics/assembly_model.py). Move building-specific routes and cuts to installation. Preserve the existing calculation and P&ID identifiers.
 3. **Keep presentation work optional.** Some intermediate builders still read earlier HTML pages or generate stills. Move that work after geometry and checks. Retire obsolete construction steps only after their replacements reproduce the required geometry.

@@ -12,7 +12,8 @@ import rebuild_plant as build
 class PlantBuildTests(unittest.TestCase):
     def test_current_and_historical_build_paths(self):
         names = build.plan("plant")
-        historical = {"ten", "tees", "upper-tees", "banks", "plenum", "bracing", "cross-bracing", "frame"}
+        historical = {"casing", "inlet", "exhaust", "base", "seats", "panels",
+                      "ten", "tees", "upper-tees", "banks", "plenum", "bracing", "cross-bracing", "frame"}
         self.assertEqual(set(build.STEPS) - set(names), historical)
         self.assertEqual(set(build.plan("frame")) - set(names), historical)
         names += [n for n in build.plan("frame") if n in historical]
@@ -84,11 +85,28 @@ class PlantBuildTests(unittest.TestCase):
         self.assertEqual(build.plan("plant", "gallery-d096"),
                          ["gallery-d096", "install-gallery", "pumps", "insulation", "plant"])
 
+    def test_standalone_storage(self):
+        names = build.plan("coolant-storage")
+        self.assertEqual(names, ["coolant-storage"])
+        self.assertEqual(build.external_inputs(names), [])
+        build.check_sources(names, ROOT)
+        self.assertEqual(build.arguments("coolant-storage", "full"), ["--build-only", "--detail", "full"])
+        self.assertEqual([p.name for p in build.products("coolant-storage", "compact")],
+                         ["WISTR-coolant-storage.blend", "WISTR-coolant-storage-full.blend", "layout.json"])
+        self.assertEqual(build.plan("plant", "coolant-storage"),
+                         ["coolant-storage", "install-gallery", "pumps", "insulation", "plant"])
+        self.assertIn("panels", build.plan("banks"))
+        self.assertNotIn("panels", build.plan("plant"))
+        for stage in ("install-gallery", "banks"):
+            inputs = build.external_inputs([stage])
+            self.assertIn("coolant-storage-standalone/WISTR-coolant-storage-full.blend", inputs)
+            self.assertNotIn("coolant-storage-standalone/WISTR-coolant-storage.blend", inputs)
+
     def test_rebuild_boundary(self):
         names = build.plan("plant", "upper")
         self.assertEqual(names, ["upper", "lower", "module", "bank", "gallery-d096", "install-gallery", "pumps", "insulation", "plant"])
         self.assertEqual({Path(p).parent.name for p in build.external_inputs(names)},
-                         {"sg-five", "sg-repeat", "coolant-storage", "sg-gallery-counterflow",
+                         {"sg-five", "sg-repeat", "coolant-storage-standalone", "sg-gallery-counterflow",
                           "salt-pump", "site-coolant-pid", "insulated-covers"})
         with self.assertRaises(ValueError):
             build.plan("pump", "upper")
