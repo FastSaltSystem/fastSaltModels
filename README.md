@@ -49,6 +49,8 @@ Build the [standalone D-096 ten-module steam generator](docs/sg-bank-d096.md) wi
 
 Build the [independent steam generator gallery](docs/plant-rebuild.md#standalone-six-generator-gallery) with `python3 scripts/rebuild_plant.py gallery-d096 --run`. It includes all six preferred generators, frames, air systems, enclosure and gallery piping. Open scene 10 for the interior or scene 16 for the exposed banks.
 
+Build the [three coolant loops and pump row](docs/coolant-circulation.md) with `python3 scripts/rebuild_plant.py circulation --run`. This builds the pump and the six-view circulation model from source without the reactor building or gallery.
+
 Build the [standalone turbine plant](docs/turbine-equipment.md#standalone-d-096-turbine-plant) with `python3 scripts/rebuild_plant.py turbine-d096 --run`. This one-stage build uses the sibling fastSalt equipment sizing data and needs no existing Blender files.
 
 [Compact](docs/blender-detail.md) is the standard Blender viewing model. The gallery, installation and site builders simplify supported pipe meshes at export. Use `-- --detail full` to save full geometry with a separate filename.

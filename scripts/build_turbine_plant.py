@@ -16,8 +16,8 @@ import wistr_site as site
 from turbine_equipment import add_equipment
 from turbine_pipe_geometry import add_piping
 from site_envelope import envelope
-from plant_geometry import group, geom, mat
-from turbine_interface import check_connections, sweep, smooth, STEAM_HEADER, WATER_HEADER
+from plant_geometry import group, geom, mat, smooth, sweep, fitted_view
+from turbine_interface import check_connections, STEAM_HEADER, WATER_HEADER
 
 parser = argparse.ArgumentParser(description=__doc__)
 add_detail_argument(parser)
@@ -142,59 +142,13 @@ report = dict(equipment=equipment, source_hashes=piping["source_hashes"],
 shots = []
 
 
-def view(title, key, groups, direction, h=1360, w=2080):
-    sc = D.scenes.new(title)
-    win.scene = sc
-    for g in groups:
-        sc.collection.children.link(g)
-    cam = D.objects.new(key+' camera', D.cameras.new(key))
-    sc.collection.objects.link(cam)
-    sc.camera = cam
-    eye = Vector(direction).normalized()
-    if eye.z != 1:
-        cam.rotation_euler = (-eye).to_track_quat('-Z', 'Y').to_euler()
-    cam.data.type = 'ORTHO'
-    cam.data.sensor_fit = 'HORIZONTAL'
-    cam.data.clip_end = 500
-    bpy.context.view_layer.update()
-    # Fit the apron, electrical annex and elevated crossovers in every view.
-    rot = cam.rotation_euler.to_matrix()
-    inverse = rot.transposed()
-    corners = np.array([inverse @ (o.matrix_world @ Vector(p))
-                        for g in groups for o in g.objects for p in o.bound_box])
-    lo, hi = corners.min(0), corners.max(0)
-    cam.location = rot @ Vector((hi+lo)/2) + eye*145
-    cam.data.ortho_scale = 1.09*max(hi[0]-lo[0], (hi[1]-lo[1])*w/h)
-    sc.unit_settings.system = 'METRIC'
-    sc.render.engine = 'BLENDER_WORKBENCH'
-    sc.view_settings.view_transform = 'Standard'
-    sc.world = D.worlds.new(key)
-    sc.world.color = (.91, .94, .97)
-    sh = sc.display.shading
-    sh.light = 'STUDIO'
-    sh.color_type = 'MATERIAL'
-    sh.studio_light = 'paint.sl'
-    sh.show_cavity = True
-    sh.cavity_type = 'BOTH'
-    sh.curvature_ridge_factor = 1.25
-    sh.curvature_valley_factor = 1.2
-    sh.show_specular_highlight = False
-    sc.display.render_aa = '8'
-    sc.render.resolution_x = w
-    sc.render.resolution_y = h
-    sc.render.resolution_percentage = 100
-    sc.render.filepath = '//'+key+'.png'
-    sc.render.image_settings.file_format = 'PNG'
-    shots.append((sc, key))
-
-
 center = (wall-length/2, cy, -2)
-view('01 | Turbine plant', 'hall', [hall, trunk], (.4,-1,.85), 1580)
-view('02 | Plan', 'plan', [hall, trunk], (0,0,1), 1820)
-view('03 | Shaft train and upper equipment', 'upper', [upper], (.22,-1,.57), 1020)
-view('04 | Floor equipment', 'floor', [lower], (.35,-1,.9), 1500)
-view('05 | Steam and feedwater circuits', 'piping', [pipes, trunk], (.5,-1,.63))
-view('06 | Building and gallery connections', 'building', [hall, shell, trunk], (1,-.62,.52), 1720)
+fitted_view(shots, '01 | Turbine plant', 'hall', [hall, trunk], (.4,-1,.85), 1580)
+fitted_view(shots, '02 | Plan', 'plan', [hall, trunk], (0,0,1), 1820)
+fitted_view(shots, '03 | Shaft train and upper equipment', 'upper', [upper], (.22,-1,.57), 1020)
+fitted_view(shots, '04 | Floor equipment', 'floor', [lower], (.35,-1,.9), 1500)
+fitted_view(shots, '05 | Steam and feedwater circuits', 'piping', [pipes, trunk], (.5,-1,.63))
+fitted_view(shots, '06 | Building and gallery connections', 'building', [hall, shell, trunk], (1,-.62,.52), 1720)
 win.scene = shots[0][0]
 for scene in list(D.scenes):
     if scene not in [sc for sc, _ in shots]:

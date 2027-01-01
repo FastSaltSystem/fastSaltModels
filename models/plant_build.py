@@ -1,5 +1,5 @@
 """Build dependencies for the D-096 plant. Paths are relative to outputs/.
-Each step owns its products. The turbine, storage, module, bank, gallery and plant targets each have a viewing model.
+Each step owns its products. The circulation, turbine, storage, module, bank, gallery and plant targets each have a viewing model.
 """
 from dataclasses import dataclass
 
@@ -133,9 +133,14 @@ group = "Independent turbine plant"
 step("turbine-d096", "build_turbine_plant", "turbine-d096/WISTR-turbine-D096-full.blend",
      args="--build-only", reports="checks.json")
 
+group = "Coolant circulation"
+step("pump", "build_salt_pump", "salt-pump/WISTR-mixed-flow-pump.blend", args="--build-only")
+step("circulation", "build_coolant_circulation", "coolant-circulation/WISTR-coolant-circulation-full.blend",
+     "pump", "--build-only", "checks.json")
+
 group = "Gallery installation"
 step("install-gallery", "install_sg_gallery", "sg-installed/WISTR-installed-gallery.blend",
-     "gallery-d096 coolant-storage turbine-d096 counterflow")
+     "gallery-d096 coolant-storage turbine-d096 circulation counterflow")
 
 group = "Earlier gallery studies"
 step("banks", "build_sg_modular_gallery", "sg-modular-gallery/WISTR-modular-gallery.blend",
@@ -148,9 +153,8 @@ step("cross-bracing", "build_sg_cross_braced_plenum", "sg-cross-braced-plenum/WI
 step("frame", "build_sg_transverse_plenum", "sg-transverse-plenum/WISTR-transverse-plenum.blend",
      "cross-bracing")
 
-group = "Coolant pumps"
-step("pump", "build_salt_pump", "salt-pump/WISTR-mixed-flow-pump.blend", args="--build-only")
-step("pumps", "build_gallery_pumps", "gallery-pumps/WISTR-gallery-pumps.blend", "install-gallery coolant-gas pump", "--build-only")
+group = "Pump gas services"
+step("pumps", "build_gallery_pumps", "gallery-pumps/WISTR-gallery-pumps.blend", "install-gallery coolant-gas", "--build-only")
 
 group = "Plant assembly"
 step("insulation", "build_insulation_fit", "insulation-fit/WISTR-insulation-fit.blend", "pumps insulated-covers", "--build-only")

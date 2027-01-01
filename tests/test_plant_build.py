@@ -34,7 +34,7 @@ class PlantBuildTests(unittest.TestCase):
         self.assertEqual(build.plan("pump"), ["pump"])
         self.assertEqual(build.plan("reactor"), ["cover", "cassette", "reactor"])
         self.assertEqual(build.plan("bundles"), ["tube-layout", "tube-bends", "top-headers", "bundles"])
-        self.assertEqual(build.plan("plant", "pump"), ["pump", "pumps", "insulation", "plant"])
+        self.assertEqual(build.plan("plant", "pump"), ["pump", "circulation", "install-gallery", "pumps", "insulation", "plant"])
 
     def test_standalone_module(self):
         names = build.plan("module")
@@ -85,6 +85,22 @@ class PlantBuildTests(unittest.TestCase):
         self.assertEqual(build.plan("plant", "gallery-d096"),
                          ["gallery-d096", "install-gallery", "pumps", "insulation", "plant"])
 
+    def test_standalone_circulation(self):
+        names = build.plan("circulation")
+        self.assertEqual(names, ["pump", "circulation"])
+        self.assertEqual(build.external_inputs(names), [])
+        self.assertEqual(build.arguments("circulation", "full"), ["--build-only", "--detail", "full"])
+        self.assertEqual([p.name for p in build.products("circulation", "compact")],
+                         ["WISTR-coolant-circulation.blend", "WISTR-coolant-circulation-full.blend", "checks.json"])
+        inputs = build.external_inputs(["install-gallery"])
+        self.assertIn("coolant-circulation/WISTR-coolant-circulation-full.blend", inputs)
+        self.assertNotIn("coolant-circulation/WISTR-coolant-circulation.blend", inputs)
+        self.assertNotIn("pump", build.STEPS["pumps"].needs)
+        for file in ("build_coolant_circulation", "coolant_routes", "coolant_pump_fit", "coolant_headers", "coolant_interface"):
+            script = (ROOT / "scripts" / (file+".py")).read_text()
+            for old in ("sg-gallery-counterflow/", "sg-gallery-branches/", "sg-installed/", "baselines/"):
+                self.assertNotIn(old, script)
+
     def test_standalone_turbine(self):
         names = build.plan("turbine-d096")
         self.assertEqual(names, ["turbine-d096"])
@@ -120,7 +136,7 @@ class PlantBuildTests(unittest.TestCase):
         self.assertEqual(names, ["upper", "lower", "module", "bank", "gallery-d096", "install-gallery", "pumps", "insulation", "plant"])
         self.assertEqual({Path(p).parent.name for p in build.external_inputs(names)},
                          {"sg-five", "sg-repeat", "coolant-storage-standalone", "turbine-d096", "sg-gallery-counterflow",
-                          "salt-pump", "site-coolant-pid", "insulated-covers"})
+                          "coolant-circulation", "site-coolant-pid", "insulated-covers"})
         with self.assertRaises(ValueError):
             build.plan("pump", "upper")
 
