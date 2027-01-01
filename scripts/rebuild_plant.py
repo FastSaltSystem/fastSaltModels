@@ -59,6 +59,10 @@ def check_sources(names, root):
         ({"circulation", "install-gallery"}, {"coolant_interface.py", "coolant_routes.py"}),
         ({"install-gallery", "banks", "reactor-site"}, {"storage_installation.py"}),
         ({"reactor-site", "reactor-building"}, {"plant_geometry.py", "building_interface.py"}),
+        ({"vessel-well", "reactor-site"}, {"plant_geometry.py", "vessel_interface.py", "well_geometry.py", "contoured_baffle.py"}),
+        ({"vessel-well", "fins"}, {"fin_geometry.py"}),
+        ({"vessel-well", "passages"}, {"well_geometry.py", "well_passages.py", "contoured_baffle.py"}),
+        ({"baffle"}, {"contoured_baffle.py"}),
         ({"reactor-building", "clearances"}, {"support_geometry.py"}),
         ({"plant", "gallery-d096"}, {"sg_bank_geometry.py", "sg_gallery_checks.py"}),
         ({"gallery-d096"}, {"sg_gallery_frame.py", "sg_gallery_air.py", "sg_gallery_services.py",
@@ -81,6 +85,16 @@ def check_sources(names, root):
             "blender_adapter.py", "blender_detail.py", "air_insulation.py", "perforated.py",
             "installation_clearance.py", "installation_piping.py",
             "installation_catwalk.py", "installation_maintenance.py", "installation_stairs.py"))
+    if {"vessel-well", "reactor-site"}.intersection(names):
+        files.append(root / "models/vessel-crossings.json")
+    if "vessel-well" in names:
+        files.extend(root / "models" / f for f in (
+            "wistr_reactor.py", "wistr_air_insulation.py"))
+        files.extend(root / "src/textual_graphics" / f for f in (
+            "static_scene.py", "reactor_geometry.py", "reactor_plugs.py", "reactor_tubing.py",
+            "reactor_checks.py", "reactor_handling.py", "blender_adapter.py", "blender_detail.py",
+            "perforated.py", "installation_reactor.py", "installation_utilities.py",
+            "installation_clearance.py", "installation_piping.py"))
     if "sg_components.py" in scripts:
         scripts.add("plant_geometry.py")
     for filename in sorted(scripts):
@@ -123,8 +137,12 @@ def check_sources(names, root):
         raise ValueError("Missing inputs\n" + "\n".join(missing))
 
 
+VIEWING_MODELS = {"bank", "gallery-d096", "coolant-storage", "turbine-d096", "circulation",
+                  "reactor-site", "reactor-building", "vessel-well"}
+
+
 def products(name, detail):
-    if name in {"bank", "gallery-d096", "coolant-storage", "turbine-d096", "circulation", "reactor-site", "reactor-building"} and detail == "compact":
+    if name in VIEWING_MODELS and detail == "compact":
         yield ROOT / "outputs" / STEPS[name].products[0].replace("-full.blend", ".blend")
     for f in STEPS[name].products:
         if name == "plant" and detail == "full" and f.endswith(".blend"):
@@ -134,7 +152,7 @@ def products(name, detail):
 
 def arguments(name, detail):
     args = list(STEPS[name].args)
-    if name in {"plant", "bank", "gallery-d096", "coolant-storage", "turbine-d096", "circulation", "reactor-site", "reactor-building"}:
+    if name in VIEWING_MODELS or name == "plant":
         args.extend(["--detail", detail])
     return args
 

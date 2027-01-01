@@ -62,17 +62,14 @@ def boolean(scene,ob,bm,mode='DIFFERENCE'):
     bpy.data.objects.remove(cutter,do_unlink=True)
     bpy.data.meshes.remove(mesh)
 
-def service_openings(scene,steel,tank_r,plenum_r):
+def opening_profiles(objects,tank_r,plenum_r):
     # Project each crossing onto a local tangent plane. A jacket can run almost tangent
     # to the steel, so a circular hole centered on its axis would clip it.
     def distance(p):
         a=math.degrees(math.atan2(p.y,p.x))
         r=profile(a,tank_r)
         return p.xy.length-(r+(plenum_r-r)*ease((p.z+4.35)/.66))
-    counts={}
-    tools={}
-    for ob in scene.objects:
-        tag=ob.name
+    for tag,ob in objects:
         if tag.startswith('TK-FM-') and tag.endswith(('.pressure','.offgas','.surge','.FA.cladding','.FR.cladding')):
             kind='service'
         elif tag.startswith(('F-FM-','G-FM-C')) and tag.endswith(('.stub','.drop')):
@@ -81,8 +78,6 @@ def service_openings(scene,steel,tank_r,plenum_r):
             continue
         # Sample actual tube mesh edges at both faces of the sheet.
         group=tag.split('.',1)[1] if kind=='service' else (tag.split('-')[0],(int(tag.split('.')[0][-2:])-1)%3)
-        if group not in tools: tools[group]=bmesh.new()
-        bm=tools[group]
         pts=[ob.matrix_world@v.co for v in ob.data.vertices]
         ds=[distance(p) for p in pts]
         region=[p for p,d in zip(pts,ds) if -.002<=d<=THICK+.002]
@@ -105,6 +100,23 @@ def service_openings(scene,steel,tank_r,plenum_r):
         normals=[axis(i*15).xy for i in range(24)]
         allowance=.013 if tag.endswith(('.pressure','.offgas','.surge')) else .007
         spans=[max(p.dot(n) for p in uv)+allowance for n in normals]
+        yield dict(tag=tag, group=group, kind=kind, angle=a, spans=spans,
+                   radii=[min(p.dot(u) for p in region)-.08,max(p.dot(u) for p in region)+.09])
+
+
+def cut_profiles(scene,steel,profiles):
+    counts={}
+    tools={}
+    for profile_data in profiles:
+        group=tuple(profile_data['group']) if isinstance(profile_data['group'], list) else profile_data['group']
+        if group not in tools:
+            tools[group]=bmesh.new()
+        bm=tools[group]
+        kind=profile_data['kind']
+        spans=profile_data['spans']
+        u=axis(profile_data['angle'])
+        t=Z.cross(u)
+        normals=[axis(i*15).xy for i in range(24)]
         loop=[]
         for i,b in enumerate(normals):
             c=normals[i-1]
@@ -112,7 +124,7 @@ def service_openings(scene,steel,tank_r,plenum_r):
             p=V(((spans[i-1]*b.y-spans[i]*c.y)/det,(c.x*spans[i]-b.x*spans[i-1])/det))
             loop.append(p)
         rings=[[bm.verts.new(u*r+t*p.x+Z*p.y) for p in loop]
-            for r in (min(p.dot(u) for p in region)-.08,max(p.dot(u) for p in region)+.09)]
+            for r in profile_data['radii']]
         for j in range(len(loop)):
             bm.faces.new([rings[0][j-1],rings[0][j],rings[1][j],rings[1][j-1]])
         bm.faces.new(rings[0][::-1])
@@ -124,6 +136,11 @@ def service_openings(scene,steel,tank_r,plenum_r):
         boolean(scene,steel,bm)
         assert len(steel.data.polygons)>0,group
     return counts
+
+def service_openings(scene,steel,tank_r,plenum_r):
+    profiles=opening_profiles(((ob.name,ob) for ob in scene.objects),tank_r,plenum_r)
+    return cut_profiles(scene,steel,profiles)
+
 
 def sleeve_ports(scene,tree,walltree):
     # The hot air connection now spans the three vertical tank 02 gas tubes.
@@ -149,11 +166,8 @@ def sleeve_ports(scene,tree,walltree):
         assert not any(t.overlap(tree(o)) for o in pipes)
     return [o.name for o in pipes]
 
-def geometry(scene,steel,root,out,plenum=False):
-    base=scene.objects['reactor.baffle.floor_sheet']
-    tank_r=max(v.co.xy.length for v in scene.objects['TK-FM-01.outer'].data.vertices)
-    assert abs(tank_r-3.908)<.001
-    plenum_r=max(v.co.xy.length for v in scene.objects['reactor.vessel.wall'].data.vertices)+GAP if plenum else None
+def shape_sheet(scene,steel,base,tank_r,plenum_r,root=None):
+    plenum = plenum_r is not None
     vertices,faces=sheet(tank_r,plenum_r)
     mesh=bpy.data.meshes.new('Contoured steel sheet')
     mesh.from_pydata(vertices,[],faces)
@@ -197,6 +211,14 @@ def geometry(scene,steel,root,out,plenum=False):
     bmesh.ops.create_cube(bm,size=1,matrix=Matrix.Translation((plenum_r or 5.7)*u-2.77*Z)@
         Matrix.Rotation(math.radians(135),4,'Z')@Matrix.Diagonal((1.55,2.93,1.31,1)))
     boolean(scene,steel,bm)
+
+
+def geometry(scene,steel,root,out,plenum=False):
+    base=scene.objects['reactor.baffle.floor_sheet']
+    tank_r=max(v.co.xy.length for v in scene.objects['TK-FM-01.outer'].data.vertices)
+    assert abs(tank_r-3.908)<.001
+    plenum_r=max(v.co.xy.length for v in scene.objects['reactor.vessel.wall'].data.vertices)+GAP if plenum else None
+    shape_sheet(scene,steel,base,tank_r,plenum_r,root)
     crossings=service_openings(scene,steel,tank_r,plenum_r) if plenum else {}
     bpy.context.view_layer.update()
     def tree(o):

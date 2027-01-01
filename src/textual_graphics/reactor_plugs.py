@@ -145,10 +145,26 @@ def check_sector_plugs(b,layout,d):
     return {'count':6,'nearest_cap_hook_to_plug_axis_m':clearance,'hook_free_connection_workspace_diameter_m':.70,'flange_diameter_m':2*p['flange_radius'],'circular_cap_opening_diameter_m':2*p['opening_radius'],'bolts_per_plug':6,'blind_holes_checked':True,'cap_edge_closed':True,'seal_outside_bolt_circle':True,'bolt_withdrawal_and_cap_lift_sampled':True,'maintenance_arc_sample_degrees':3,'top_reflector_lift_sample_m':.05,'core_plug_lift_sample_m':.20,'support_clears_tubes':True,'external_service_disconnects_not_modeled':True,'pressure_seal_thermal_and_strength_qualification':False}
 
 
+def spider_opening(b, p, root, roof, plate, cx, seat):
+    cutter=b.cylinder('circular_spider_opening',root,p['opening_radius'],.40,(cx,0,seat+.05),None,vertices=96,bevel=0)
+    cut_passage(b,plate,cutter)
+    groove=b.annulus('face_seal_groove',roof,p['seal_radius']-.004,p['seal_radius']+.004,seat-.001,seat+.004,None,steps=96)
+    groove.location=(cx,0,0)
+    cut_passage(b,plate,groove)
+
+
+def screw_passage(b,p,roof,plate,cx,cy,seat,index):
+    a=index*math.tau/p['bolt_count']
+    x=cx+p['bolt_circle']*math.cos(a)
+    y=cy+p['bolt_circle']*math.sin(a)
+    cutter=b.cylinder('cap_screw_passage',roof,.010,.30,(x,y,seat+.06),None,vertices=24,bevel=0)
+    cut_passage(b,plate,cutter)
+    return x,y
+
+
 def build_plug_fasteners(b,p,root,roof,plate,body,cx,cy,seat,cap_top,bolt_property):
     for index in range(p['bolt_count']):
-        a=index*math.tau/p['bolt_count'];x=cx+p['bolt_circle']*math.cos(a);y=cy+p['bolt_circle']*math.sin(a)
-        cutter=b.cylinder('cap_screw_passage',roof,.010,.30,(x,y,seat+.06),None,vertices=24,bevel=0);cut_passage(b,plate,cutter)
+        x,y=screw_passage(b,p,roof,plate,cx,cy,seat,index)
         cutter=b.cylinder('blind_tapped_hole',root,.0085,p['blind_depth']+.001,(x,y,seat-(p['blind_depth']-.001)/2),None,vertices=24,bevel=0);cut_passage(b,body,cutter)
         bottom=seat-.045;top=cap_top+.019
         shaft=b.cylinder(f'plug_bolt_{index+1}_shaft',roof,p['bolt_radius'],top-bottom,(x,y,(bottom+top)/2),'links',vertices=24,bevel=0)
@@ -179,8 +195,7 @@ def build_absorber_plugs(b,layout,d):
         for k in range(3):
             for j in range(n):faces.append((k*n+j,k*n+(j+1)%n,(k+1)*n+(j+1)%n,(k+1)*n+j))
         body=b.mesh('stepped_body',root,vertices,faces,'plug_steel');body['role']='tube_plug_body'
-        cutter=b.cylinder('circular_spider_opening',root,p['opening_radius'],.40,(cx,0,seat+.05),None,vertices=96,bevel=0);cut_passage(b,plate,cutter)
-        groove=b.annulus('face_seal_groove',roof,p['seal_radius']-.004,p['seal_radius']+.004,seat-.001,seat+.004,None,steps=96);groove.location=(cx,0,0);cut_passage(b,plate,groove)
+        spider_opening(b,p,root,roof,plate,cx,seat)
         seal=b.annulus('plug_face_seal',roof,p['seal_radius']-.003,p['seal_radius']+.003,seat,seat+.003,'plug_seal',steps=96);seal.location=(cx,0,0);seal['role']='plug_face_seal'
         for j in range(4):
             diameter=layout.ABSORBER_TUBES['diameters'][j%2];y=(j-1.5)*layout.ABSORBER_TUBES['riser_pitch']
