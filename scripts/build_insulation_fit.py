@@ -1,5 +1,6 @@
 """Fit D-093 panels and covers to the installed gallery. See docs/insulation-fit.md."""
 from pathlib import Path
+import sys
 import json
 import tomllib
 
@@ -43,54 +44,31 @@ for root in roots:
     body = next(o for o in root.children if 'recessed underside' in o.name)
     assert abs(max((body.matrix_world@v.co).z for v in body.data.vertices)-fit['top_m'])<1e-5
 
-# All six banks share the end meshes. Hold the inner faces and penetrations.
+# The standalone gallery owns the fitted end panels, penetration rings and rail.
+# Check them against the shared insulation basis without applying the offset twice.
 shell = C['Jackets | end returns and top seals']
 panels = [o for o in shell.objects if not o.name.startswith('Collector ledge')]
 assert len(panels)==15
-area = 0.
+area=0.
 for o in panels:
-    assert o.data.users==1
-    for v in o.data.vertices:
-        if abs(abs(v.co.y)-11.93)<1e-5:
-            v.co.y = (1 if v.co.y>0 else -1)*(11.8+depth)
-        else:
-            assert abs(abs(v.co.y)-11.8)<1e-5
-    o.data.update()
-    area += sum(f.area for f in o.data.polygons if abs(f.normal.y)>.999)/2
-    o['wool_mm'] = g['end_wool_mm']
-    o['facing_pair_mm'] = g['end_facings_total_mm']
-tags = [a+b for a in 'ABC' for b in '12']
+    assert all(min(abs(abs(v.co.y)-y) for y in (11.8,11.8+depth))<1e-5 for v in o.data.vertices)
+    area+=sum(f.area for f in o.data.polygons if abs(f.normal.y)>.999)/2
+    o['wool_mm']=g['end_wool_mm']
+    o['facing_pair_mm']=g['end_facings_total_mm']
+tags=[a+b for a in 'ABC' for b in '12']
 for tag in tags:
-    ends = O[tag+' ends']
+    ends=O[tag+' ends']
     assert ends.instance_collection==shell
-    # Move only the jacket step and its trim on the straight neck. The
-    # 48-point rings stay concentric and the terminal and bend rings stay put.
-    x = ends.matrix_world.translation.x+11.8
+    x=ends.matrix_world.translation.x+11.8
     for service in (' hot tie',' cold tie'):
-        pipe = O[tag+service]
-        assert pipe.data.users==1
-        for j,(before,after) in enumerate(zip((.235,.265,.295,.370,.490),
-                                            (.465,.484,.490,.497,.504)),1):
-            for v in pipe.data.vertices[48*j:48*(j+1)]:
-                assert abs((pipe.matrix_world@v.co).x-x-before)<1e-5
-                v.co.x += after-before
-        pipe.data.update()
-        trim = O[tag+service+' trim']
-        assert trim.data.users==1
-        for v in trim.data.vertices:
-            offset=(trim.matrix_world@v.co).x-x
-            assert min(abs(offset-u) for u in (.395,.465))<1e-5
-            v.co += trim.matrix_world.to_3x3().inverted()@Vector(((.485 if offset<.43 else .505)-offset,0,0))
-        trim.data.update()
-bpy.context.view_layer.update()
-
-# Keep the guardrail on its deck. Shift both returns and posts together.
-rails = [o for o in C['Access | retained aisles and pipe seats'].objects
-         if o.name.startswith(('Deck rail','Rail post')) and
-         abs((o.matrix_world@Vector(o.bound_box[0])).x+26.61)<.06]
-for o in rails:
-    o.location.x += .065
-bpy.context.view_layer.update()
+        pipe=O[tag+service]
+        for j,offset in enumerate((.465,.484,.490,.497,.504),1):
+            ring=pipe.data.vertices[48*j:48*(j+1)]
+            assert len(ring)==48 and all(abs((pipe.matrix_world@v.co).x-x-offset)<1e-5 for v in ring)
+        trim=O[tag+service+' trim']
+        assert all(min(abs((trim.matrix_world@v.co).x-x-u) for u in (.485,.505))<1e-5 for v in trim.data.vertices)
+rails=[o for o in C['Access | retained aisles and pipe seats'].objects if o.name.startswith(('Deck rail','Rail post'))]
+assert len(rails)==42
 outer = O['A1 ends'].matrix_world.translation.x + 11.8+depth
 rail_x = [(o.matrix_world@Vector(v)).x for o in rails for v in o.bound_box]
 assert min(rail_x)-outer>.03 and max(rail_x)<-26.4792
@@ -260,5 +238,5 @@ for screen in D.screens:
             space.shading.color_type='MATERIAL'
 bpy.context.preferences.filepaths.save_version=0
 bpy.ops.wm.save_as_mainfile(filepath=str(out/'WISTR-insulation-fit.blend'),compress=True)
-for sc in views:
+for sc in ([] if '--build-only' in sys.argv else views):
     bpy.ops.render.render(scene=sc.name,write_still=True)

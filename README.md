@@ -47,6 +47,8 @@ Build the [standalone five-section steam generator module](docs/sg-secondary-acc
 
 Build the [standalone D-096 ten-module steam generator](docs/sg-bank-d096.md) with `python3 scripts/rebuild_plant.py bank --run`. This adds one stage to the preferred module and produces a four-scene model without the gallery.
 
+Build the [independent steam generator gallery](docs/plant-rebuild.md#standalone-six-generator-gallery) with `python3 scripts/rebuild_plant.py gallery-d096 --run`. It includes all six preferred generators, frames, air systems, enclosure and gallery piping. Open scene 10 for the interior or scene 16 for the exposed banks.
+
 [Compact](docs/blender-detail.md) is the standard Blender viewing model. The gallery, installation and site builders simplify supported pipe meshes at export. Use `-- --detail full` to save full geometry with a separate filename.
 
 Keep the two repositories beside each other when following workflows that consume shared inputs:

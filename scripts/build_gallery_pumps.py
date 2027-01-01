@@ -12,7 +12,7 @@ src=Path(__file__).resolve().parents[1]/'outputs'
 quick='--quick' in sys.argv
 out=src/('gallery-pumps-quick' if quick else 'gallery-pumps')
 out.mkdir(exist_ok=True)
-bpy.ops.wm.open_mainfile(filepath=str(src/'sg-transverse-plenum/WISTR-transverse-plenum.blend'),load_ui=False)
+bpy.ops.wm.open_mainfile(filepath=str(src/'sg-installed/WISTR-installed-gallery.blend'),load_ui=False)
 win=bpy.context.window
 def col(name):
     return bpy.data.collections[name]
@@ -478,7 +478,7 @@ for tag,row in regdata.items():
     pt=cam.rotation_euler.to_quaternion().inverted()@(Vector(row['center_m'])-cam.location)
     note(tag,pt.x-1.25,pt.y-.25,.222)
     note(row['branch']+'  /  '+row['reference_pump'],pt.x-1.25,pt.y-.52,.175)
-for sc,key in shots:
+for sc,key in ([] if '--build-only' in sys.argv else shots):
     if quick:
         sc.render.resolution_percentage=40
         sc.display.render_aa='FXAA'

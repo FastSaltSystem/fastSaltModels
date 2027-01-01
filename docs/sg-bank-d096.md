@@ -20,9 +20,9 @@ blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P scripts/
 
 ## Boundary with the gallery
 
-The bank is centered on local Y = 0. Local +Y points west in the installation. The generator includes nine collector jumpers, the closed end and the tail to the inlet elbow. The [gallery](sg-gallery-d096.md) supplies the elbow and receiver, steam and feedwater mains, cross-row bracing, floor, insulation and ductwork. The [earlier ten-module study](sg-ten.md) still supplies intermediate support and panel views.
+The bank is centered on local Y = 0. Local +Y points west in the installation. The generator includes nine collector jumpers, the closed end and the tail to the inlet elbow. The [gallery](sg-gallery-d096.md) supplies the elbow and receiver, steam and feedwater mains, cross-row bracing, floor, insulation and ductwork. The [standalone gallery](plant-rebuild.md#standalone-six-generator-gallery) owns the intermediate support and panel views.
 
-The plant builder reads the full bank, imports its upper and lower assemblies and uses its finished risers. Existing cutaways share the installed tube fields, rails and header meshes. The builder compares all repeated geometry with the standalone bank and stops if those shared parts or the gas connections differ.
+The gallery places the preferred bank directly. The plant imports the full gallery and compares the installed generators with the standalone bank. Both stages stop if the placements or gas connections differ.
 
 ## Compare with the saved D-096 installation
 

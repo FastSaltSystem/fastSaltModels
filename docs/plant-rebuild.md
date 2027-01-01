@@ -19,8 +19,10 @@ The [Python build map](../models/plant_build.py) groups the current construction
 | Vessel cooling and insulation | `baffle`, `fins`, `insulated-covers` | Uses the tank and well assembly. Two scripts named `render_…` also generate required geometry. |
 | Steam generator tube bundles | `tube-layout`, `bundles` | Independent Python geometry in four stages. |
 | Gallery and connections | `gallery`, `routes`, `counterflow`, `panels` | Combines reactor building, site and bundles. Includes the previous generator layout. |
-| Steam generator modules | `five`, `upper`, `lower`, `module`, `bank` | Independent D-096 module and ten-module bank. The earlier `ten` supplies intermediate frame and panel geometry. |
-| Installed banks and support frames | `coolant-storage`, `banks`, `frame` | Combines the bank, storage tank, structures and gallery. |
+| Steam generator modules | `five`, `upper`, `lower`, `module`, `bank` | Independent D-096 module and ten-module bank. The earlier `ten` is retained for comparison. |
+| Independent gallery | `gallery-d096` | Six preferred banks, gallery equipment and building. No site input. |
+| Gallery installation | `install-gallery` | Joins the standalone gallery to the `coolant-storage` site and turbine equipment from `counterflow`. |
+| Earlier studies | `ten`, `tees`, `upper-tees`, `banks`, `plenum`, `bracing`, `cross-bracing`, `frame` | Retained for historical comparisons outside the current plant build. |
 | Coolant pumps | `pump`, `pumps` | Standalone pump geometry is independent. Installation uses the frame and gas services. |
 | Plant assembly | `insulation`, `plant` | Combines the installed equipment, revised covers and preferred modules. |
 
@@ -38,7 +40,30 @@ Open [the D-096 working model](../outputs/sg-secondary-access/WISTR-secondary-ac
 
 ## Standalone ten-module generator
 
-Run `python3 scripts/rebuild_plant.py bank --run` for the preferred [complete bank](sg-bank-d096.md). Its ninth stage reads only the preferred module and local Python helpers. The bank produces a full-detail installation input and a Compact viewing file. The separate `banks` stage builds an earlier six-generator gallery used by the installation chain.
+Run `python3 scripts/rebuild_plant.py bank --run` for the preferred [complete bank](sg-bank-d096.md). Its ninth stage reads only the preferred module and local Python helpers. The bank produces a full-detail installation input and a Compact viewing file. The current gallery reads the full bank.
+
+## Standalone six-generator gallery
+
+From a fresh copy of fastSaltModels with Python 3.11+ and Blender, run
+
+```sh
+python3 scripts/rebuild_plant.py gallery-d096 --check
+python3 scripts/rebuild_plant.py gallery-d096 --run
+```
+
+Open [WISTR-standalone-gallery.blend](../outputs/sg-gallery-standalone/WISTR-standalone-gallery.blend). Scene 10 opens the building to show the generators. Scene 11 includes the shell, crane and stack. Scenes 16–18 isolate the six bare generators, service piping and air path. Scenes 01–09 and 12–15 show framing, access and bracing. Run the [gallery builder](../scripts/build_sg_gallery_standalone.py) directly in Blender without `--build-only` for stills.
+
+The tenth stage reads the full `bank` and two gas receiver collections from `bundles`. No sibling repository, site scene or checkpoint is required. After a gallery-only edit, `python3 scripts/rebuild_plant.py gallery-d096 --from gallery-d096 --run` reuses these two local inputs. The [frame and panels](../scripts/sg_gallery_frame.py), [air systems and shell](../scripts/sg_gallery_air.py), [pipe connections](../scripts/sg_gallery_services.py) and [cutaways](../scripts/sg_gallery_views.py) are local Python geometry. The six instances share one ten-module source.
+
+The [installation step](../scripts/install_sg_gallery.py) keeps the site runs to the reactor and turbine and joins them at the gallery collectors and cross headers. It uses the full gallery, including its fitted end insulation. The later insulation step verifies the end panels against the shared basis before completing the plant. Both gallery and plant run [the same checks](../scripts/sg_gallery_checks.py) for plug travel, tool approach and installed interfaces. The [straight tool access issue](sg-gallery-d096.md#scope-of-checks) remains open.
+
+An optional comparison uses an existing D-096 installation as evidence after the build. From the repository root run
+
+```sh
+blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P scripts/check_sg_gallery.py -- baselines/sg-gallery-d096-2026-12-31/WISTR-gallery-D096.blend
+```
+
+The [comparison](../scripts/check_sg_gallery.py) checks bank meshes and placements, gas jumpers, collection membership in views 10 and 11, counts, active mesh colors and vertex coordinates of gallery equipment. It omits site equipment and external pipe runs. Read the [comparison report](../outputs/sg-gallery-standalone/WISTR-standalone-gallery-full.comparison.json), [interfaces](../outputs/sg-gallery-standalone/checks.json) and [tool approaches](../outputs/sg-gallery-standalone/frame-checks.json) together. These are geometry checks only.
 
 ## Planning and running
 
@@ -62,7 +87,7 @@ python3 scripts/rebuild_plant.py reactor --run
 python3 scripts/rebuild_plant.py plant --run
 ```
 
-The last command runs all 64 stages, including the first three targets. Each builder runs in a new Blender process. It stops at a failed stage or a missing or unchanged expected product. The runner requests full geometry at intermediate stages. The final [Compact](blender-detail.md) file is `outputs/sg-gallery-d096/WISTR-gallery-D096.blend`. Append `--detail full` for a separate full-resolution final file.
+The last command runs 58 current stages, including the first three targets. Each builder runs in a new Blender process. It stops at a failed stage or a missing or unchanged expected product. The runner requests full geometry at intermediate stages. The final [Compact](blender-detail.md) file is `outputs/sg-gallery-d096/WISTR-gallery-D096.blend`. Append `--detail full` for a separate full-resolution final file.
 
 When only one subsystem changes, `--from` selects that stage and its downstream steps. First read the list of reused inputs. The runner checks their presence. It does not establish their freshness. Use a complete build when multiple inputs change.
 
@@ -71,11 +96,13 @@ python3 scripts/rebuild_plant.py plant --from upper --check
 python3 scripts/rebuild_plant.py plant --from upper --run
 ```
 
-This example rebuilds both sets of covers, the D-096 module, its bank and the installed plant. It reuses the local five-section base and insulated installation. Only the installation checks the repeated tool approach against the frame.
+This example rebuilds both sets of covers, the D-096 module, its bank and the installed plant. It reuses the five-section base, bundles, site, pump, gas services and insulated vessel covers. Rebuild those inputs first if they have changed.
 
 ## Verification and remaining work
 
-On 1 January 2027, Blender 5.2.2 rebuilt all eight stages of `module` with no sibling hub or prebuilt scenes. A clean nine-stage `bank` build also matched the saved generator in scenes 10 and 11. Combining that bank with a copy of the existing insulated installation reproduced both D-096 references. Compact and Full each matched 37 scenes, 7,524 meshes, 9,238 objects and 60 modules in each installation view. The [straight tool approach conflicts](sg-gallery-d096.md#scope-of-checks) remain open. The installation comparison reused an intermediate, so it checks a narrower scope than a clean plant build.
+On 1 January 2027 Blender 5.2.2 built all ten gallery stages with empty outputs and no sibling hub. The six banks matched D-096 at 33,170 mesh placements each. The largest coordinate difference across the 39 gallery collections was 0.00763 mm. All 54 checked connection faces agreed within 0.003 mm. The eight straight tool approach conflicts per bank remain unchanged.
+
+A separate installation run reused existing site, turbine, pump, gas and cover inputs. Compact and Full matched the previous 37 scene names, 9,238 objects, mesh placement checks and both installation reports. Repeated parts share mesh data, reducing the unique mesh count from 7,524 to 7,469. The reference file keeps the earlier fingerprints alongside the two new records. This was a partial plant rebuild.
 
 A separate clean run with fastSalt `8e8295b` completed `cover`, `cassette`, `reactor`, `installation` and `turbine`. The `tank-bay` stage opened the full-detail site. The run was stopped during mesh evaluation after about nine minutes in that stage. No tank-bay output was produced. End-to-end reproduction remains open. Start with `python3 scripts/rebuild_plant.py tank-bay --run` in an isolated checkout when investigating this step.
 
@@ -93,6 +120,6 @@ python3 -m unittest discover -s tests -p test_plant_build.py
 The [small reference file](../models/plant-d096-geometry.json) records the original D-096 Full geometry and the accepted Compact trial. It compares mesh coordinates and vertex indices, object names, transforms, parents, instances, material assignments, collection membership and counts. Changes in names, ordering within meshes or floating-point rounding can trigger review. It does not compare rendered pixels or qualify engineering performance. Use `--print-only` for a candidate record and review differences before updating any reference.
 
 1. **Verify the middle stages.** Run the complete sequence in a fresh checkout with no prebuilt scenes. Compare the final files and geometry reports. The individual tests above do not establish end-to-end reproducibility.
-2. **Separate gallery construction.** The independent bank now selects the D-096 parts. Remove the older `ten`, `tees` and `upper-tees` dependencies from the site chain when the intermediate frame, enclosure and cutaway views can use the bank directly.
+2. **Separate the remaining site inputs.** The gallery now builds independently. The storage and turbine inputs still carry earlier gallery studies. Isolate those site interfaces before retiring the older layout builders.
 3. **Separate the vessel, services and building.** Have the absorber, fuel maintenance, vessel cooling, structural and insulation builders consume named attachment points from the [existing assembly API](../src/textual_graphics/assembly_model.py). Move building-specific routes and cuts to installation. Preserve the existing calculation and P&ID identifiers.
 4. **Keep presentation work optional.** Some intermediate builders still read earlier HTML pages or generate stills. Move that work after geometry and checks. Retire obsolete construction steps only after their replacements reproduce the required geometry.
