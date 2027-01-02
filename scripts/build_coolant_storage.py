@@ -21,6 +21,20 @@ spec=tomllib.loads((hub/'design/engineering/coolant-storage.toml').read_text())
 tank=spec['equipment']['TK-401']
 report=json.loads((hub/'calculations/reactor/coolant-inventory-results.json').read_text())
 v=report['hurmet_checks']
+inputs=report['inputs']
+cap=spec['capacity_screen']
+# Keep the section and capacity labels on the same basis as the saved study.
+for key,expected in {
+    'TankOD': tank['bare_diameter_m'], 'TankHeight': tank['bare_height_m'],
+    'TankEndAllowance': cap['total_end_height_allowance_m'],
+    'TankWall': cap['radial_wall_allowance_m'],
+    'FreeboardFraction': cap['freeboard_fraction'], 'HeelFraction': cap['heel_fraction'],
+    'InventoryMargin': cap['inventory_uncertainty_fraction'],
+    'FillTemperature': spec['temperatures']['fill_and_storage_K'],
+    'StoreTemperature': spec['temperatures']['fill_and_storage_K'],
+}.items():
+    if not math.isclose(inputs[key]['value'], expected, rel_tol=1e-10):
+        raise ValueError(f'TK-401 {key} changed. Refresh the coolant inventory before rebuilding.')
 D=tank['bare_diameter_m']
 H=tank['bare_height_m']
 jacket=tank['radial_insulation_m']+tank['cladding_m']
@@ -199,17 +213,18 @@ pipe(up,'G-402 | to H-401 interface',riser,.06,gas)
 disk(up,'H-401 | common tee',.10,F+1.3,F+1.5,edge,13.7,21.5)
 # Full charge, allowance and reserves share a single vertical scale.
 r=v['TankID']/2
-z=base+.05
+end_allowance=inputs['TankEndAllowance']['value']/2
+z=base+end_allowance
 ring(inside,'Cut metal',r,D/2,base,top,silver,0,pi)
 ring(inside,'Cut insulation',D/2,R,base,top,wool,0,pi)
 disk(inside,'Floor plate',D/2,base,z,silver)
-for name,V,color in [('Heel',v['Heel'],'667985'),('Charge at 890 K',v['FullDrainHot'],'2497aa'),
+for name,V,color in [('Heel',v['Heel'],'667985'),(f"Charge at {inputs['HotTemperature']['value']:g} K",v['FullDrainHot'],'2497aa'),
                     ('Inventory allowance',v['RequiredWorking']-v['FullDrainHot'],'e59c40'),
                     ('Working surplus',v['WorkingSurplus'],'a2cfb7')]:
     Z=z+V/(pi*r*r)
     slab(partial,name,arc(x,y,r,0,pi),z,Z,mat(name,color))
     z=Z
-assert abs(z+v['Freeboard']/(pi*r*r)-top+.05)<1e-5
+assert abs(z+v['Freeboard']/(pi*r*r)-top+end_allowance)<1e-5
 checks=dict(tank_center_m=[x,y],bare_diameter_m=D,bare_height_m=H,insulated_od_m=2*R,
             clearance_to_drum_m=math.hypot(x,y)-21-R-.055,clearance_to_west_m=x-13-R-.055,
             clearance_to_arc_m=ri-R-.055,roof_above_gas_m=roof-top-1.56,
