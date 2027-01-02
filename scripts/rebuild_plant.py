@@ -48,7 +48,7 @@ def external_inputs(names):
 
 
 def check_sources(names, root):
-    hub = root.parent / "fastSalt"
+    hub = Path(os.environ.get("FAST_SALT_HUB", root.parent / "fastSalt")).resolve()
     files = []
     scripts = {STEPS[name].script for name in names}
     for stages, helpers in (
@@ -181,11 +181,16 @@ def check_sources(names, root):
     if {"installation", "turbine", "tank-bay", "services", "compact-services",
         "coolant-layout", "site"}.intersection(names):
         files.extend([root / "references/reactor-building-v1.svg", root / "models/turbine-layout.json"])
+    if {"pump", "pumps", "gallery-d096", "install-gallery", "circulation"}.intersection(names):
+        files.append(root/"scripts/pump_row.py")
+        files.append(hub/"design/engineering/coolant-system.toml")
+        files.append(hub/"design/engineering/fast_salt_engineering/circulation.py")
     if "circulation" in names:
         files.extend([root / "models/wistr_site.py", root / "src/textual_graphics/shared_coolant.py"])
     if {"installation", "turbine", "tank-bay", "services", "compact-services",
         "coolant-layout", "site", "circulation"}.intersection(names):
         files.append(hub / "design/engineering/fast_salt_engineering/coolant.py")
+        files.append(hub / "design/engineering/fast_salt_engineering/circulation.py")
         basis = hub / "design/engineering/coolant-system.toml"
         for item in tomllib.loads(basis.read_text())["sources"].values():
             source = hub / item["path"]

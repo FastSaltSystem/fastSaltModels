@@ -1,5 +1,7 @@
 # Vertical mixed-flow salt pump
 
+The [circulation inputs](coolant-circulation.md) supply the port offsets, shaft and spacer dimensions and the hub and tip profiles shared with coastdown. Building a pump now requires the sibling fastSalt checkout. The standalone geometry checks retain the D-096 dimensions for comparison.
+
 [Open the fourteen views](../outputs/salt-pump/index.html) · [Blender study](../outputs/salt-pump/WISTR-mixed-flow-pump.blend) · [Geometry checks](../outputs/salt-pump/checks.json)
 
 The standalone model opens on [scene 10](../outputs/salt-pump/pedestal.png). The [three installed pumps](gallery-pumps.md) use this pedestal. The standalone model uses the design point from the [modular pump study](../../fastSalt/calculations/steam-generator/Modular%20coolant%20pumps%20-%20Hurmet.md). The rotor silhouette and vane count use the [mixed-flow comparison pump](https://www.mdpi.com/1996-1073/10/2/191) as a reference. The blade surfaces are illustrative.

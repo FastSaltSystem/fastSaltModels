@@ -1,5 +1,9 @@
 # D-096 coolant circulation
 
+The pump, mains and gallery collectors use the same engineering inputs as the calculations. Edit `design/engineering/coolant-system.toml` in the sibling fastSalt checkout. The main bore and wall apply to both services. The two insulation thicknesses remain independent. The pump row and vessel mating faces remain geometry inputs here.
+
+The input migration reproduced 99 circulation objects and 725 pump parts exactly. Both models passed 42 interface checks. The standalone gallery matched 39 collections within 0.00763 mm of the D-096 reference. The existing inspection tool approach warning remains for modules 01 and 10.
+
 Open [the Compact model](../outputs/coolant-circulation/WISTR-coolant-circulation.blend) after building. Scene 01 shows all three circuits. Scene 02 looks down on the hot runs (orange) and cold returns (blue), with the six gallery connections on each service at left and the vessel ends at right. Scenes 03–05 isolate loops A–C. Scene 06 shows the three drives and frames.
 
 ## Build

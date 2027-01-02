@@ -12,7 +12,7 @@ from textual_graphics.blender_detail import add_detail_argument, save_model
 from textual_graphics.shared_coolant import coolant, ENGINEERING
 from wistr_site import PAD_Z
 from plant_geometry import group, fitted_view
-from coolant_headers import ROWS, collectors, salt_tie
+from coolant_headers import CIRC, ROWS, collectors, salt_tie
 from coolant_pump_fit import cartridge, supports
 from coolant_interface import check_circulation
 from coolant_routes import PUMP_PITCH, PUMP_X, mains
@@ -38,7 +38,7 @@ for num, row in gallery['circuits'].items():
     assert leg['pump'] == 'P-'+num and len(row['units']) == 2
     centers[k] = (PUMP_X, (1-'ABC'.index(k))*PUMP_PITCH, round(PAD_Z+gallery['discharge_z_m'], 6))
     circuits[k] = dict(leg, units=row['units'], headers=[row['hot_header'],row['cold_header']])
-assert set(centers) == set('ABC') and gallery['branch_bore_mm'] == 1000
+assert set(centers) == set('ABC') and gallery['branch_bore_mm']/1000 == CIRC.branch
 suction_z = round(PAD_Z+gallery['suction_z_m'], 6)
 pumps = group('Circulation pumps | existing locations')
 loops = [group(f'Loop {k} | new connections') for k in 'ABC']
