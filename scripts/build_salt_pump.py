@@ -5,6 +5,19 @@ import json, sys
 import bpy
 from mathutils import Vector
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from pump_row import circulation_source
+source = circulation_source()
+CIRC = source.load()
+hub, tip = source.hub, source.tip
+inlet = CIRC.main / 2
+outlet = round(inlet + .05, 12)
+reach = CIRC.outlet_reach_m
+pitch = CIRC.spacer_pitch_radius_mm / 1000
+foot_z = .900 + CIRC.spacer_height_mm / 1000
+stud_radius = CIRC.stud_mm / 2000
+stud_label = f"M{CIRC.stud_mm:g} stud"
+
 out = Path(__file__).resolve().parents[1] / 'outputs' / 'salt-pump'
 out.mkdir(parents=True, exist_ok=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -111,41 +124,37 @@ def chamber(side):
                 f=(s,s+1,s+n+1,s+n)
                 faces.append(f[::-1] if flip!=(sign==-1) else f)
         part(0,side,name,[p for row in grid for p in row],faces,m)
-    for inside,R,a in [(False,1.14,.7625),(True,1.075,.7125)]:
+    for inside,R,a in [(False,1.14,outlet),(True,1.075,inlet)]:
         theta=[-pi/2+i*pi/80 for i in range(81)]
         zz=[-.78]+[a*sin(t) for t in theta]+[.78]
         angles=[0]+[asin(a*cos(t)/R) for t in theta]+[0]
         patch('Collector wall', [[(R*cos(u+(pi-u)*j/100),sign*R*sin(u+(pi-u)*j/100),z)
                                  for j in range(101)] for u,z in zip(angles,zz)],shell,inside)
-        patch('Side discharge',[[((1-f)*sqrt(R*R-(a*cos(t))**2)+f*1.18,sign*a*cos(t),a*sin(t))
+        patch('Side discharge',[[((1-f)*sqrt(R*R-(a*cos(t))**2)+f*reach,sign*a*cos(t),a*sin(t))
                                  for t in theta] for f in [0,1]],shell,inside)
     # Visible section edges of the casing and the nozzle.
     for s in (-1,1):
         patch('Cut through discharge', [[(x,0,s*z) for x,z in
-                  [(1.075,.78),(1.075,.7125),(1.18,.7125)]],
-                  [(x,0,s*z) for x,z in [(1.14,.78),(1.14,.7625),(1.18,.7625)]]],cut)
+                  [(1.075,.78),(1.075,inlet),(reach,inlet)]],
+                  [(x,0,s*z) for x,z in [(1.14,.78),(1.14,outlet),(reach,outlet)]]],cut)
     patch('Back section', [[(-x,0,z) for x in [1.075,1.14]] for z in [-.78,.78]],cut)
-    patch('Nozzle face', [[(1.18,sign*a*cos(t),a*sin(t)) for t in theta]
-                        for a in [.7125,.7625]],steel)
+    patch('Nozzle face', [[(reach,sign*a*cos(t),a*sin(t)) for t in theta]
+                        for a in [inlet,outlet]],steel)
 for s in ['Far','Near']:chamber(s)
-tube(0,'Inlet flange',.7125,1.27,-.9,-.78,shell,.008,cut)
+tube(0,'Inlet flange',inlet,1.27,-CIRC.rise,CIRC.inlet_length_m-CIRC.rise,shell,.008,cut)
 tube(0,'Collector flange',1.075,1.39,.78,.836,shell,.006,cut)
 tube(0,'Casing cover',.237,1.39,.836,.9,shell,.007,cut)
 bolts(0,1.291,.9,32,.043)
 bolts(0,1.21,-.78,32,.038)
-lathe(1,'Suction bell',[(.7125,-.78),(.814,-.78),(.63,-.654),(.502,-.51),
+lathe(1,'Suction bell',[(inlet,CIRC.inlet_length_m-CIRC.rise),(.814,CIRC.inlet_length_m-CIRC.rise),(.63,-.654),(.502,-.51),
  (.446,-.395),(.431,-.258),(.400,-.258),(.403,-.412),(.46,-.55),(.578,-.685)],steel,.004)
 # Contoured impeller hub and five swept blades. The eye and exit radii are
 # reference dimensions. The profiles are illustrative, without blade design data.
 
 # Shared meridional profiles for the swept blade edges and housing.
-def hub(t):
-    return .161+.04*t+.194*t*t, -.215+.318*t
-def tip(t):
-    return .389+.1985*t**1.65, -.25+.128*t
 ts=[j/32 for j in range(33)]
 lathe(2,'Rotor hub',[(.0001,-.37),(.08,-.352),(.136,-.285)]+[hub(t) for t in ts]+
-      [(.395,.13),(.125,.13),(.125,-.2),(.0001,-.2)],bronze,.002)
+      [(.395,.13),(CIRC.shaft_ro,.13),(CIRC.shaft_ro,-.2),(.0001,-.2)],bronze,.002)
 def blade(i,guide=False):
     rings=[]
     for j in range(33):
@@ -180,14 +189,14 @@ lathe(1,'Stationary shroud',[(.400,-.258),(.431,-.258),(.451,-.236),(.621,-.166)
  (.947,.04)]+[(tip(t)[0]+.011,tip(t)[1]-.008) for t in reversed(ts)],steel,.002)
 lathe(1,'Diffuser crown',[(.14,.146),(.411,.146),(.55,.274),(.744,.39),(.744,.42),
  (.54,.322),(.31,.257),(.234,.32),(.234,.836),(.14,.836)],edge,.004,steel)
-tube(3,'Cantilever shaft | 250 OD 150 ID',.075,.125,-.20,1.925,rotor,.002,shaftcut)
-tube(3,'Shaft end closure',.0001,.075,-.20,-.172,bronze)
-tube(3,'Hub collar',.125,.182,.13,.141,rotor,.001)
+tube(3,f'Cantilever shaft | {CIRC.shaft_od_mm:g} OD {CIRC.shaft_id_mm:g} ID',CIRC.shaft_ri,CIRC.shaft_ro,-.20,1.925,rotor,.002,shaftcut)
+tube(3,'Shaft end closure',.0001,CIRC.shaft_ri,-.20,-.172,bronze)
+tube(3,'Hub collar',CIRC.shaft_ro,.182,.13,.141,rotor,.001)
 
 # Lower radial bearing and upper combined bearing shown as envelope races.
 for i,z in enumerate([1.20,1.80]):
     label=['Lower radial','Upper radial and thrust'][i]
-    tube(4,label+' inner race',.125,.164,z-.084,z+.084,steel,.003)
+    tube(4,label+' inner race',CIRC.shaft_ro,.164,z-.084,z+.084,steel,.003)
     tube(4,label+' outer race',.234,.272,z-.084,z+.084,steel,.003)
     tube(4,label+' seat',.272,.388,z-.09,z+.09,edge,.004,steel)
     for j in range(16):
@@ -195,13 +204,13 @@ for i,z in enumerate([1.20,1.80]):
         local(4,label+' roller',(.199*cos(a),.199*sin(a),z),.035,-.065,.065,bright,24,.004)
     for dz in [-.08,.068]:
         tube(4,'Roller cage',.166,.232,z+dz,z+dz+.012,trim,.001)
-tube(4,'Thrust collar',.125,.244,1.65,1.708,rotor,.003)
+tube(4,'Thrust collar',CIRC.shaft_ro,.244,1.65,1.708,rotor,.003)
 tube(4,'Thrust seat',.15,.388,1.58,1.65,steel,.003)
-tube(4,'Coupling | driven',.125,.218,1.892,1.97,rotor,.002)
-tube(4,'Coupling spacer',.125,.191,1.97,2.012,dark,.002)
-tube(4,'Coupling | drive',.125,.218,2.012,2.057,steel,.002)
-tube(4,'Motor spindle',.001,.125,1.97,2.10,steel)
-tube(4,'Hollow coupling sleeve',.075,.125,1.925,1.97,rotor)
+tube(4,'Coupling | driven',CIRC.shaft_ro,.218,1.892,1.97,rotor,.002)
+tube(4,'Coupling spacer',CIRC.shaft_ro,.191,1.97,2.012,dark,.002)
+tube(4,'Coupling | drive',CIRC.shaft_ro,.218,2.012,2.057,steel,.002)
+tube(4,'Motor spindle',.001,CIRC.shaft_ro,1.97,2.10,steel)
+tube(4,'Hollow coupling sleeve',CIRC.shaft_ri,CIRC.shaft_ro,1.925,1.97,rotor)
 
 for key in (0,5,7,8,9,10,11,12):
     for side in ('Far','Near'):
@@ -221,7 +230,7 @@ def side_for(a):
 # A closed annular profile about a local vertical axis, including hollow nuts
 # and conical disc springs. The review detail can show a diametral section.
 def ring_at(g,name,a,profile,mat,n=48,bevel=.00035,half=False):
-    x,y=.512*cos(a),.512*sin(a)
+    x,y=pitch*cos(a),pitch*sin(a)
     rings=[]
     for i in range(n+int(half)):
         q=(pi if half else circle)*i/n
@@ -271,16 +280,16 @@ def guide_cut(ob,a,z0,z1):
 def at(g,side,prefix):
     return next(o for o in groups[g,side].objects if o.name.startswith(prefix))
 
-tube(5,'Pedestal foot',.266,.57,1.010,1.078,edge,.003,steel)
+tube(5,'Pedestal foot',.266,.57,foot_z,1.078,edge,.003,steel)
 tube(5,'Bearing pedestal',.388,.439,1.078,2.04,shell,.003,cut)
 tube(11,'Insulation infill',.267,.568,.901,1.009,fill,.001)
-angles=[circle*(j+.5)/16 for j in range(16)]
+angles=[circle*(j+.5)/CIRC.spacer_count for j in range(CIRC.spacer_count)]
 def stack(j,a,section=False):
     g=12 if section else 8
     def ann(name,ri,ro,z0,z1,m,n=48,bev=.00035):
         return ring_at(g,f'{name} {j+1:02}',a,[(ri,z0),(ro,z0),(ro,z1),(ri,z1)],
                        m,n,bev,section)
-    ann('Zirconia spacer',.021,.040,.900,1.010,ceramic,64,.001)
+    ann('Zirconia spacer',CIRC.spacer_id_mm/2000,CIRC.spacer_od_mm/2000,.900,foot_z,ceramic,64,.001)
     ann('Sliding washer',.013,.032,1.078,1.085,steel)
     for i in range(4):
         z=1.085+i*.006
@@ -290,9 +299,9 @@ def stack(j,a,section=False):
             48,.00024,section)
     ann('Upper washer',.013,.030,1.109,1.114,steel)
     # The six flats are external. A round bore keeps the nut concentric.
-    nut=ann('Retaining nut',.0121,.021,1.114,1.135,studmetal,48,.0006)
+    nut=ann('Retaining nut',stud_radius+.0001,.021,1.114,1.135,studmetal,48,.0006)
     for v in nut.data.vertices:
-        x,y=.512*cos(a),.512*sin(a)
+        x,y=pitch*cos(a),pitch*sin(a)
         d=Vector((v.co.x-x,v.co.y-y))
         if d.length>.020:
             q=atan2(d.y,d.x)
@@ -301,7 +310,7 @@ def stack(j,a,section=False):
             v.co.y=y+d.y*scale
     nut.data.update()
     if not section:
-        local(g,f'M24 stud {j+1:02}',(.512*cos(a),.512*sin(a),.9),.012,-.031,.243,studmetal,48,.0007)
+        local(g,f'{stud_label} {j+1:02}',(pitch*cos(a),pitch*sin(a),.9),stud_radius,-.031,.243,studmetal,48,.0007)
 
 # Round only the casing perimeter before cutting the square-bottom sockets.
 for side in ('Far','Near'):
@@ -310,7 +319,7 @@ for side in ('Far','Near'):
     bpy.ops.object.modifier_apply(modifier=ob.modifiers[0].name)
 for j,a in enumerate(angles):
     side=side_for(a)
-    x,y=.512*cos(a),.512*sin(a)
+    x,y=pitch*cos(a),pitch*sin(a)
     slot_cut(at(5,side,'Pedestal foot'),x,y,1.,1.09,a,.040,.028)
     cyl_cut(at(0,side,'Casing cover'),x,y,.868,.906,.01225)
     cyl_cut(at(11,side,'Insulation infill'),x,y,.89,1.02,.041)
@@ -546,34 +555,34 @@ planpads=bpy.data.collections.new('15 | Exposed pads and anchors')
 plan.collection.children.link(planpads)
 for side in ('Far','Near'):
     for o in groups[8,side].objects:
-        if o.name.startswith(('Zirconia spacer','M24 stud')):planpads.objects.link(o)
+        if o.name.startswith(('Zirconia spacer',stud_label)):planpads.objects.link(o)
 view('insulated','Insulated pedestal section',[0,3,4,5,7],[1,2,6],(0,0,1.114),(.15,-1,.22),1.83,1890,962)
 a=angles[0]
-view('spring','Spring-loaded stud section',[],list(range(12)),(.512*cos(a)+.042,.512*sin(a),1.003),
+view('spring','Spring-loaded stud section',[],list(range(12)),(pitch*cos(a)+.042,pitch*sin(a),1.003),
      (0,-1,0),.428,1800,1470)
 detail=shots[-1][0]
 detail.collection.children.link(groups[12,'Far'])
 stud_view=bpy.data.collections.new('16 | Section stud')
-stud_view.objects.link(at(8,'Far','M24 stud 01'))
+stud_view.objects.link(at(8,'Far',stud_label+' 01'))
 detail.collection.children.link(stud_view)
 # Local section through the installed foot and cover in the study scene only.
 # Preserve the near half of the stud, revealing the annular hardware around it.
-xx,yy=.512*cos(a),.512*sin(a)
+xx,yy=pitch*cos(a),pitch*sin(a)
 def section_block(name,x1,x2,z1,z2,m):
     rings=[[(xx+x,yy+y,z) for x,y in [(x1,0),(x2,0),(x2,.035),(x1,.035)]] for z in (z1,z2)]
     return sweep(12,'Far',name,rings,m,.0003)
 for x1,x2 in [(-.067,-.020),(.020,.058)]:
-    section_block('Foot section',x1,x2,1.010,1.078,edge)
+    section_block('Foot section',x1,x2,foot_z,1.078,edge)
 for x1,x2 in [(-.067,-.01225),(.01225,.067)]:
     section_block('Cover section',x1,x2,.86,.90,shell)
 section_block('Socket floor',-.01225,.01225,.86,.868,shell)
 legend=bpy.data.collections.new('17 | Section labels')
 detail.collection.children.link(legend)
-for txt,x,z,end in [('M24 stud',.117,1.146,.009),('Disc springs',.13,1.097,.028),
+for txt,x,z,end in [(stud_label,.117,1.146,.009),('Disc springs',.13,1.097,.028),
                     ('Raised foot',.13,1.042,.051),('Zirconia',.117,.954,.036),
                     ('Casing cover',.136,.879,.062)]:
     note(txt,xx+x,z,.0148,dark)
-    path('Leader | '+txt,[(xx+end,z if txt!='M24 stud' else 1.141),(xx+.083,z)],dark)
+    path('Leader | '+txt,[(xx+end,z if txt!=stud_label else 1.141),(xx+.083,z)],dark)
     legend.objects[-1].data.bevel_depth=.00058
 
 win.scene=shots[9][0]
@@ -616,7 +625,7 @@ captions = [
     'The 96 slim cooling fins sit between twelve thicker ribs. The motor and insulation are hidden to expose the new base.',
     'Ivory zirconia carries the foot above the casing. Each stud has two opposed pairs of disc springs. The orange keys can slide radially.',
     'Looking down with the foot, spring hardware and insulation removed. Sixteen spacers surround the shaft opening. Four hollow keys transmit torque and allow radial motion.',
-    'Cut through the filled 110 mm gap. Nitrogen crosses the insulation, and the return line passes through the steel foot above.',
+    f'Cut through the filled {CIRC.spacer_height_mm:g} mm gap. Nitrogen crosses the insulation, and the return line passes through the steel foot above.',
     'Cutaway of one zirconia spacer, the lower washer, four conical discs, upper washer and nut. The dark blue foot and teal casing are sectioned schematically. Stud anchorage and spring load are illustrative.'
 ]
 assert len(shots)==len(captions)
@@ -634,7 +643,7 @@ figure{margin:0}img{width:100%;height:clamp(310px,45vw,620px);object-fit:contain
 b{display:block;font-size:18px;margin:10px 0 3px}a{color:#006863}footer{margin-top:24px;border-top:1px solid #b3c7cd;padding:14px 0}</style>
 <header>WISTR &nbsp; / &nbsp; COLD LEG &nbsp; / &nbsp; CONCEPT STUDY</header>
 <h1>Vertical mixed-flow salt pump</h1>
-<p>1,175 mm impeller &nbsp; · &nbsp; 250 mm shaft with 150 mm bore &nbsp; · &nbsp; 600 mm bearing spacing &nbsp; · &nbsp; 460 rpm nominal</p>
+<p>1,175 mm impeller &nbsp; · &nbsp; """+f"{CIRC.shaft_od_mm:g} mm shaft with {CIRC.shaft_id_mm:g} mm bore"+""" &nbsp; · &nbsp; 600 mm bearing spacing &nbsp; · &nbsp; """+f"{CIRC.speed_rpm:g} rpm nominal"+"""</p>
 <p><a href="WISTR-mixed-flow-pump.blend">Blender model</a> &nbsp; · &nbsp; Select an image for full resolution.</p>
 <nav><a href="#pedestal">10 · Pedestal</a> &nbsp; <a href="#spacers">11 · Spacers</a> &nbsp; <a href="#keys">12 · Guides</a> &nbsp; <a href="#insulated">13 · Insulation</a> &nbsp; <a href="#spring">14 · Spring stack</a> &nbsp; <a href="#seal">07 · Labeled gas connections</a> &nbsp; <a href="#ports">08 · Unions</a> &nbsp; <a href="#cartridge">09 · Seal detail</a></nav>
 <main>"""+cards+"""</main><footer>Standalone geometry study. The shaft bore, seal, bearing details and blade shapes are provisional. The stub size and seal clearances are illustrative. Pump performance, sealing and gas retention remain open.</footer></html>""")

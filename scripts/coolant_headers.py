@@ -3,11 +3,16 @@ import math
 from math import cos, sin, pi
 
 from mathutils import Vector
+from pump_row import circulation_source
 from plant_geometry import group, mat, geom, sweep
 
 ROWS = {tag: round((2.5-i)*6.4, 2) for i, tag in enumerate('A1 A2 B1 B2 C1 C2'.split())}
 # X, Z and insulated radius. Both builders use these same gallery interfaces.
-HEADERS = {'hot': (-21.75, -2.91, 1.1375), 'cold': (-24.15, -5.61, 1.0875)}
+CIRC = circulation_source().load()
+main_outer = CIRC.main/2 + CIRC.wall
+branch_outer = CIRC.branch/2 + CIRC.wall
+HEADERS = {'hot': (-21.75, -2.91, round(main_outer+CIRC.hot_cover, 10)),
+           'cold': (-24.15, -5.61, round(main_outer+CIRC.cold_cover, 10))}
 
 
 def ease(t):
@@ -31,6 +36,7 @@ def collectors():
 
 
 def salt_tie(col,tag,y,hot):
+    cover = CIRC.hot_cover if hot else CIRC.cold_cover
     service='hot' if hot else 'cold'
     name=tag+' '+service+' tie'
     m=next(o for o in col.objects if service+' collector' in o.name).active_material
@@ -45,7 +51,7 @@ def salt_tie(col,tag,y,hot):
     stations=[0,.12,.15,.18,.52,.64,.66]+[.66+(length-.66)*j/64 for j in range(1,65)]
     points=[]
     for x in stations:
-        R=.525 if x<=.12 else (.925 if hot else .875)
+        R=branch_outer if x<=.12 else branch_outer+cover
         angle=math.atan((path(x+.001)-path(x-.001))/.002)
         for j in range(48):
             a=j*pi/24
@@ -65,4 +71,4 @@ def salt_tie(col,tag,y,hot):
         points[i]=(x,Y+side*.05*w,z+.14*w)
     geom(col,name,points,faces,m)
     t=y+side*1.65
-    line(col,name+' trim',(-26.5842,t,-4.10),(-26.5642,t,-4.10),.950 if hot else .900,mat('Trim','718c9e'),40)
+    line(col,name+' trim',(-26.5842,t,-4.10),(-26.5642,t,-4.10),branch_outer+cover+.025,mat('Trim','718c9e'),40)

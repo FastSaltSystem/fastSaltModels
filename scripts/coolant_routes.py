@@ -3,7 +3,7 @@ import math
 from mathutils import Vector
 
 from pump_row import PUMP_X, PUMP_PITCH
-from coolant_headers import HEADERS
+from coolant_headers import HEADERS, CIRC
 from coolant_pump_fit import fit_discharge
 from plant_geometry import geom, mat, smooth, sweep
 
@@ -52,7 +52,7 @@ def waypoints(k, center, suction_z):
     if k != 'B':
         cold.append((-12.75, y, -4.59))
     hot.extend([(-15.65, approach, hz), (hx, approach, hz)])
-    cold.extend([(-14.22, y, z), (x+1.18, y, z)])
+    cold.extend([(-14.22, y, z), (x+CIRC.outlet_reach_m, y, z)])
     return hot, cold, [(cx, y, cz), (x, y, cz), (x, y, suction_z)]
 
 

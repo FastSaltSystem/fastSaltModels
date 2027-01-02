@@ -1,5 +1,7 @@
 # Rebuilding the D-096 plant
 
+The pump, circulation and gallery stages use schema 3 of `fastSalt/design/engineering/coolant-system.toml` and its `fast_salt_engineering/circulation.py` reader. Use matching checkouts. These stages read shared dimensions through [pump_row.py](../scripts/pump_row.py). The circulation view also verifies adopted result hashes. See [circulation checks](coolant-circulation.md).
+
 The current plant is scene **11 | Full installation** in the [D-096 gallery](sg-gallery-d096.md). The `site` and `reactor` targets produce earlier construction stages. Use `plant` to see all later revisions together.
 
 The [checkpoint policy](../CONTRIBUTING.md#blender-checkpoint-policy) keeps routine working scenes local. Python, engineering inputs and reference drawings belong in source control. Local Blender files carry geometry between processes. A clean build must be able to replace every one of them.

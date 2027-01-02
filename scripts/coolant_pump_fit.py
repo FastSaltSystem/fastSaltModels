@@ -4,8 +4,13 @@ import bpy
 from math import pi
 from mathutils import Vector, Matrix
 from plant_geometry import group
+from pump_row import circulation_source
+CIRC = circulation_source().load()
+nozzle_radius = CIRC.main/2 + .05
+jacket_allowance = CIRC.wall + CIRC.cold_cover - .05
 
-features={'Zirconia spacer ':16,'M24 stud ':16,'Belleville ':64,'Radial guide ':4,
+features={'Zirconia spacer ':CIRC.spacer_count, f'M{CIRC.stud_mm:g} stud ':CIRC.spacer_count,
+          'Belleville ':4*CIRC.spacer_count, 'Radial guide ':4,
           'Cooling fin ':96,'Pedestal rib':12,'Insulation infill':2}
 
 
@@ -28,7 +33,7 @@ def cartridge(src):
     for o in unit.objects:
         if not o.name.startswith(('Washer','Hex head')):continue
         x,y,z=[sum(b)/2 for b in bounds(o)]
-        if x>1.18 and abs(y)<.15 and z<-.73:
+        if x>CIRC.outlet_reach_m and abs(y)<.15 and z<-.73:
             o.data=o.data.copy()
             o.data.transform(Matrix.Rotation((1 if y>0 else -1)*pi/32,4,'Z'))
             o['nozzle_clearance'] = True
@@ -50,11 +55,11 @@ def fit_discharge(cold, center):
         ring=verts[end-64:end]
         # Sum in double precision so tapering preserves the discharge plane.
         mid=Vector(tuple(sum(v.co[axis] for v in ring)/len(ring) for axis in range(3)))
-        distance=(cold.matrix_world@mid-(center+Vector((1.18,0,0)))).length
+        distance=(cold.matrix_world@mid-(center+Vector((CIRC.outlet_reach_m,0,0)))).length
         if end==len(verts):assert distance<1e-4
         if distance>=.9:break
         for v in ring:
-            v.co=mid+(v.co-mid).normalized()*(.7625+.325*max(0,distance-.26)/.64)
+            v.co=mid+(v.co-mid).normalized()*(nozzle_radius+jacket_allowance*max(0,distance-.26)/.64)
     # Insert a short straight bare neck where the last sweep interval would
     # otherwise interpolate the insulation across the projecting bolt heads.
     bm=bmesh.new()
@@ -68,7 +73,7 @@ def fit_discharge(cold, center):
     bm.to_mesh(cold.data)
     bm.free()
     cold.data.update()
-    cold['nozzle_jacket']='Taper to 1.525 m OD at pump'
+    cold['nozzle_jacket']=f'Taper to {2*nozzle_radius:g} m OD at pump'
 
 
 def supports(pumps, centers):
